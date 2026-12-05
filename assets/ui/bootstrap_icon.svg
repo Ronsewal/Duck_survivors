@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <!-- Original geometric placeholder. Replace with the owner's final icon. -->
+  <rect width="192" height="192" rx="36" fill="#15212b"/>
+  <ellipse cx="89" cy="120" rx="57" ry="37" fill="#ffd15b"/>
+  <circle cx="111" cy="75" r="35" fill="#ffd15b"/>
+  <path d="M137 73h29v22h-31z" fill="#ed903e"/>
+  <circle cx="119" cy="65" r="6" fill="#15212b"/>
+  <path d="M58 117q23 26 47 0" fill="none" stroke="#c18b35" stroke-width="7" stroke-linecap="round"/>
+</svg>

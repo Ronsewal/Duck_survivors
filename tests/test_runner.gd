@@ -1,0 +1,61 @@
+extends SceneTree
+## Dependency-free runner. Always return a nonzero code on a failed check.
+
+var failures: int = 0
+var checks: int = 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(condition: bool, description: String) -> void:
+	checks += 1
+	if condition:
+		print("PASS: ", description)
+	else:
+		failures += 1
+		print("FAIL: ", description)
+
+
+func _run() -> void:
+	check(ProjectSettings.get_setting("rendering/renderer/rendering_method") == "gl_compatibility", "Compatibility renderer")
+	check(ProjectSettings.get_setting("display/window/size/viewport_width") == 1080, "Portrait width")
+	check(ProjectSettings.get_setting("display/window/size/viewport_height") == 1920, "Portrait height")
+	check(ProjectSettings.get_setting("display/window/handheld/orientation") == 1, "Portrait orientation")
+	var expected_keys: Dictionary = {
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+	}
+	for action: String in expected_keys:
+		var actual_keys: Array[int] = []
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				actual_keys.append(event.physical_keycode)
+		for key: int in expected_keys[action]:
+			check(actual_keys.has(key), "%s physical key %s" % [action, key])
+	var packed: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	check(packed != null, "Main scene loads")
+	if packed != null:
+		var main: Control = packed.instantiate() as Control
+		root.add_child(main)
+		await process_frame
+		check(main.theme != null, "Shared theme loads")
+		check(TranslationServer.get_locale().begins_with("ru"), "Russian is the default locale")
+		check(main.tr("BOOTSTRAP_STATUS") == "Проект инициализирован", "Russian translation loads")
+		var language: Button = main.get_node("Margin/Content/Language") as Button
+		language.pressed.emit()
+		check(main.tr("BOOTSTRAP_STATUS") == "Project initialized", "Language button switches to English")
+		language.pressed.emit()
+		check(main.tr("QUIT_BUTTON") == "Выйти", "Language button switches back to Russian")
+		main.queue_free()
+		await process_frame
+	var presets := ConfigFile.new()
+	check(presets.load("res://export_presets.cfg") == OK, "Export presets load")
+	for section: String in ["preset.0.options", "preset.1.options"]:
+		check(presets.get_value(section, "architectures/arm64-v8a", false), "%s supports arm64" % section)
+		check(not presets.get_value(section, "permissions/internet", true), "%s has no Internet permission" % section)
+	if "--force-failure" in OS.get_cmdline_user_args():
+		check(false, "Intentional failure verifies the runner exit code")
+	print("RESULT: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures > 0 else 0)

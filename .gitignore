@@ -1,0 +1,13 @@
+.godot/
+.tools/
+builds/
+.local/
+*.tmp
+*.log
+*.keystore
+*.jks
+.env
+.env.*
+export_credentials.cfg
+.DS_Store
+Thumbs.db

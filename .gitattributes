@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.translation binary
+*.png binary
+*.apk binary

@@ -26,3 +26,24 @@ EXPERIENCE_STATUS,Level %d   XP %.1f/%d   Pending: %d,Ур. %d   XP %.1f/%d   О
 PISTOL,Pistol,Пистолет
 BLADE_ORBIT,Blade Orbit,Клинки
 FIREBALL,Fireball,Огненный шар
+LEVEL_UP_TITLE,LEVEL UP,ПОВЫШЕНИЕ УРОВНЯ
+LEVEL_UP_PENDING,Level %d • Choices remaining: %d,Уровень %d • Осталось выборов: %d
+NEW_ABILITY,New ability,Новая способность
+ABILITY_RANK,Level %d/%d,Уровень %d/%d
+DAMAGE_VALUE,Damage %.1f,Урон %.1f
+DAMAGE_CHANGE,Damage %.1f → %.1f,Урон %.1f → %.1f
+INTERVAL_VALUE,Interval %.2f s,Интервал %.2f сек.
+REROLL_BUTTON,Reroll (%d),Сменить (%d)
+SKIP_BUTTON,Skip,Пропустить
+FALLBACK_DAMAGE,Damage +%.1f,Урон +%.1f
+PAUSE_BUTTON,Pause,Пауза
+PAUSE_TITLE,PAUSED,ПАУЗА
+RESUME_BUTTON,Resume,Продолжить
+COUNT_CHANGE,Amount %d → %d,Количество %d → %d
+RADIUS_CHANGE,Radius %.0f → %.0f,Радиус %.0f → %.0f
+PIERCE_CHANGE,Pierce %d → %d,Пробитие %d → %d
+THEORETICAL_DPS,Direct DPS %.1f (all hits; average crit; no statuses),Прямой DPS %.1f (все попадания; средний крит; без статусов)
+EMPTY_ABILITY_SLOT,Empty ability slot,Свободный слот способности
+COUNT_VALUE,Amount %d,Количество %d
+RADIUS_VALUE,Radius %.0f,Радиус %.0f
+PIERCE_VALUE,Pierce %d,Пробитие %d

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/maps/test_map.tscn" id="2"]
@@ -12,6 +12,9 @@
 [ext_resource type="Resource" path="res://data/abilities/blade_orbit.tres" id="10"]
 [ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="11"]
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="12"]
+[ext_resource type="PackedScene" path="res://ui/level_up_panel.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://ui/pause_panel.tscn" id="14"]
+[ext_resource type="Script" path="res://ui/ability_slots.gd" id="15"]
 
 [sub_resource type="StyleBoxFlat" id="HeaderStyle"]
 bg_color = Color(0.06, 0.12, 0.105, 0.94)
@@ -30,6 +33,7 @@ sandbox_abilities = Array[ExtResource("12")]([ExtResource("10"), ExtResource("11
 [node name="Map" parent="." instance=ExtResource("2")]
 
 [node name="HUD" type="CanvasLayer" parent="."]
+process_mode = 3
 
 [node name="Layout" type="Control" parent="HUD"]
 layout_mode = 3
@@ -73,6 +77,12 @@ theme_override_font_sizes/font_size = 34
 text = "EXPLORATION_TITLE"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Pause" type="Button" parent="HUD/Layout/Header/Row"]
+custom_minimum_size = Vector2(150, 104)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "PAUSE_BUTTON"
 
 [node name="Restart" type="Button" parent="HUD/Layout/Header/Row"]
 custom_minimum_size = Vector2(210, 104)
@@ -224,3 +234,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 28
 text = "FIREBALL"
+
+[node name="Slots" type="VBoxContainer" parent="HUD/Layout"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -190.0
+offset_top = 280.0
+offset_right = -20.0
+offset_bottom = 880.0
+grow_horizontal = 0
+script = ExtResource("15")
+
+[node name="LevelUp" parent="HUD/Layout" instance=ExtResource("13")]
+
+[node name="Pause" parent="HUD/Layout" instance=ExtResource("14")]

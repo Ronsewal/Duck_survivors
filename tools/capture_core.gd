@@ -65,6 +65,8 @@ func _run() -> void:
 		push_error("Play button did not open test level")
 		quit(1)
 		return
+	level.pause_controller.pause_on_focus_loss = false
+	level.pause_controller.reset()
 	var stick := level.get_node("HUD/Layout/Joystick") as FloatingJoystick
 	var footer := level.get_node("HUD/Layout/Footer/Content/Help") as Control
 	var button := level.get_node("HUD/Layout/Header/Row/Restart") as Button
@@ -116,6 +118,30 @@ func _run() -> void:
 		quit(1)
 		return
 	await screenshot("xp")
+	await screenshot("level_up")
+	TranslationServer.set_locale("en")
+	await frames()
+	await screenshot("level_up_en")
+	TranslationServer.set_locale("ru")
+	var card := level.get_node("HUD/Layout/LevelUp/Center/Panel/Content/Card0") as Button
+	mouse_button(card.get_global_rect().get_center(), true)
+	mouse_button(card.get_global_rect().get_center(), false)
+	await frames()
+	if paused or level.experience.pending_levelups != 0:
+		push_error("Real GUI selection did not resolve Level Up and resume")
+		quit(1)
+		return
+	level.get_node("HUD/Layout/Header/Row/Pause").pressed.emit()
+	await frames()
+	await screenshot("pause")
+	var resume := level.get_node("HUD/Layout/Pause/Center/Panel/Content/Resume") as Button
+	mouse_button(resume.get_global_rect().get_center(), true)
+	mouse_button(resume.get_global_rect().get_center(), false)
+	await frames()
+	if paused:
+		push_error("Real GUI resume did not release manual pause")
+		quit(1)
+		return
 	level.get_node("HUD/Layout/Footer/Content/Debug/Abilities/blade_orbit").button_pressed = true
 	level.get_node("HUD/Layout/Footer/Content/Debug/Abilities/fireball").button_pressed = true
 	for index: int in 4:

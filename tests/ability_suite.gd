@@ -14,6 +14,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(blades.levels.size() == 5 and fireball.levels.size() == 5, "Both abilities have five absolute level records")
 	var level := (load("res://scenes/test_level.tscn") as PackedScene).instantiate()
 	level.combat_enabled = false
+	level.progression_ui_enabled = false
 	tree.root.add_child(level)
 	await tree.physics_frame
 	await tree.process_frame

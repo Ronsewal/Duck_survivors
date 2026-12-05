@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://data/types/effect_data.gd" id="1_wyeop"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2_xwpew"]
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="3_dyx2a"]
+[ext_resource type="Texture2D" path="res://assets/abilities/fireball_icon.svg" id="icon"]
 
 [sub_resource type="Resource" id="Resource_w13ls"]
 script = ExtResource("1_wyeop")
@@ -95,5 +96,6 @@ levels = Array[ExtResource("2_xwpew")]([SubResource("Resource_0cy71"), SubResour
 tags = PackedStringArray("Projectile", "Fire", "Explosive")
 id = &"fireball"
 display_name = "FIREBALL"
+icon = ExtResource("icon")
 projectile_color = Color(1, 0.52, 0.22, 1)
 projectile_radius = 7.0

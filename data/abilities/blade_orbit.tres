@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://data/types/effect_data.gd" id="1_kntll"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2_yohmi"]
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="3_2ngpl"]
+[ext_resource type="Texture2D" path="res://assets/abilities/blade_icon.svg" id="icon"]
 
 [sub_resource type="Resource" id="Resource_mfoft"]
 script = ExtResource("2_yohmi")
@@ -40,3 +41,4 @@ levels = Array[ExtResource("2_yohmi")]([SubResource("Resource_mfoft"), SubResour
 tags = PackedStringArray("Melee", "Physical", "Orbit")
 id = &"blade_orbit"
 display_name = "BLADE_ORBIT"
+icon = ExtResource("icon")

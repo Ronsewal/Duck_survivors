@@ -2,6 +2,7 @@ extends Node2D
 ## M1 combat sandbox. Full waves and economy arrive in M2-M4.
 
 @export var combat_enabled: bool = true
+@export var progression_ui_enabled: bool = true
 @export var sandbox_enemies: Array[EnemyData] = []
 @export var sandbox_abilities: Array[AbilityData] = []
 
@@ -17,6 +18,10 @@ var experience: ExperienceProgress
 var loot: LootManager
 var effects: EffectSystem
 var weapons: Dictionary[StringName, AutoWeapon] = {}
+var loadout: AbilityLoadout
+var choices: LevelUpChoices
+var pause_controller: PauseController
+var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
 var god_mode: bool = false
 var kills: int = 0
@@ -99,6 +104,25 @@ func _ready() -> void:
 	loot.rng.seed = 20261206
 	add_child(loot)
 	_update_experience()
+	var library: Array[AbilityData] = [player.data.starting_ability]
+	library.append_array(sandbox_abilities)
+	loadout = AbilityLoadout.new(player.data, library)
+	choices = LevelUpChoices.new(loadout, experience, 20261206)
+	pause_controller = PauseController.new()
+	add_child(pause_controller)
+	pause_controller.changed.connect(_pause_changed)
+	loadout.changed.connect(_sync_loadout)
+	player.stats.changed.connect(_refresh_slots)
+	choices.updated.connect(_update_level_up)
+	experience.levels_earned.connect(_open_level_up)
+	for index: int in 3:
+		$HUD/Layout/LevelUp/Center/Panel/Content.get_node("Card%d" % index).pressed.connect(_choose_card.bind(index))
+	$HUD/Layout/LevelUp/Center/Panel/Content/Actions/Reroll.pressed.connect(_reroll)
+	$HUD/Layout/LevelUp/Center/Panel/Content/Actions/Skip.pressed.connect(_skip)
+	$HUD/Layout/Pause/Center/Panel/Content/Resume.pressed.connect(pause_controller.resume_manual)
+	$HUD/Layout/Pause/Center/Panel/Content/Menu.pressed.connect(_open_menu)
+	$HUD/Layout/Header/Row/Pause.pressed.connect(_request_pause)
+	_sync_loadout()
 	configure_camera()
 	$HUD/Layout/Header/Row/Menu.pressed.connect(_open_menu)
 	$HUD/Layout/Header/Row/Restart.pressed.connect(_restart)
@@ -130,11 +154,13 @@ func configure_camera() -> void:
 
 
 func _open_menu() -> void:
+	pause_controller.reset()
 	player.reset_input()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _restart() -> void:
+	pause_controller.reset()
 	player.reset_input()
 	get_tree().reload_current_scene()
 
@@ -158,6 +184,10 @@ func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
 
 func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
 	defeated = true
+	if pause_controller != null:
+		pause_controller.reset()
+	$HUD/Layout/LevelUp.visible = false
+	$HUD/Layout/Pause.visible = false
 	player.reset_input()
 	player.input_enabled = false
 	player.set_physics_process(false)
@@ -187,6 +217,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_update_metrics()
 		_update_experience()
+		_update_level_up()
+		_refresh_slots()
 
 
 func _enemy_defeated(_enemy: EnemyController, _event: DamageEvent) -> void:
@@ -208,7 +240,96 @@ func _debug_experience() -> void:
 
 func _toggle_ability(value: bool, ability_id: StringName) -> void:
 	if OS.is_debug_build() and not defeated and weapons.has(ability_id):
+		if value:
+			_debug_disabled.erase(ability_id)
+			if not loadout.levels.has(ability_id):
+				loadout.grant(ability_id)
+		else:
+			_debug_disabled[ability_id] = true
 		weapons[ability_id].enabled = value and combat_enabled
+
+
+func _sync_loadout() -> void:
+	player.state.ability_levels = loadout.levels.duplicate()
+	for ability_id: StringName in loadout.levels:
+		if not weapons.has(ability_id):
+			var extra := AutoWeapon.new()
+			extra.ability = loadout.find(ability_id)
+			extra.owner_health = player.health
+			extra.owner_stats = player.stats
+			extra.registry = registry
+			extra.projectile_parent = projectiles
+			extra.effects_system = effects
+			extra.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
+			extra.aim_changed.connect(player.aim)
+			add_child(extra)
+			weapons[ability_id] = extra
+		weapons[ability_id].ability_level = loadout.levels[ability_id]
+		weapons[ability_id].enabled = combat_enabled and not defeated and not _debug_disabled.has(ability_id)
+		var control_name: String = "Pistol" if ability_id == loadout.starting_id else String(ability_id)
+		var toggle := get_node_or_null("HUD/Layout/Footer/Content/Debug/Abilities/%s" % control_name) as BaseButton
+		if toggle != null:
+			toggle.set_pressed_no_signal(weapons[ability_id].enabled)
+	if loadout.fallback_bonus > 0:
+		var modifiers: Array[StatModifier] = [StatModifier.new(&"damage", loadout.fallback_bonus)]
+		player.stats.set_source(&"level_up_fallback", modifiers)
+	else:
+		player.stats.remove_source(&"level_up_fallback")
+	_refresh_slots()
+
+
+func _refresh_slots() -> void:
+	$HUD/Layout/Slots.refresh(loadout, player.stats)
+
+
+func _open_level_up(_count: int) -> void:
+	choices.roll()
+
+
+func _update_level_up() -> void:
+	var showing: bool = progression_ui_enabled and experience.pending_levelups > 0 and not defeated
+	$HUD/Layout/LevelUp.visible = showing
+	pause_controller.set_reason(&"level_up", showing)
+	if not showing:
+		return
+	var content: VBoxContainer = $HUD/Layout/LevelUp/Center/Panel/Content
+	content.get_node("Pending").text = tr("LEVEL_UP_PENDING") % [experience.level, experience.pending_levelups]
+	for index: int in 3:
+		var card := content.get_node("Card%d" % index) as Button
+		card.visible = index < choices.offers.size() or (index == 0 and choices.fallback_available)
+		if index < choices.offers.size():
+			var ability: AbilityData = choices.offers[index]
+			card.text = AbilityDescriptions.preview(ability, loadout.levels.get(ability.id, 0), player.stats)
+		elif index == 0 and choices.fallback_available:
+			card.text = tr("FALLBACK_DAMAGE") % player.data.fallback_damage_bonus
+	content.get_node("Actions/Reroll").text = tr("REROLL_BUTTON") % choices.rerolls_remaining
+	content.get_node("Actions/Reroll").disabled = choices.rerolls_remaining <= 0 or choices.fallback_available
+
+
+func _choose_card(index: int) -> void:
+	if choices.fallback_available:
+		choices.choose_fallback()
+	elif index < choices.offers.size():
+		choices.choose(choices.offers[index].id)
+
+
+func _reroll() -> void:
+	choices.reroll()
+
+
+func _skip() -> void:
+	choices.skip()
+
+
+func _request_pause() -> void:
+	pause_controller.set_reason(&"pause", true)
+
+
+func _pause_changed(paused: bool) -> void:
+	player.reset_input()
+	player.input_enabled = not paused and not defeated
+	joystick.enabled = not paused and not defeated
+	$HUD/Layout/Pause.visible = pause_controller.reasons.has(&"pause") or pause_controller.reasons.has(&"background")
 
 
 func _debug_spawn(index: int) -> void:

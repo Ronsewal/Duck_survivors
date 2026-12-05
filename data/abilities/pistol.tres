@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://data/types/effect_data.gd" id="1_jnhps"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2_stvme"]
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="3_fkyer"]
+[ext_resource type="Texture2D" path="res://assets/abilities/pistol_icon.svg" id="icon"]
 
 [sub_resource type="Resource" id="Resource_wgxes"]
 script = ExtResource("2_stvme")
@@ -34,4 +35,5 @@ script = ExtResource("3_fkyer")
 levels = Array[ExtResource("2_stvme")]([SubResource("Resource_wgxes"), SubResource("Resource_lbmr6"), SubResource("Resource_5ibtn"), SubResource("Resource_u0608"), SubResource("Resource_4phk1")])
 tags = PackedStringArray()
 id = &"pistol"
-display_name = "Pistol"
+display_name = "PISTOL"
+icon = ExtResource("icon")

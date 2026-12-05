@@ -1,0 +1,62 @@
+class_name AbilityLoadout
+extends RefCounted
+
+signal changed
+
+var data: PlayerData
+var library: Array[AbilityData] = []
+var levels: Dictionary[StringName, int] = {}
+var starting_id: StringName
+var fallback_bonus: float = 0.0
+
+
+func _init(player_data: PlayerData, ability_library: Array[AbilityData]) -> void:
+	data = player_data
+	for ability: AbilityData in ability_library:
+		if ability != null and find(ability.id) == null:
+			library.append(ability)
+	starting_id = data.starting_ability.id
+	if find(starting_id) == null:
+		library.append(data.starting_ability)
+	levels[starting_id] = 1
+
+
+func find(ability_id: StringName) -> AbilityData:
+	for ability: AbilityData in library:
+		if ability.id == ability_id:
+			return ability
+	return null
+
+
+func available(player_level: int) -> Array[AbilityData]:
+	var result: Array[AbilityData] = []
+	for ability: AbilityData in library:
+		if not ability.enabled or ability.selection_weight <= 0 or ability.min_player_level > player_level:
+			continue
+		var owned_level: int = levels.get(ability.id, 0)
+		if owned_level >= ability.level_cap():
+			continue
+		if owned_level == 0 and levels.size() >= 1 + mini(4, data.additional_ability_slots):
+			continue
+		var allowed: bool = true
+		for required: StringName in ability.prerequisites:
+			allowed = allowed and levels.has(required)
+		if not ability.exclusive_group.is_empty():
+			for owned_id: StringName in levels:
+				var owned: AbilityData = find(owned_id)
+				if owned_id != ability.id and owned != null and owned.exclusive_group == ability.exclusive_group:
+					allowed = false
+		if allowed:
+			result.append(ability)
+	return result
+
+
+func grant(ability_id: StringName) -> bool:
+	var ability := find(ability_id)
+	if ability == null or levels.get(ability_id, 0) >= ability.level_cap():
+		return false
+	if not levels.has(ability_id) and levels.size() >= 1 + mini(4, data.additional_ability_slots):
+		return false
+	levels[ability_id] = levels.get(ability_id, 0) + 1
+	changed.emit()
+	return true

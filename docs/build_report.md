@@ -1,4 +1,12 @@
-# Android — отчеты сборки M0 и M1
+# Android — отчеты сборки M0–M2
+
+## M2 — бой и прогрессия
+
+Собрано 6 декабря 2026 г.: `builds/battle_duck_m2_debug.apk`, 28 552 035 байт (около 27,23 MiB). SHA-256: `B199203DBDEDD415F9CE189112DB9A9E86C5DC8BBB0F80FC4C0C84C06F12D4A7`.
+
+Apksigner 35.0.0: verified v2/v3, один подписант. Manifest: `com.example.battleduck`, версия 0.0.1 (1), arm64-v8a, portrait, экспортированный `GodotAppLauncher` alias с MAIN/LAUNCHER, разрешения INTERNET нет. В APK присутствуют Level Up/Pause и игровые ресурсы; каталоги tests/tools/docs/addons исключены. Команда существующего скрипта — с `-OutputPath builds/battle_duck_m2_debug.apk`; окружение M0 не менялось.
+
+M2 содержит debug Sandbox, XP, три способности, пять слотов, Level Up и паузу. Физическая установка/запуск не проверены. Это промежуточная сборка; W05 требует полного цикла M4 и остается открытой.
 
 ## M1 — боевая тестовая сцена
 

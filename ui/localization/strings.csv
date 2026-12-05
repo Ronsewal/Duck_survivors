@@ -1,5 +1,14 @@
 keys,en,ru
 BOOTSTRAP_STATUS,Project initialized,Проект инициализирован
-BOOTSTRAP_DESCRIPTION,M0: checking startup and Android export. Gameplay is coming in the following milestones.,M0: проверка запуска и Android-экспорта. Игровые механики появятся на следующих этапах.
+BOOTSTRAP_DESCRIPTION,C01–C02: explore the outpost. Combat is coming next.,C01–C02: исследуй базу. Боевая система — следующий шаг.
 LANGUAGE_BUTTON,Русский,English
 QUIT_BUTTON,Quit,Выйти
+PLAY_TEST_LEVEL,Explore the outpost,Открыть тестовую карту
+MENU_BUTTON,Menu,Меню
+RESTART_BUTTON,Restart,Заново
+EXPLORATION_TITLE,TEST OUTPOST,ТЕСТОВАЯ БАЗА
+EXPLORATION_HELP,WASD / arrows to move • Drag on the ground for joystick\nExplore the map. Combat and construction are not available yet.,WASD / стрелки — движение • Потяни по земле для джойстика\nИсследуй карту. Бой и строительство пока недоступны.
+FARM,Farm slot,Место фермы
+TURRET,Turret slot,Место турели
+BARRICADE,Barricade slot,Укрепление
+ARMORY,Armory slot,Оружейная

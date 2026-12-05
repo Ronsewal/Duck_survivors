@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_eiynk"]
+[ext_resource type="Script" path="res://data/types/building_data.gd" id="2_nk5mi"]
+
+[resource]
+script = ExtResource("2_nk5mi")
+footprint = Vector2(144, 112)
+preview_color = Color(0.60784316, 0.5921569, 0.4509804, 1)
+max_health = 1500.0
+modules = Array[int]([0, 2])
+production_per_night = 30
+id = &"hq"
+display_name = "HQ"

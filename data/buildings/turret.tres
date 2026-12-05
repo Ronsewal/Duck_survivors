@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_kg67j"]
+[ext_resource type="Script" path="res://data/types/building_data.gd" id="2_lpyx0"]
+
+[resource]
+script = ExtResource("2_lpyx0")
+max_health = 300.0
+modules = Array[int]([1])
+construction_cost = 100
+id = &"turret"
+display_name = "TURRET"

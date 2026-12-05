@@ -1,5 +1,5 @@
 extends Control
-## Bootstrap screen only. Gameplay is introduced in the following milestones.
+## Entry point for the current playable development scene.
 
 @onready var language_button: Button = $Margin/Content/Language
 @onready var quit_button: Button = $Margin/Content/Quit
@@ -9,6 +9,7 @@ func _ready() -> void:
 	TranslationServer.set_locale("ru")
 	language_button.pressed.connect(_toggle_language)
 	quit_button.pressed.connect(_quit)
+	$Margin/Content/Play.pressed.connect(_play)
 	quit_button.visible = not OS.has_feature("mobile")
 
 
@@ -19,3 +20,7 @@ func _toggle_language() -> void:
 
 func _quit() -> void:
 	get_tree().quit()
+
+
+func _play() -> void:
+	get_tree().change_scene_to_file("res://scenes/test_level.tscn")

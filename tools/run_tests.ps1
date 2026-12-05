@@ -18,7 +18,7 @@ try {
         }
     }
     Invoke-CheckedProcess -FilePath $engine -Arguments @('--headless', '--path', $ProjectRoot, '--quit-after', '3') -LogName 'startup' | Out-Null
-    Write-Host 'All bootstrap checks passed.'
+    Write-Host 'All project checks passed.'
     exit 0
 } catch {
     Write-Error -ErrorAction Continue $_

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+
+[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_gkfbo"]
+[ext_resource type="Script" path="res://data/types/perk_data.gd" id="2_nf2ap"]
+[ext_resource type="Resource" path="res://data/perks/damage_training.tres" id="3_fbbla"]
+[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="4_0fitk"]
+
+[sub_resource type="Resource" id="Resource_ifeua"]
+script = ExtResource("1_gkfbo")
+cost = 50
+perks = Array[ExtResource("2_nf2ap")]([ExtResource("3_fbbla")])
+id = &"armory_training_1"
+
+[resource]
+script = ExtResource("4_0fitk")
+nodes = Array[ExtResource("1_gkfbo")]([SubResource("Resource_ifeua")])
+id = &"armory_tree"

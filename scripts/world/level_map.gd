@@ -1,0 +1,62 @@
+@tool
+class_name LevelMap
+extends Node2D
+
+@export var data: LevelData
+
+
+func validate_layout() -> PackedStringArray:
+	var errors := PackedStringArray()
+	if data == null:
+		errors.append("LevelData is required")
+		return errors
+	var referenced_data: Array[GameData] = [data]
+	var player_spawns := find_children("*", "Marker2D", true, false)
+	if player_spawns.size() != 1 or get_node_or_null("PlayerSpawn") == null:
+		errors.append("Exactly one PlayerSpawn marker is required")
+	var headquarters_count: int = 0
+	var ids: Array[StringName] = []
+	var groups: Array[StringName] = []
+	var occupied: Array[Rect2] = []
+	for slot: BuildingSlot in find_children("*", "BuildingSlot", true, false):
+		if slot.slot_id.is_empty() or slot.slot_id in ids:
+			errors.append("Missing or duplicate slot ID: %s" % slot.slot_id)
+		ids.append(slot.slot_id)
+		if slot.building == null:
+			errors.append("Slot %s has no building type" % slot.slot_id)
+			continue
+		referenced_data.append(slot.building)
+		if slot.building.is_headquarters():
+			headquarters_count += 1
+			if slot.initial_state != BuildingSlot.InitialState.BUILT:
+				errors.append("HQ must start built")
+		var rect := Rect2(slot.position - slot.building.footprint / 2, slot.building.footprint)
+		if not data.bounds.encloses(rect):
+			errors.append("Slot %s lies outside world bounds" % slot.slot_id)
+		for other: Rect2 in occupied:
+			if other.intersects(rect):
+				errors.append("Slot %s overlaps another slot" % slot.slot_id)
+		occupied.append(rect)
+	if headquarters_count != 1:
+		errors.append("Exactly one headquarters is required")
+	for region: SpawnRegion in find_children("*", "SpawnRegion", true, false):
+		if region.region_id.is_empty() or region.region_id in ids or region.spawn_group.is_empty():
+			errors.append("Invalid spawn region ID or group")
+		ids.append(region.region_id)
+		groups.append(region.spawn_group)
+		if not data.bounds.has_point(region.position):
+			errors.append("Spawn region lies outside world bounds")
+	if data.wave_sequence != null:
+		for wave: WaveData in data.wave_sequence.waves:
+			if wave != null:
+				for event: SpawnEvent in wave.events:
+					if event != null and event.spawn_group not in groups:
+						errors.append("Missing spawn group: %s" % event.spawn_group)
+	if get_node_or_null("PlayerSpawn") != null and not data.bounds.has_point($PlayerSpawn.position):
+		errors.append("Player spawn lies outside world bounds")
+	errors.append_array(DataCatalog.validate(referenced_data))
+	return errors
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	return validate_layout()

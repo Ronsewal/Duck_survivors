@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Resource" path="res://data/economy/default_economy.tres" id="1_tkee1"]
+[ext_resource type="Resource" path="res://data/player/default_player.tres" id="2_mh4wk"]
+[ext_resource type="Script" path="res://data/types/level_data.gd" id="3_41q72"]
+[ext_resource type="Resource" path="res://data/waves/test_sequence.tres" id="4_blhl6"]
+
+[resource]
+script = ExtResource("3_41q72")
+player = ExtResource("2_mh4wk")
+economy = ExtResource("1_tkee1")
+wave_sequence = ExtResource("4_blhl6")
+id = &"test_outpost"
+display_name = "Test Outpost"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlayerData" format=3]
+
+[ext_resource type="Resource" path="res://data/player/default_experience.tres" id="1_ub17w"]
+[ext_resource type="Script" path="res://data/types/player_data.gd" id="2_eyc0k"]
+[ext_resource type="Resource" path="res://data/abilities/pistol.tres" id="3_6uhxh"]
+[ext_resource type="Texture2D" path="res://assets/characters/duck/placeholder_duck.svg" id="4_rcr4h"]
+
+[resource]
+script = ExtResource("2_eyc0k")
+experience = ExtResource("1_ub17w")
+starting_ability = ExtResource("3_6uhxh")
+texture = ExtResource("4_rcr4h")
+visual_scale = Vector2(0.85, 0.85)
+id = &"duck_default"
+display_name = "Battle Duck"

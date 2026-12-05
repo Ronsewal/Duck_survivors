@@ -1,0 +1,18 @@
+class_name EffectData
+extends GameData
+
+enum Kind { DAMAGE, BURNING, POISON, SLOW, STUN, KNOCKBACK, EXPLOSION, ARMOR_REDUCTION }
+
+@export_group("Effect")
+@export var kind: Kind = Kind.DAMAGE
+@export var amount: float = 10.0
+@export_range(0.0, 1.0) var chance: float = 1.0
+@export var duration: float = 0.0
+@export var interval: float = 1.0
+
+
+func validate() -> PackedStringArray:
+	var errors := super.validate()
+	if amount < 0 or duration < 0 or interval <= 0 or chance < 0 or chance > 1:
+		errors.append("Invalid effect amount, timing or probability")
+	return errors

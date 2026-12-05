@@ -1,0 +1,39 @@
+class_name PlayerData
+extends GameData
+
+@export_group("Movement")
+@export_range(1.0, 2000.0) var movement_speed: float = 150.0
+@export_range(1.0, 10000.0) var acceleration: float = 1500.0
+@export_range(1.0, 10000.0) var deceleration: float = 1500.0
+@export_group("Geometry")
+@export_range(1.0, 100.0) var collision_radius: float = 20.0
+@export_range(1.0, 100.0) var hitbox_radius: float = 18.0
+@export_group("Health")
+@export_range(1.0, 100000.0) var max_health: float = 100.0
+@export_range(0.1, 60.0) var ghost_duration: float = 5.0
+@export_range(0.0, 10.0) var revive_invulnerability: float = 1.0
+@export_group("Input")
+@export_range(20.0, 300.0) var joystick_radius: float = 120.0
+@export_range(0.0, 0.9) var joystick_dead_zone: float = 0.15
+@export_group("Progression")
+@export var experience: ExperienceData
+@export var starting_ability: AbilityData
+@export_range(0, 20) var additional_ability_slots: int = 4
+@export_group("Presentation")
+@export var texture: Texture2D
+@export var visual_scale: Vector2 = Vector2.ONE
+@export var visual_offset: Vector2 = Vector2(0, -16)
+@export var weapon_offset: Vector2 = Vector2(24, -12)
+
+
+func validate() -> PackedStringArray:
+	var errors := super.validate()
+	if not is_finite(movement_speed) or movement_speed <= 0 or acceleration <= 0 or deceleration <= 0:
+		errors.append("Movement speed, acceleration and deceleration must be positive")
+	if not is_finite(max_health) or max_health <= 0 or collision_radius <= 0 or hitbox_radius <= 0:
+		errors.append("Health and geometry must be positive")
+	if joystick_radius <= 0 or joystick_dead_zone < 0 or joystick_dead_zone >= 1:
+		errors.append("Invalid joystick radius or dead zone")
+	if experience == null or starting_ability == null:
+		errors.append("Experience and starting ability are required")
+	return errors

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_2cuom"]
+
+[resource]
+script = ExtResource("1_2cuom")
+id = &"damage_training"
+display_name = "Damage Training"

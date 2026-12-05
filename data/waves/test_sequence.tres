@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WaveSequenceData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_sequence_data.gd" id="1_h2ej6"]
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="2_snd3u"]
+[ext_resource type="Resource" path="res://data/waves/test_wave.tres" id="3_ioeps"]
+
+[resource]
+script = ExtResource("1_h2ej6")
+waves = Array[ExtResource("2_snd3u")]([ExtResource("3_ioeps")])
+id = &"test_sequence"

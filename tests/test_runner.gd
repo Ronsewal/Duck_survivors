@@ -55,6 +55,7 @@ func _run() -> void:
 	for section: String in ["preset.0.options", "preset.1.options"]:
 		check(presets.get_value(section, "architectures/arm64-v8a", false), "%s supports arm64" % section)
 		check(not presets.get_value(section, "permissions/internet", true), "%s has no Internet permission" % section)
+	await preload("res://tests/core_suite.gd").run(self, check)
 	if "--force-failure" in OS.get_cmdline_user_args():
 		check(false, "Intentional failure verifies the runner exit code")
 	print("RESULT: %d checks, %d failures" % [checks, failures])

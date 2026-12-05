@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="1_v3q8c"]
+[ext_resource type="Resource" path="res://data/waves/test_spawn.tres" id="2_qrwtw"]
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="3_qoyj2"]
+
+[resource]
+script = ExtResource("3_qoyj2")
+events = Array[ExtResource("1_v3q8c")]([ExtResource("2_qrwtw")])
+id = &"test_wave"

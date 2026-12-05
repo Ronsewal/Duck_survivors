@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_q0h5h"]
+[ext_resource type="Resource" path="res://data/perks/damage_training.tres" id="2_6u48b"]
+[ext_resource type="Script" path="res://data/types/building_data.gd" id="3_o3i5g"]
+[ext_resource type="Resource" path="res://data/buildings/armory_tree.tres" id="4_2cvp5"]
+
+[resource]
+script = ExtResource("3_o3i5g")
+max_health = 200.0
+modules = Array[int]([3])
+construction_cost = 120
+upgrades = ExtResource("4_2cvp5")
+perks = Array[ExtResource("1_q0h5h")]([ExtResource("2_6u48b")])
+id = &"armory"
+display_name = "ARMORY"

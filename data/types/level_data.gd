@@ -1,0 +1,25 @@
+class_name LevelData
+extends GameData
+
+@export_group("World")
+@export var bounds: Rect2 = Rect2(0, 0, 2560, 2560)
+@export var tile_size: int = 64
+@export_group("References")
+@export var player: PlayerData
+@export var economy: EconomyData
+@export var wave_sequence: WaveSequenceData
+@export_group("Camera")
+@export var camera_zoom: float = 2.0
+@export var camera_smoothing: float = 7.0
+@export var camera_offset: Vector2 = Vector2.ZERO
+
+
+func validate() -> PackedStringArray:
+	var errors := super.validate()
+	if not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or tile_size <= 0:
+		errors.append("World bounds and tile size must be positive")
+	if player == null or economy == null or wave_sequence == null:
+		errors.append("Player, economy and wave sequence are required")
+	if camera_zoom <= 0 or camera_smoothing < 0:
+		errors.append("Invalid camera zoom or smoothing speed")
+	return errors

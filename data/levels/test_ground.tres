@@ -1,0 +1,15 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/placeholder_ground.svg" id="1_k02fj"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0cxxr"]
+texture = ExtResource("1_k02fj")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+
+[resource]
+tile_size = Vector2i(64, 64)
+sources/0 = SubResource("TileSetAtlasSource_0cxxr")

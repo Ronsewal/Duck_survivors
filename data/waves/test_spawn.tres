@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SpawnEvent" format=3]
+
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="1_s6ha7"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2_2qbee"]
+
+[resource]
+script = ExtResource("2_2qbee")
+enemy = ExtResource("1_s6ha7")
+id = &"test_north_interval"

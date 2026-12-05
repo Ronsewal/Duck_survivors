@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="1_lsa82"]
+
+[resource]
+script = ExtResource("1_lsa82")
+id = &"walker_melee"

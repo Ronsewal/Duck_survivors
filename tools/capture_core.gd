@@ -108,6 +108,14 @@ func _run() -> void:
 		push_error("Release over HUD did not reset joystick")
 		quit(1)
 		return
+	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/XP").pressed.emit()
+	for frame: int in 10:
+		await physics_frame
+	if level.experience.total_collected_xp != 10 or level.experience.pending_levelups != 1:
+		push_error("XP pickup did not update progression and pending levels")
+		quit(1)
+		return
+	await screenshot("xp")
 	for index: int in 4:
 		level.get_node("HUD/Layout/Footer/Content/Debug/Enemies/Spawn%d" % index).pressed.emit()
 	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/Geometry").button_pressed = true

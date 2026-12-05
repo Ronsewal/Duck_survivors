@@ -78,6 +78,15 @@ func restore_full() -> void:
 	health_changed.emit(state.health, state.max_health)
 
 
+func heal(amount: float) -> float:
+	if not is_alive() or not damage_enabled or not is_finite(amount) or amount <= 0:
+		return 0
+	var actual: float = minf(amount, state.max_health - state.health)
+	state.health += actual
+	health_changed.emit(state.health, state.max_health)
+	return actual
+
+
 func _refresh_maximum() -> void:
 	state.max_health = stats.value(&"max_health", state.max_health)
 	state.health = minf(state.health, state.max_health)

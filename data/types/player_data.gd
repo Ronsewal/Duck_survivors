@@ -24,6 +24,9 @@ extends GameData
 @export var experience: ExperienceData
 @export var starting_ability: AbilityData
 @export_range(0, 20) var additional_ability_slots: int = 4
+@export_range(1.0, 500.0) var pickup_radius: float = 50.0
+@export_range(1.0, 2000.0) var pickup_speed: float = 300.0
+@export_range(0.0, 10.0) var experience_multiplier: float = 1.0
 @export_group("Presentation")
 @export var texture: Texture2D
 @export var visual_scale: Vector2 = Vector2.ONE
@@ -41,6 +44,8 @@ func validate() -> PackedStringArray:
 		errors.append("Invalid joystick radius or dead zone")
 	if ghost_duration <= 0 or revive_invulnerability < 0 or revive_search_step <= 0 or revive_queries_per_frame <= 0:
 		errors.append("Invalid Ghost timing or safe-position search budget")
+	if pickup_radius <= 0 or pickup_speed <= 0 or experience_multiplier < 0:
+		errors.append("Invalid pickup or XP multiplier")
 	if experience == null or starting_ability == null:
 		errors.append("Experience and starting ability are required")
 	return errors

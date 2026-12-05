@@ -61,6 +61,7 @@ func _run() -> void:
 	await preload("res://tests/enemy_attack_suite.gd").run(self, check)
 	await preload("res://tests/ghost_suite.gd").run(self, check)
 	await preload("res://tests/weapon_suite.gd").run(self, check)
+	await preload("res://tests/progression_suite.gd").run(self, check)
 	if "--force-failure" in OS.get_cmdline_user_args():
 		check(false, "Intentional failure verifies the runner exit code")
 	print("RESULT: %d checks, %d failures" % [checks, failures])

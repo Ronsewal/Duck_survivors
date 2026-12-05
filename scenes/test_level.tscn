@@ -86,6 +86,29 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("HeaderStyle")
 
+[node name="Progress" type="PanelContainer" parent="HUD/Layout"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 160.0
+offset_bottom = 250.0
+theme_override_styles/panel = SubResource("HeaderStyle")
+
+[node name="Row" type="HBoxContainer" parent="HUD/Layout/Progress"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Label" type="Label" parent="HUD/Layout/Progress/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+
+[node name="Bar" type="ProgressBar" parent="HUD/Layout/Progress/Row"]
+custom_minimum_size = Vector2(150, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+show_percentage = false
+
 [node name="Content" type="VBoxContainer" parent="HUD/Layout/Footer"]
 layout_mode = 2
 theme_override_constants/separation = 14
@@ -149,6 +172,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 30
 text = "INVULNERABLE"
+
+[node name="XP" type="Button" parent="HUD/Layout/Footer/Content/Debug/Tools"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 30
+text = "XP +10"
 
 [node name="Geometry" type="CheckButton" parent="HUD/Layout/Footer/Content/Debug/Tools"]
 custom_minimum_size = Vector2(0, 104)

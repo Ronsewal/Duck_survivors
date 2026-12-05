@@ -12,6 +12,8 @@ var projectiles: Node2D
 var spawn_count: int = 0
 var defeated: bool = false
 var weapon: AutoWeapon
+var experience: ExperienceProgress
+var loot: LootManager
 var debug_view: bool = false
 var god_mode: bool = false
 var kills: int = 0
@@ -59,6 +61,15 @@ func _ready() -> void:
 	weapon.aim_changed.connect(player.aim)
 	player.life_state_changed.connect(_player_life_changed)
 	add_child(weapon)
+	experience = ExperienceProgress.new(player.data.experience)
+	experience.changed.connect(_update_experience)
+	loot = LootManager.new()
+	loot.name = "Pickups"
+	loot.player = player
+	loot.experience = experience
+	loot.rng.seed = 20261206
+	add_child(loot)
+	_update_experience()
 	configure_camera()
 	$HUD/Layout/Header/Row/Menu.pressed.connect(_open_menu)
 	$HUD/Layout/Header/Row/Restart.pressed.connect(_restart)
@@ -70,6 +81,7 @@ func _ready() -> void:
 		debug_panel.get_node("Tools/Ghost").pressed.connect(_debug_ghost)
 		debug_panel.get_node("Tools/GodMode").toggled.connect(_set_god_mode)
 		debug_panel.get_node("Tools/Geometry").toggled.connect(_set_debug_view)
+		debug_panel.get_node("Tools/XP").pressed.connect(_debug_experience)
 
 
 func configure_camera() -> void:
@@ -121,6 +133,7 @@ func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
 	if weapon != null:
 		weapon.enabled = false
 	projectiles.process_mode = Node.PROCESS_MODE_DISABLED
+	loot.enabled = false
 	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
 		actor.simulation_enabled = false
 	$HUD/Layout/Header/Row/Title.text = "HQ_DESTROYED"
@@ -140,10 +153,24 @@ func _update_metrics() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_update_metrics()
+		_update_experience()
 
 
 func _enemy_defeated(_enemy: EnemyController, _event: DamageEvent) -> void:
 	kills += 1
+	loot.drop(_enemy.data.loot, _enemy.global_position)
+
+
+func _update_experience() -> void:
+	player.state.level = experience.level
+	$HUD/Layout/Progress/Row/Label.text = tr("EXPERIENCE_STATUS") % [experience.level, experience.current_xp, experience.next_threshold(), experience.pending_levelups]
+	$HUD/Layout/Progress/Row/Bar.max_value = experience.next_threshold()
+	$HUD/Layout/Progress/Row/Bar.value = experience.current_xp
+
+
+func _debug_experience() -> void:
+	if OS.is_debug_build() and not defeated:
+		loot.spawn(Pickup.Kind.EXPERIENCE, 10, player.global_position)
 
 
 func _debug_spawn(index: int) -> void:

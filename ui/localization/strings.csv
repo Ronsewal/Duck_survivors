@@ -22,3 +22,4 @@ SPAWN_SHOOTER,Shooter,Стрелок
 TEST_GHOST,Ghost test,Смерть / Ghost
 INVULNERABLE,Invincible,Бессмертие
 SHOW_PATHS,Paths / HP,Пути / HP
+EXPERIENCE_STATUS,Level %d   XP %.1f/%d   Pending: %d,Ур. %d   XP %.1f/%d   Ожидает: %d

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=2 format=3]
+[ext_resource type="Script" path="res://data/types/loot_table.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"shooter_loot"
+experience_amount = 4

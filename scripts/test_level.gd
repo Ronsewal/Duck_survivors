@@ -3,6 +3,7 @@ extends Node2D
 
 @export var combat_enabled: bool = true
 @export var sandbox_enemies: Array[EnemyData] = []
+@export var sandbox_abilities: Array[AbilityData] = []
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 var player: PlayerController
@@ -14,6 +15,8 @@ var defeated: bool = false
 var weapon: AutoWeapon
 var experience: ExperienceProgress
 var loot: LootManager
+var effects: EffectSystem
+var weapons: Dictionary[StringName, AutoWeapon] = {}
 var debug_view: bool = false
 var god_mode: bool = false
 var kills: int = 0
@@ -25,6 +28,12 @@ var _metrics_timer: float = 0.0
 func _ready() -> void:
 	LocaleSettings.initialize(get_tree())
 	var errors := map.validate_layout()
+	var sandbox_roots: Array[GameData] = []
+	for enemy: EnemyData in sandbox_enemies:
+		sandbox_roots.append(enemy)
+	for ability: AbilityData in sandbox_abilities:
+		sandbox_roots.append(ability)
+	errors.append_array(DataCatalog.validate(sandbox_roots))
 	if not errors.is_empty():
 		push_error("Invalid level: %s" % "; ".join(errors))
 		return
@@ -50,17 +59,37 @@ func _ready() -> void:
 	projectiles = Node2D.new()
 	projectiles.name = "Projectiles"
 	add_child(projectiles)
+	effects = EffectSystem.new()
+	effects.name = "Effects"
+	effects.registry = registry
+	effects.rng.seed = 20261206
+	add_child(effects)
 	weapon = AutoWeapon.new()
 	weapon.ability = player.data.starting_ability
 	weapon.owner_health = player.health
 	weapon.owner_stats = player.stats
 	weapon.registry = registry
 	weapon.projectile_parent = projectiles
+	weapon.effects_system = effects
 	weapon.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
 	weapon.enabled = combat_enabled
 	weapon.aim_changed.connect(player.aim)
 	player.life_state_changed.connect(_player_life_changed)
 	add_child(weapon)
+	weapons[weapon.ability.id] = weapon
+	for ability: AbilityData in sandbox_abilities:
+		var extra := AutoWeapon.new()
+		extra.ability = ability
+		extra.owner_health = player.health
+		extra.owner_stats = player.stats
+		extra.registry = registry
+		extra.projectile_parent = projectiles
+		extra.effects_system = effects
+		extra.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
+		extra.enabled = false
+		extra.aim_changed.connect(player.aim)
+		add_child(extra)
+		weapons[ability.id] = extra
 	experience = ExperienceProgress.new(player.data.experience)
 	experience.changed.connect(_update_experience)
 	loot = LootManager.new()
@@ -82,6 +111,9 @@ func _ready() -> void:
 		debug_panel.get_node("Tools/GodMode").toggled.connect(_set_god_mode)
 		debug_panel.get_node("Tools/Geometry").toggled.connect(_set_debug_view)
 		debug_panel.get_node("Tools/XP").pressed.connect(_debug_experience)
+		debug_panel.get_node("Abilities/Pistol").toggled.connect(_toggle_ability.bind(player.data.starting_ability.id))
+		for ability: AbilityData in sandbox_abilities:
+			debug_panel.get_node("Abilities/%s" % ability.id).toggled.connect(_toggle_ability.bind(ability.id))
 
 
 func configure_camera() -> void:
@@ -130,9 +162,10 @@ func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
 	player.input_enabled = false
 	player.set_physics_process(false)
 	joystick.enabled = false
-	if weapon != null:
-		weapon.enabled = false
+	for active_weapon: AutoWeapon in weapons.values():
+		active_weapon.enabled = false
 	projectiles.process_mode = Node.PROCESS_MODE_DISABLED
+	effects.process_mode = Node.PROCESS_MODE_DISABLED
 	loot.enabled = false
 	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
 		actor.simulation_enabled = false
@@ -171,6 +204,11 @@ func _update_experience() -> void:
 func _debug_experience() -> void:
 	if OS.is_debug_build() and not defeated:
 		loot.spawn(Pickup.Kind.EXPERIENCE, 10, player.global_position)
+
+
+func _toggle_ability(value: bool, ability_id: StringName) -> void:
+	if OS.is_debug_build() and not defeated and weapons.has(ability_id):
+		weapons[ability_id].enabled = value and combat_enabled
 
 
 func _debug_spawn(index: int) -> void:

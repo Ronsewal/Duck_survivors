@@ -35,6 +35,11 @@ func remove_source(source_id: StringName) -> void:
 
 
 func value(stat: StringName, default_value: float = 0.0) -> float:
+	return resolve(stat, float(_base.get(stat, default_value)))
+
+
+func resolve(stat: StringName, base_value: float) -> float:
+	# Ability levels and individual effects supply their own immutable base values.
 	var flat: float = 0.0
 	var percent: float = 0.0
 	var multiplier: float = 1.0
@@ -51,9 +56,9 @@ func value(stat: StringName, default_value: float = 0.0) -> float:
 					percent += modifier.amount
 				StatModifier.Operation.MULTIPLIER:
 					multiplier *= modifier.amount
-	var result: float = (float(_base.get(stat, default_value)) + flat) * (1.0 + percent) * multiplier
+	var result: float = (base_value + flat) * (1.0 + percent) * multiplier
 	if not is_finite(result):
-		result = default_value
+		result = base_value if is_finite(base_value) else 0.0
 	match stat:
 		&"max_health":
 			return maxf(1.0, result)

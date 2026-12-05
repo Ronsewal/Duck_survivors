@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/maps/test_map.tscn" id="2"]
@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/enemies/tank.tres" id="7"]
 [ext_resource type="Resource" path="res://data/enemies/shooter.tres" id="8"]
 [ext_resource type="Script" path="res://data/types/enemy_data.gd" id="9"]
+[ext_resource type="Resource" path="res://data/abilities/blade_orbit.tres" id="10"]
+[ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="11"]
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="12"]
 
 [sub_resource type="StyleBoxFlat" id="HeaderStyle"]
 bg_color = Color(0.06, 0.12, 0.105, 0.94)
@@ -22,6 +25,7 @@ content_margin_bottom = 28.0
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("1")
 sandbox_enemies = Array[ExtResource("9")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+sandbox_abilities = Array[ExtResource("12")]([ExtResource("10"), ExtResource("11")])
 
 [node name="Map" parent="." instance=ExtResource("2")]
 
@@ -81,7 +85,7 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -490.0
+offset_top = -610.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("HeaderStyle")
@@ -194,3 +198,29 @@ text = "EXPLORATION_HELP"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
+
+[node name="Abilities" type="HBoxContainer" parent="HUD/Layout/Footer/Content/Debug"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Pistol" type="CheckButton" parent="HUD/Layout/Footer/Content/Debug/Abilities"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+button_pressed = true
+text = "PISTOL"
+
+[node name="blade_orbit" type="CheckButton" parent="HUD/Layout/Footer/Content/Debug/Abilities"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "BLADE_ORBIT"
+
+[node name="fireball" type="CheckButton" parent="HUD/Layout/Footer/Content/Debug/Abilities"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "FIREBALL"

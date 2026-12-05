@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effect_data.gd" id="1_kntll"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2_yohmi"]
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="3_2ngpl"]
+
+[sub_resource type="Resource" id="Resource_mfoft"]
+script = ExtResource("2_yohmi")
+
+[sub_resource type="Resource" id="Resource_n4grd"]
+script = ExtResource("2_yohmi")
+damage = 15.0
+orbit_radius = 76.0
+
+[sub_resource type="Resource" id="Resource_feea1"]
+script = ExtResource("2_yohmi")
+damage = 15.0
+amount = 2
+hit_interval = 0.4
+orbit_radius = 80.0
+
+[sub_resource type="Resource" id="Resource_rkf20"]
+script = ExtResource("2_yohmi")
+damage = 20.0
+amount = 2
+hit_interval = 0.4
+orbit_radius = 84.0
+
+[sub_resource type="Resource" id="Resource_o2y6c"]
+script = ExtResource("2_yohmi")
+damage = 20.0
+amount = 3
+hit_interval = 0.35
+orbit_radius = 88.0
+
+[resource]
+script = ExtResource("3_2ngpl")
+delivery = 3
+levels = Array[ExtResource("2_yohmi")]([SubResource("Resource_mfoft"), SubResource("Resource_n4grd"), SubResource("Resource_feea1"), SubResource("Resource_rkf20"), SubResource("Resource_o2y6c")])
+tags = PackedStringArray("Melee", "Physical", "Orbit")
+id = &"blade_orbit"
+display_name = "BLADE_ORBIT"

@@ -6,6 +6,7 @@ const CELL_SIZE: float = 128.0
 var _targets: Dictionary[int, HealthComponent] = {}
 var _buckets: Dictionary[Vector2i, Array] = {}
 var player: HealthComponent
+var maximum_radius: float = 0.0
 
 
 func register(target: HealthComponent) -> void:
@@ -29,9 +30,11 @@ func _physics_process(_delta: float) -> void:
 
 func _reindex() -> void:
 	_buckets.clear()
+	maximum_radius = 0
 	for target: HealthComponent in _targets.values():
 		if not eligible(target):
 			continue
+		maximum_radius = maxf(maximum_radius, target.target_radius)
 		var cell := Vector2i((target.global_position / CELL_SIZE).floor())
 		if not _buckets.has(cell):
 			_buckets[cell] = []

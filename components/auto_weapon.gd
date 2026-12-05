@@ -15,33 +15,74 @@ var muzzle: Node2D
 var enabled: bool = true
 var cooldown_remaining: float = 0.0
 var shot_count: int = 0
+var effects_system: EffectSystem
+var orbit: OrbitDelivery
 
 
 func _physics_process(delta: float) -> void:
 	cooldown_remaining = maxf(0, cooldown_remaining - delta)
 	if not enabled or not owner_health.is_alive() or not owner_health.damage_enabled:
 		return
-	var values: AbilityLevelData = ability.levels[clampi(ability_level - 1, 0, ability.levels.size() - 1)]
-	var target := registry.nearest(owner_health.global_position, owner_stats.value(&"range", values.attack_range), HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
+	var values: AbilityLevelData = current_values()
+	if ability.delivery == AbilityData.Delivery.ORBIT:
+		if orbit == null:
+			orbit = OrbitDelivery.new()
+			orbit.weapon = self
+			owner_health.add_child(orbit)
+		return
+	var target := registry.nearest(owner_health.global_position, owner_stats.resolve(&"range", values.attack_range), HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
 	if target == null:
 		return
 	var direction := owner_health.global_position.direction_to(target.global_position)
 	aim_changed.emit(direction)
 	if cooldown_remaining > 0:
 		return
-	for index: int in int(owner_stats.value(&"amount", values.amount)):
-		var event := DamageEvent.new(owner_stats.value(&"damage", values.damage), owner_health.team, ability.id)
-		event.critical_chance = owner_stats.value(&"critical_chance")
-		event.critical_multiplier = owner_stats.value(&"critical_multiplier", 2.0)
-		event.allowed_categories = HealthComponent.Category.ENEMY
+	var amount: int = int(owner_stats.resolve(&"amount", values.amount))
+	var spread: float = deg_to_rad(owner_stats.resolve(&"spread", values.spread_degrees))
+	var shot_direction := muzzle.global_position.direction_to(target.global_position)
+	if shot_direction.is_zero_approx():
+		shot_direction = direction
+	for index: int in amount:
+		var event := damage_snapshot(values)
 		var projectile := Projectile.new()
 		projectile.event = event
-		projectile.direction = direction
-		projectile.speed = owner_stats.value(&"projectile_speed", values.projectile_speed)
-		projectile.remaining_lifetime = owner_stats.value(&"duration", values.lifetime)
-		projectile.remaining_pierce = int(owner_stats.value(&"pierce", values.pierce))
+		projectile.effects_system = effects_system
+		projectile.effects = effect_snapshots(values)
+		var angle: float = 0 if amount == 1 else spread * (float(index) / (amount - 1) - 0.5)
+		projectile.direction = shot_direction.rotated(angle)
+		projectile.speed = owner_stats.resolve(&"projectile_speed", values.projectile_speed)
+		projectile.remaining_lifetime = owner_stats.resolve(&"duration", values.lifetime)
+		projectile.remaining_pierce = int(owner_stats.resolve(&"pierce", values.pierce))
+		projectile.color = ability.projectile_color
+		projectile.visual_radius = ability.projectile_radius
 		projectile.position = projectile_parent.to_local(muzzle.global_position)
 		projectile_parent.add_child(projectile)
 		shot_count += 1
 		fired.emit(projectile)
-	cooldown_remaining = owner_stats.value(&"cooldown", values.cooldown)
+	cooldown_remaining = owner_stats.resolve(&"cooldown", values.cooldown)
+
+
+func current_values() -> AbilityLevelData:
+	return ability.levels[clampi(ability_level - 1, 0, ability.levels.size() - 1)]
+
+
+func damage_snapshot(values: AbilityLevelData) -> DamageEvent:
+	var event := DamageEvent.new(owner_stats.resolve(&"damage", values.damage), owner_health.team, ability.id)
+	event.source_instance_id = owner_health.get_instance_id()
+	event.critical_chance = owner_stats.resolve(&"critical_chance", values.critical_chance)
+	event.critical_multiplier = owner_stats.resolve(&"critical_multiplier", values.critical_multiplier)
+	event.allowed_categories = HealthComponent.Category.ENEMY
+	return event
+
+
+func effect_snapshots(values: AbilityLevelData) -> Array[EffectSnapshot]:
+	var result: Array[EffectSnapshot] = []
+	for effect: EffectData in ability.effects + values.effects:
+		var snapshot := EffectSnapshot.new(effect, values.area_radius)
+		snapshot.radius = owner_stats.resolve(&"area", snapshot.radius)
+		snapshot.duration = owner_stats.resolve(&"duration", snapshot.duration)
+		snapshot.interval = maxf(0.01, owner_stats.resolve(&"hit_interval", snapshot.interval))
+		if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.BURNING]:
+			snapshot.amount = owner_stats.resolve(&"damage", snapshot.amount)
+		result.append(snapshot)
+	return result

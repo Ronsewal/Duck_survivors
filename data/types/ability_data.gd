@@ -11,6 +11,9 @@ enum Delivery { PROJECTILE, AREA, AURA, ORBIT, CHAIN, BEAM, DEPLOYABLE }
 @export var enabled: bool = true
 @export var selection_weight: float = 1.0
 @export var tags: PackedStringArray = []
+@export_group("Presentation")
+@export var projectile_color: Color = Color("f6da82")
+@export_range(1.0, 30.0) var projectile_radius: float = 3.0
 
 
 func validate() -> PackedStringArray:

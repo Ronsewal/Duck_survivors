@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effect_data.gd" id="1_wyeop"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2_xwpew"]
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="3_dyx2a"]
+
+[sub_resource type="Resource" id="Resource_w13ls"]
+script = ExtResource("1_wyeop")
+kind = 6
+amount = 0.0
+id = &"fireball_explosion"
+
+[sub_resource type="Resource" id="Resource_6jlwg"]
+script = ExtResource("1_wyeop")
+kind = 1
+amount = 3.0
+duration = 3.0
+id = &"fireball_burning_1"
+
+[sub_resource type="Resource" id="Resource_0cy71"]
+script = ExtResource("2_xwpew")
+damage = 20.0
+cooldown = 2.0
+projectile_speed = 320.0
+lifetime = 3.0
+effects = Array[ExtResource("1_wyeop")]([SubResource("Resource_w13ls"), SubResource("Resource_6jlwg")])
+
+[sub_resource type="Resource" id="Resource_31md0"]
+script = ExtResource("1_wyeop")
+kind = 1
+amount = 4.0
+duration = 3.0
+id = &"fireball_burning_2"
+
+[sub_resource type="Resource" id="Resource_5m1cr"]
+script = ExtResource("2_xwpew")
+damage = 25.0
+cooldown = 2.0
+projectile_speed = 320.0
+lifetime = 3.0
+area_radius = 82.0
+effects = Array[ExtResource("1_wyeop")]([SubResource("Resource_w13ls"), SubResource("Resource_31md0")])
+
+[sub_resource type="Resource" id="Resource_07wpr"]
+script = ExtResource("1_wyeop")
+kind = 1
+amount = 5.0
+duration = 3.0
+id = &"fireball_burning_3"
+
+[sub_resource type="Resource" id="Resource_hsgk6"]
+script = ExtResource("2_xwpew")
+damage = 30.0
+cooldown = 1.8
+projectile_speed = 320.0
+lifetime = 3.0
+area_radius = 92.0
+effects = Array[ExtResource("1_wyeop")]([SubResource("Resource_w13ls"), SubResource("Resource_07wpr")])
+
+[sub_resource type="Resource" id="Resource_mbewx"]
+script = ExtResource("1_wyeop")
+kind = 1
+amount = 6.0
+duration = 3.0
+id = &"fireball_burning_4"
+
+[sub_resource type="Resource" id="Resource_ivnfh"]
+script = ExtResource("2_xwpew")
+damage = 40.0
+cooldown = 1.8
+projectile_speed = 320.0
+lifetime = 3.0
+area_radius = 102.0
+effects = Array[ExtResource("1_wyeop")]([SubResource("Resource_w13ls"), SubResource("Resource_mbewx")])
+
+[sub_resource type="Resource" id="Resource_hupgj"]
+script = ExtResource("1_wyeop")
+kind = 1
+amount = 8.0
+duration = 3.0
+id = &"fireball_burning_5"
+
+[sub_resource type="Resource" id="Resource_tdsxl"]
+script = ExtResource("2_xwpew")
+damage = 50.0
+cooldown = 1.6
+projectile_speed = 320.0
+lifetime = 3.0
+area_radius = 112.0
+effects = Array[ExtResource("1_wyeop")]([SubResource("Resource_w13ls"), SubResource("Resource_hupgj")])
+
+[resource]
+script = ExtResource("3_dyx2a")
+levels = Array[ExtResource("2_xwpew")]([SubResource("Resource_0cy71"), SubResource("Resource_5m1cr"), SubResource("Resource_hsgk6"), SubResource("Resource_ivnfh"), SubResource("Resource_tdsxl")])
+tags = PackedStringArray("Projectile", "Fire", "Explosive")
+id = &"fireball"
+display_name = "FIREBALL"
+projectile_color = Color(1, 0.52, 0.22, 1)
+projectile_radius = 7.0

@@ -9,10 +9,15 @@ enum Kind { DAMAGE, BURNING, POISON, SLOW, STUN, KNOCKBACK, EXPLOSION, ARMOR_RED
 @export_range(0.0, 1.0) var chance: float = 1.0
 @export var duration: float = 0.0
 @export var interval: float = 1.0
+@export var area_radius: float = 0.0
 
 
 func validate() -> PackedStringArray:
 	var errors := super.validate()
 	if amount < 0 or duration < 0 or interval <= 0 or chance < 0 or chance > 1:
 		errors.append("Invalid effect amount, timing or probability")
+	if area_radius < 0:
+		errors.append("Area radius cannot be negative; zero uses the ability level radius")
+	if kind == Kind.BURNING and duration <= 0:
+		errors.append("Burning duration must be positive")
 	return errors

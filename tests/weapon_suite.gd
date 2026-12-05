@@ -94,5 +94,14 @@ static func run(tree: SceneTree, check: Callable) -> void:
 		await tree.physics_frame
 	check.call(behind_rock.health.state.health == 300, "Physical terrain stops allied projectiles")
 	check.call(level.get_node("HUD/Layout/Footer/Content/Debug").visible == OS.is_debug_build(), "Sandbox controls are available only in a debug build")
+	player.try_revive()
+	player.stats.remove_source(&"test_damage")
+	var diagonal := stationary_enemy(level, "res://data/enemies/tank.tres", player.position + Vector2(-100, -100))
+	level.registry._reindex()
+	weapon.cooldown_remaining = 0
+	weapon._physics_process(0)
+	for frame: int in 25:
+		await tree.physics_frame
+	check.call(diagonal.health.state.health == 290, "A diagonal shot aims from the muzzle and still hits a small target")
 	level.queue_free()
 	await tree.process_frame

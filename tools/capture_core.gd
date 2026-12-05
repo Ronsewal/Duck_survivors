@@ -116,6 +116,8 @@ func _run() -> void:
 		quit(1)
 		return
 	await screenshot("xp")
+	level.get_node("HUD/Layout/Footer/Content/Debug/Abilities/blade_orbit").button_pressed = true
+	level.get_node("HUD/Layout/Footer/Content/Debug/Abilities/fireball").button_pressed = true
 	for index: int in 4:
 		level.get_node("HUD/Layout/Footer/Content/Debug/Enemies/Spawn%d" % index).pressed.emit()
 	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/Geometry").button_pressed = true
@@ -128,9 +130,10 @@ func _run() -> void:
 	await screenshot("combat")
 	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/Ghost").pressed.emit()
 	var shots_before: int = level.weapon.shot_count
+	var fireballs_before: int = level.weapons[&"fireball"].shot_count
 	for frame: int in 40:
 		await physics_frame
-	if level.player.life_state != PlayerController.LifeState.GHOST or level.weapon.shot_count != shots_before:
+	if level.player.life_state != PlayerController.LifeState.GHOST or level.weapon.shot_count != shots_before or level.weapons[&"fireball"].shot_count != fireballs_before:
 		push_error("Ghost did not suppress new shots")
 		quit(1)
 		return

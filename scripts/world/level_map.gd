@@ -11,7 +11,7 @@ func validate_layout() -> PackedStringArray:
 		errors.append("LevelData is required")
 		return errors
 	var referenced_data: Array[GameData] = [data]
-	var player_spawns := find_children("*", "Marker2D", true, false)
+	var player_spawns := find_children("PlayerSpawn*", "Marker2D", true, false)
 	if player_spawns.size() != 1 or get_node_or_null("PlayerSpawn") == null:
 		errors.append("Exactly one PlayerSpawn marker is required")
 	var headquarters_count: int = 0

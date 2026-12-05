@@ -56,6 +56,11 @@ func _run() -> void:
 		check(presets.get_value(section, "architectures/arm64-v8a", false), "%s supports arm64" % section)
 		check(not presets.get_value(section, "permissions/internet", true), "%s has no Internet permission" % section)
 	await preload("res://tests/core_suite.gd").run(self, check)
+	await preload("res://tests/combat_suite.gd").run(self, check)
+	await preload("res://tests/ai_suite.gd").run(self, check)
+	await preload("res://tests/enemy_attack_suite.gd").run(self, check)
+	await preload("res://tests/ghost_suite.gd").run(self, check)
+	await preload("res://tests/weapon_suite.gd").run(self, check)
 	if "--force-failure" in OS.get_cmdline_user_args():
 		check(false, "Intentional failure verifies the runner exit code")
 	print("RESULT: %d checks, %d failures" % [checks, failures])

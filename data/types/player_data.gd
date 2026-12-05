@@ -10,8 +10,13 @@ extends GameData
 @export_range(1.0, 100.0) var hitbox_radius: float = 18.0
 @export_group("Health")
 @export_range(1.0, 100000.0) var max_health: float = 100.0
+@export_range(0.0, 1.0) var armor: float = 0.0
+@export_range(0.0, 1.0) var dodge_chance: float = 0.0
+@export_range(0.0, 10000.0) var health_regeneration: float = 0.0
 @export_range(0.1, 60.0) var ghost_duration: float = 5.0
 @export_range(0.0, 10.0) var revive_invulnerability: float = 1.0
+@export_range(4.0, 64.0) var revive_search_step: float = 16.0
+@export_range(8, 1024) var revive_queries_per_frame: int = 128
 @export_group("Input")
 @export_range(20.0, 300.0) var joystick_radius: float = 120.0
 @export_range(0.0, 0.9) var joystick_dead_zone: float = 0.15
@@ -34,6 +39,8 @@ func validate() -> PackedStringArray:
 		errors.append("Health and geometry must be positive")
 	if joystick_radius <= 0 or joystick_dead_zone < 0 or joystick_dead_zone >= 1:
 		errors.append("Invalid joystick radius or dead zone")
+	if ghost_duration <= 0 or revive_invulnerability < 0 or revive_search_step <= 0 or revive_queries_per_frame <= 0:
+		errors.append("Invalid Ghost timing or safe-position search budget")
 	if experience == null or starting_ability == null:
 		errors.append("Experience and starting ability are required")
 	return errors

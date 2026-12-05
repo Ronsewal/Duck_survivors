@@ -61,6 +61,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	if packed == null:
 		return
 	var scene := packed.instantiate() as Node2D
+	scene.combat_enabled = false
 	tree.root.add_child(scene)
 	await tree.physics_frame
 	await tree.process_frame

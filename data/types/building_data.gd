@@ -9,6 +9,8 @@ enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, 
 @export var preview_color: Color = Color("647d96")
 @export_group("Stats")
 @export var max_health: float = 150.0
+@export var armor: float = 0.0
+@export var targetable: bool = true
 @export_group("Modules and economy")
 @export var modules: Array[Module] = []
 @export var construction_cost: int = 0

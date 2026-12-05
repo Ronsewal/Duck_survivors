@@ -1,0 +1,84 @@
+class_name HealthComponent
+extends Node2D
+
+signal health_changed(current: float, maximum: float)
+signal damaged(event: DamageEvent, actual_damage: float, critical: bool)
+signal died(event: DamageEvent)
+signal knocked_back(impulse: Vector2)
+
+enum Team { ALLY, ENEMY, NEUTRAL }
+enum Category { PLAYER = 1, ENEMY = 2, BUILDING = 4 }
+
+var state: EntityState
+var stats: StatBlock
+var team: Team = Team.ALLY
+var category: Category = Category.PLAYER
+var target_radius: float = 20.0
+var targetable: bool = true
+var damage_enabled: bool = true
+var invulnerability_remaining: float = 0.0
+var _seen_events: Dictionary[int, bool] = {}
+var _rng := RandomNumberGenerator.new()
+var _death_emitted: bool = false
+
+
+func configure(entity_state: EntityState, stat_block: StatBlock, faction: Team, target_category: Category, seed_value: int = 1) -> void:
+	state = entity_state
+	stats = stat_block
+	team = faction
+	category = target_category
+	_rng.seed = seed_value
+	stats.changed.connect(_refresh_maximum)
+	_refresh_maximum()
+
+
+func _physics_process(delta: float) -> void:
+	invulnerability_remaining = maxf(0, invulnerability_remaining - delta)
+
+
+func is_alive() -> bool:
+	return state != null and state.health > 0
+
+
+func receive(event: DamageEvent) -> float:
+	if event == null or not is_alive() or event.source_team == team or (event.allowed_categories & category) == 0:
+		return 0
+	if not is_finite(event.damage) or event.damage < 0 or not event.knockback.is_finite():
+		return 0
+	var event_id: int = event.get_instance_id()
+	if _seen_events.has(event_id):
+		return 0
+	_seen_events[event_id] = true
+	if not damage_enabled or invulnerability_remaining > 0:
+		return 0
+	if _rng.randf() < stats.value(&"dodge_chance"):
+		return 0
+	var critical: bool = _rng.randf() < clampf(event.critical_chance, 0, stats.limits.maximum_critical_chance)
+	var amount: float = event.damage * (maxf(1, event.critical_multiplier) if critical else 1.0)
+	amount *= 1.0 - stats.value(&"armor")
+	if not is_finite(amount):
+		return 0
+	var actual: float = minf(state.health, amount)
+	state.health = maxf(0, state.health - actual)
+	health_changed.emit(state.health, state.max_health)
+	damaged.emit(event, actual, critical)
+	if not event.knockback.is_zero_approx():
+		knocked_back.emit(event.knockback)
+	if state.health <= 0 and not _death_emitted:
+		_death_emitted = true
+		targetable = false
+		died.emit(event)
+	return actual
+
+
+func restore_full() -> void:
+	state.health = state.max_health
+	_death_emitted = false
+	targetable = true
+	health_changed.emit(state.health, state.max_health)
+
+
+func _refresh_maximum() -> void:
+	state.max_health = stats.value(&"max_health", state.max_health)
+	state.health = minf(state.health, state.max_health)
+	health_changed.emit(state.health, state.max_health)

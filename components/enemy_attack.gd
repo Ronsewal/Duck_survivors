@@ -1,0 +1,74 @@
+class_name EnemyAttack
+extends Node
+## A normal enemy has exactly one active attack state machine.
+
+var actor: EnemyController
+var cooldown_remaining: float = 0.0
+var recovery_remaining: float = 0.0
+var windup_remaining: float = -1.0
+var _pending_target: HealthComponent
+var _contact_remaining: float = 0.0
+
+
+func busy() -> bool:
+	return windup_remaining >= 0 or recovery_remaining > 0
+
+
+func can_reach(target: HealthComponent) -> bool:
+	if not TargetRegistry.eligible(target):
+		return false
+	var reach: float = actor.data.attack.attack_range + actor.data.collision_radius + target.target_radius
+	if actor.global_position.distance_to(target.global_position) > reach:
+		return false
+	return not actor.data.attack.requires_line_of_sight or actor.navigation.has_line_of_sight(actor.global_position, target)
+
+
+func _physics_process(delta: float) -> void:
+	if not actor.simulation_enabled or not actor.health.is_alive():
+		return
+	cooldown_remaining = maxf(0, cooldown_remaining - delta)
+	recovery_remaining = maxf(0, recovery_remaining - delta)
+	_contact_remaining = maxf(0, _contact_remaining - delta)
+	_apply_contact()
+	if windup_remaining >= 0:
+		windup_remaining -= delta
+		if windup_remaining <= 0:
+			windup_remaining = -1
+			if can_reach(_pending_target):
+				_execute(_pending_target)
+				recovery_remaining = actor.data.attack.recovery
+		return
+	if cooldown_remaining <= 0 and recovery_remaining <= 0 and can_reach(actor.target):
+		_pending_target = actor.target
+		windup_remaining = actor.data.attack.windup
+		# Cooldown is measured between attack starts; recovery can extend it.
+		cooldown_remaining = actor.stats.value(&"cooldown", actor.data.attack.cooldown)
+
+
+func _execute(target: HealthComponent) -> void:
+	var event := DamageEvent.new(actor.stats.value(&"damage", actor.data.attack.damage), HealthComponent.Team.ENEMY, actor.data.id)
+	if actor.data.attack.kind == AttackData.Kind.RANGED:
+		var projectile := Projectile.new()
+		projectile.event = event
+		projectile.direction = actor.global_position.direction_to(target.global_position)
+		projectile.speed = actor.data.attack.projectile_speed
+		projectile.remaining_lifetime = actor.data.attack.projectile_lifetime
+		projectile.color = Color("e99172")
+		projectile.position = actor.global_position + projectile.direction * (actor.data.collision_radius + 4)
+		actor.projectile_parent.add_child(projectile)
+	elif actor.data.attack.kind == AttackData.Kind.MELEE:
+		target.receive(event)
+
+
+func _apply_contact() -> void:
+	if not actor.data.contact_damage_enabled or _contact_remaining > 0:
+		return
+	var player: HealthComponent = actor.registry.player
+	if not TargetRegistry.eligible(player):
+		return
+	if actor.global_position.distance_to(player.global_position) > actor.data.collision_radius + player.target_radius + 3:
+		return
+	var event := DamageEvent.new(actor.data.contact_damage, HealthComponent.Team.ENEMY, StringName("%s_contact" % actor.data.id))
+	event.allowed_categories = HealthComponent.Category.PLAYER
+	player.receive(event)
+	_contact_remaining = actor.data.contact_interval

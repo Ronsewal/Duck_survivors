@@ -5,11 +5,26 @@ extends GameData
 @export var max_health: float = 40.0
 @export var movement_speed: float = 85.0
 @export var collision_radius: float = 18.0
+@export var hitbox_radius: float = 16.0
+@export var armor: float = 0.0
 @export_group("AI")
 @export var can_distract: bool = true
 @export var detection_radius: float = 180.0
 @export var leash_radius: float = 260.0
 @export var flying: bool = false
+@export var target_update_interval: float = 0.35
+@export var path_update_interval: float = 0.4
+@export var target_switch_margin: float = 64.0
+@export var separation_radius: float = 42.0
+@export var separation_strength: float = 0.7
+@export var can_attack_player: bool = true
+@export var can_attack_buildings: bool = true
+@export_group("Contact damage (player only)")
+@export var contact_damage_enabled: bool = false
+@export var contact_damage: float = 3.0
+@export var contact_interval: float = 0.8
+@export_group("Presentation")
+@export var preview_color: Color = Color("a0ac77")
 @export_group("References")
 @export var attack: AttackData
 @export var loot: LootTable
@@ -23,4 +38,8 @@ func validate() -> PackedStringArray:
 		errors.append("Enemy attack and loot table are required")
 	if detection_radius < 0 or leash_radius < 0:
 		errors.append("AI radii cannot be negative")
+	if target_update_interval <= 0 or path_update_interval <= 0 or target_switch_margin < 0:
+		errors.append("AI update intervals must be positive and switch margin nonnegative")
+	if contact_damage < 0 or contact_interval <= 0:
+		errors.append("Invalid contact damage or interval")
 	return errors

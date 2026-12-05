@@ -1,14 +1,24 @@
 keys,en,ru
 BOOTSTRAP_STATUS,Project initialized,Проект инициализирован
-BOOTSTRAP_DESCRIPTION,C01–C02: explore the outpost. Combat is coming next.,C01–C02: исследуй базу. Боевая система — следующий шаг.
+BOOTSTRAP_DESCRIPTION,M1: combat sandbox. Defend HQ with automatic attacks.,M1: тестовая боевая сцена. Защищай штаб автоматической стрельбой.
 LANGUAGE_BUTTON,Русский,English
 QUIT_BUTTON,Quit,Выйти
 PLAY_TEST_LEVEL,Explore the outpost,Открыть тестовую карту
 MENU_BUTTON,Menu,Меню
 RESTART_BUTTON,Restart,Заново
-EXPLORATION_TITLE,TEST OUTPOST,ТЕСТОВАЯ БАЗА
-EXPLORATION_HELP,WASD / arrows to move • Drag on the ground for joystick\nExplore the map. Combat and construction are not available yet.,WASD / стрелки — движение • Потяни по земле для джойстика\nИсследуй карту. Бой и строительство пока недоступны.
+EXPLORATION_TITLE,COMBAT TEST,ПРОВЕРКА БОЯ
+EXPLORATION_HELP,WASD / arrows • Drag on the ground for joystick\nAdd enemies with the buttons. Shooting is automatic.,WASD / стрелки • Потяни по земле для джойстика\nДобавь врагов кнопками. Утка стреляет сама.
 FARM,Farm slot,Место фермы
 TURRET,Turret slot,Место турели
 BARRICADE,Barricade slot,Укрепление
 ARMORY,Armory slot,Оружейная
+HQ_DESTROYED,HQ DESTROYED,ШТАБ РАЗРУШЕН
+SANDBOX_METRICS,Enemies: %d   Shots: %d   Kills: %d,Враги: %d   Снаряды: %d   Убито: %d
+SANDBOX_METRICS_EMPTY,Enemies: 0   Shots: 0   Kills: 0,Враги: 0   Снаряды: 0   Убито: 0
+SPAWN_WALKER,Walker,Обычный
+SPAWN_RUNNER,Runner,Бегун
+SPAWN_TANK,Tank,Танк
+SPAWN_SHOOTER,Shooter,Стрелок
+TEST_GHOST,Ghost test,Смерть / Ghost
+INVULNERABLE,Invincible,Бессмертие
+SHOW_PATHS,Paths / HP,Пути / HP

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"shooter_ranged"
+kind = 1
+damage = 8.0
+cooldown = 2.0
+attack_range = 260.0
+windup = 0.3
+recovery = 0.15

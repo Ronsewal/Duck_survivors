@@ -8,7 +8,7 @@ func _initialize() -> void:
 
 
 func _watchdog() -> void:
-	await create_timer(15.0).timeout
+	await create_timer(25.0).timeout
 	push_error("Rendered smoke timed out")
 	quit(1)
 
@@ -66,7 +66,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var stick := level.get_node("HUD/Layout/Joystick") as FloatingJoystick
-	var footer := level.get_node("HUD/Layout/Footer") as Control
+	var footer := level.get_node("HUD/Layout/Footer/Content/Help") as Control
 	var button := level.get_node("HUD/Layout/Header/Row/Restart") as Button
 	mouse_button(button.get_global_rect().get_center(), true)
 	trace("HUD press injected")
@@ -87,7 +87,8 @@ func _run() -> void:
 	await screenshot("ru")
 	trace("Russian scene saved")
 	TranslationServer.set_locale("en")
-	await frames()
+	for frame: int in 12:
+		await physics_frame
 	await screenshot("en")
 	TranslationServer.set_locale("ru")
 	var point := root.get_visible_rect().size * Vector2(0.3, 0.65)
@@ -107,11 +108,40 @@ func _run() -> void:
 		push_error("Release over HUD did not reset joystick")
 		quit(1)
 		return
+	for index: int in 4:
+		level.get_node("HUD/Layout/Footer/Content/Debug/Enemies/Spawn%d" % index).pressed.emit()
+	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/Geometry").button_pressed = true
+	for frame: int in 150:
+		await physics_frame
+	if level.weapon.shot_count == 0 or level.spawn_count < 4:
+		push_error("Sandbox did not spawn enemies and fire")
+		quit(1)
+		return
+	await screenshot("combat")
+	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/Ghost").pressed.emit()
+	var shots_before: int = level.weapon.shot_count
+	for frame: int in 40:
+		await physics_frame
+	if level.player.life_state != PlayerController.LifeState.GHOST or level.weapon.shot_count != shots_before:
+		push_error("Ghost did not suppress new shots")
+		quit(1)
+		return
+	await screenshot("ghost")
+	var hq := level.get_node("Map/Objects/Hq") as BuildingSlot
+	level.get_node("HUD/Layout/Footer/Content/Debug/Tools/GodMode").button_pressed = false
+	hq.health.invulnerability_remaining = 0
+	hq.health.receive(DamageEvent.new(10000, HealthComponent.Team.ENEMY))
+	await frames()
+	if not level.defeated:
+		push_error("HQ destruction did not end the sandbox")
+		quit(1)
+		return
+	await screenshot("defeat")
 	level.get_node("HUD/Layout/Header/Row/Menu").pressed.emit()
 	await frames()
 	if current_scene == null or current_scene.name != "Main":
 		push_error("Menu button did not return to main")
 		quit(1)
 		return
-	print("Rendered smoke passed: menu, HUD input isolation, mouse drag and RU/EN")
+	print("Rendered smoke passed: menu, HUD isolation, mouse drag, RU/EN, combat, Ghost and defeat")
 	quit(0)

@@ -1,27 +1,75 @@
 extends Node2D
-## C02 exploration scene. Combat and session phases are added in later tasks.
+## M1 combat sandbox. Full waves and economy arrive in M2-M4.
+
+@export var combat_enabled: bool = true
+@export var sandbox_enemies: Array[EnemyData] = []
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 var player: PlayerController
+var registry: TargetRegistry
+var navigation: WorldNavigation
+var projectiles: Node2D
+var spawn_count: int = 0
+var defeated: bool = false
+var weapon: AutoWeapon
+var debug_view: bool = false
+var god_mode: bool = false
+var kills: int = 0
+var _metrics_timer: float = 0.0
 @onready var map: LevelMap = $Map
 @onready var joystick: FloatingJoystick = $HUD/Layout/Joystick
 
 
 func _ready() -> void:
+	LocaleSettings.initialize(get_tree())
 	var errors := map.validate_layout()
 	if not errors.is_empty():
 		push_error("Invalid level: %s" % "; ".join(errors))
 		return
 	player = PLAYER_SCENE.instantiate() as PlayerController
 	player.data = map.data.player
+	player.world_bounds = map.data.bounds
 	$Map/Objects.add_child(player)
 	player.position = map.get_node("PlayerSpawn").position
 	player.joystick = joystick
 	joystick.radius = player.data.joystick_radius
 	joystick.dead_zone = player.data.joystick_dead_zone
+	registry = TargetRegistry.new()
+	add_child(registry)
+	registry.register(player.health)
+	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
+		if slot.health != null:
+			registry.register(slot.health)
+		if slot.building != null and slot.building.is_headquarters():
+			slot.destroyed.connect(_on_hq_destroyed)
+	navigation = WorldNavigation.new()
+	add_child(navigation)
+	navigation.configure(map)
+	projectiles = Node2D.new()
+	projectiles.name = "Projectiles"
+	add_child(projectiles)
+	weapon = AutoWeapon.new()
+	weapon.ability = player.data.starting_ability
+	weapon.owner_health = player.health
+	weapon.owner_stats = player.stats
+	weapon.registry = registry
+	weapon.projectile_parent = projectiles
+	weapon.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
+	weapon.enabled = combat_enabled
+	weapon.aim_changed.connect(player.aim)
+	player.life_state_changed.connect(_player_life_changed)
+	add_child(weapon)
 	configure_camera()
 	$HUD/Layout/Header/Row/Menu.pressed.connect(_open_menu)
 	$HUD/Layout/Header/Row/Restart.pressed.connect(_restart)
+	var debug_panel: Control = $HUD/Layout/Footer/Content/Debug
+	debug_panel.visible = OS.is_debug_build()
+	if OS.is_debug_build():
+		for index: int in mini(sandbox_enemies.size(), 4):
+			debug_panel.get_node("Enemies/Spawn%d" % index).pressed.connect(_debug_spawn.bind(index))
+		debug_panel.get_node("Tools/Ghost").pressed.connect(_debug_ghost)
+		debug_panel.get_node("Tools/GodMode").toggled.connect(_set_god_mode)
+		debug_panel.get_node("Tools/Geometry").toggled.connect(_set_debug_view)
 
 
 func configure_camera() -> void:
@@ -45,3 +93,101 @@ func _open_menu() -> void:
 func _restart() -> void:
 	player.reset_input()
 	get_tree().reload_current_scene()
+
+
+func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
+	if defeated or enemy_data == null or not navigation.walkable(point):
+		return null
+	var enemy := EnemyController.new()
+	enemy.data = enemy_data
+	enemy.registry = registry
+	enemy.navigation = navigation
+	enemy.projectile_parent = projectiles
+	enemy.position = point
+	spawn_count += 1
+	enemy.random_seed = spawn_count
+	enemy.debug_view = debug_view
+	enemy.defeated.connect(_enemy_defeated)
+	$Map/Objects.add_child(enemy)
+	return enemy
+
+
+func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
+	defeated = true
+	player.reset_input()
+	player.input_enabled = false
+	player.set_physics_process(false)
+	joystick.enabled = false
+	if weapon != null:
+		weapon.enabled = false
+	projectiles.process_mode = Node.PROCESS_MODE_DISABLED
+	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
+		actor.simulation_enabled = false
+	$HUD/Layout/Header/Row/Title.text = "HQ_DESTROYED"
+
+
+func _physics_process(delta: float) -> void:
+	_metrics_timer -= delta
+	if _metrics_timer <= 0 and registry != null:
+		_metrics_timer = 0.15
+		_update_metrics()
+
+
+func _update_metrics() -> void:
+	$HUD/Layout/Footer/Content/Metrics.text = tr("SANDBOX_METRICS") % [registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).size(), projectiles.get_child_count(), kills]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_update_metrics()
+
+
+func _enemy_defeated(_enemy: EnemyController, _event: DamageEvent) -> void:
+	kills += 1
+
+
+func _debug_spawn(index: int) -> void:
+	if not OS.is_debug_build() or defeated:
+		return
+	player.reset_input()
+	for attempt: int in 8:
+		var angle: float = PI / 4 + (index + attempt) * PI / 2
+		var distance: float = 290.0 + floorf(attempt / 4.0) * 80.0
+		var point := player.position + Vector2.from_angle(angle) * distance
+		if spawn_enemy(sandbox_enemies[index], point) != null:
+			return
+
+
+func _debug_ghost() -> void:
+	if not OS.is_debug_build() or defeated or player.life_state == PlayerController.LifeState.GHOST:
+		return
+	player.health.damage_enabled = true
+	player.health.invulnerability_remaining = 0
+	player.health.receive(DamageEvent.new(player.state.max_health * 100, HealthComponent.Team.ENEMY, &"debug"))
+
+
+func _set_god_mode(value: bool) -> void:
+	if not OS.is_debug_build() or defeated:
+		return
+	god_mode = value
+	# Invulnerability prevents damage, while Alive weapons remain functional.
+	player.health.invulnerability_remaining = 1.0e9 if value else 0.0
+	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
+		if slot.health != null:
+			slot.health.invulnerability_remaining = 1.0e9 if value else 0.0
+
+
+func _player_life_changed(ghost: bool) -> void:
+	if not ghost and god_mode:
+		player.health.invulnerability_remaining = 1.0e9
+
+
+func _set_debug_view(value: bool) -> void:
+	if not OS.is_debug_build():
+		return
+	debug_view = value
+	player.debug_view = value
+	player.queue_redraw()
+	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
+		actor.debug_view = value
+		actor.queue_redraw()

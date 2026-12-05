@@ -6,7 +6,7 @@ extends Control
 
 
 func _ready() -> void:
-	TranslationServer.set_locale("ru")
+	LocaleSettings.initialize(get_tree())
 	language_button.pressed.connect(_toggle_language)
 	quit_button.pressed.connect(_quit)
 	$Margin/Content/Play.pressed.connect(_play)

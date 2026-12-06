@@ -1,5 +1,5 @@
 extends Node2D
-## M1 combat sandbox. Full waves and economy arrive in M2-M4.
+## Combat and construction sandbox. Full waves and production arrive in B05/M4.
 
 @export var combat_enabled: bool = true
 @export var progression_ui_enabled: bool = true
@@ -21,6 +21,7 @@ var weapons: Dictionary[StringName, AutoWeapon] = {}
 var loadout: AbilityLoadout
 var choices: LevelUpChoices
 var pause_controller: PauseController
+var construction: ConstructionService
 var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
 var god_mode: bool = false
@@ -28,6 +29,7 @@ var kills: int = 0
 var _metrics_timer: float = 0.0
 @onready var map: LevelMap = $Map
 @onready var joystick: FloatingJoystick = $HUD/Layout/Joystick
+@onready var construction_ui: ConstructionPanel = $HUD/Layout/Construction
 
 
 func _ready() -> void:
@@ -138,6 +140,14 @@ func _ready() -> void:
 		debug_panel.get_node("Abilities/Pistol").toggled.connect(_toggle_ability.bind(player.data.starting_ability.id))
 		for ability: AbilityData in sandbox_abilities:
 			debug_panel.get_node("Abilities/%s" % ability.id).toggled.connect(_toggle_ability.bind(ability.id))
+	construction = ConstructionService.new()
+	add_child(construction)
+	construction.configure(map, player)
+	# Preserve the M1/M2 combat sandbox; the debug switch opens preparation.
+	construction.phase = ConstructionService.Phase.NIGHT
+	construction.changed.connect(_construction_phase_changed)
+	construction_ui.input_lock_changed.connect(_update_player_input)
+	construction_ui.setup(construction, joystick, can_prepare_base)
 
 
 func configure_camera() -> void:
@@ -184,6 +194,8 @@ func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
 
 func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
 	defeated = true
+	if construction != null:
+		construction.set_phase(ConstructionService.Phase.ENDED)
 	if pause_controller != null:
 		pause_controller.reset()
 	$HUD/Layout/LevelUp.visible = false
@@ -246,7 +258,7 @@ func _toggle_ability(value: bool, ability_id: StringName) -> void:
 				loadout.grant(ability_id)
 		else:
 			_debug_disabled[ability_id] = true
-		weapons[ability_id].enabled = value and combat_enabled
+		weapons[ability_id].enabled = value and _combat_active()
 
 
 func _sync_loadout() -> void:
@@ -265,7 +277,7 @@ func _sync_loadout() -> void:
 			add_child(extra)
 			weapons[ability_id] = extra
 		weapons[ability_id].ability_level = loadout.levels[ability_id]
-		weapons[ability_id].enabled = combat_enabled and not defeated and not _debug_disabled.has(ability_id)
+		weapons[ability_id].enabled = _combat_active() and not _debug_disabled.has(ability_id)
 		var control_name: String = "Pistol" if ability_id == loadout.starting_id else String(ability_id)
 		var toggle := get_node_or_null("HUD/Layout/Footer/Content/Debug/Abilities/%s" % control_name) as BaseButton
 		if toggle != null:
@@ -283,6 +295,7 @@ func _refresh_slots() -> void:
 
 
 func _open_level_up(_count: int) -> void:
+	construction_ui.close()
 	choices.roll()
 
 
@@ -327,14 +340,16 @@ func _request_pause() -> void:
 
 func _pause_changed(paused: bool) -> void:
 	player.reset_input()
-	player.input_enabled = not paused and not defeated
-	joystick.enabled = not paused and not defeated
+	if paused:
+		construction_ui.close()
+	_update_player_input()
 	$HUD/Layout/Pause.visible = pause_controller.reasons.has(&"pause") or pause_controller.reasons.has(&"background")
 
 
 func _debug_spawn(index: int) -> void:
 	if not OS.is_debug_build() or defeated:
 		return
+	construction.set_phase(ConstructionService.Phase.NIGHT)
 	player.reset_input()
 	for attempt: int in 8:
 		var angle: float = PI / 4 + (index + attempt) * PI / 2
@@ -364,6 +379,8 @@ func _set_god_mode(value: bool) -> void:
 
 
 func _player_life_changed(ghost: bool) -> void:
+	if ghost:
+		construction_ui.close()
 	if not ghost and god_mode:
 		player.health.invulnerability_remaining = 1.0e9
 
@@ -377,3 +394,22 @@ func _set_debug_view(value: bool) -> void:
 	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
 		actor.debug_view = value
 		actor.queue_redraw()
+
+
+func _update_player_input() -> void:
+	var enabled: bool = not get_tree().paused and not defeated and not construction_ui.is_open()
+	player.input_enabled = enabled
+	joystick.enabled = enabled
+	player.reset_input()
+
+
+func _combat_active() -> bool:
+	return combat_enabled and not defeated and (construction == null or construction.phase in [ConstructionService.Phase.NIGHT, ConstructionService.Phase.CLEANUP])
+
+
+func can_prepare_base() -> bool:
+	return not defeated and registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).is_empty() and projectiles.get_child_count() == 0
+
+
+func _construction_phase_changed() -> void:
+	_sync_loadout()

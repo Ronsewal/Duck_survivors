@@ -15,11 +15,11 @@ func configure(level_map: LevelMap) -> void:
 	cell_size = map.data.navigation_cell_size
 	clearance = map.data.navigation_clearance
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
-		slot.destroyed.connect(_on_building_destroyed)
+		slot.changed.connect(_on_building_changed)
 	rebuild()
 
 
-func _on_building_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
+func _on_building_changed(_slot: BuildingSlot) -> void:
 	rebuild()
 
 
@@ -34,8 +34,10 @@ func rebuild() -> void:
 	for rock: MapObstacle in map.find_children("*", "MapObstacle", true, false):
 		obstacles.append(Rect2(rock.position - rock.size / 2, rock.size).grow(clearance))
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
-		if slot.building != null and slot.building.blocks_movement and slot.initial_state == BuildingSlot.InitialState.BUILT and not slot.runtime_destroyed:
-			obstacles.append(Rect2(slot.position - slot.building.footprint / 2, slot.building.footprint).grow(clearance))
+		if slot.building != null and slot.building.blocks_movement and slot.is_built():
+			var local_rect := Rect2(-slot.building.footprint / 2, slot.building.footprint)
+			var world_rect: Rect2 = map.global_transform.affine_inverse() * slot.global_transform * local_rect
+			obstacles.append(world_rect.grow(clearance))
 	for x: int in grid.region.size.x:
 		for y: int in grid.region.size.y:
 			var cell := Vector2i(x, y)

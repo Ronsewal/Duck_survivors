@@ -5,7 +5,13 @@ enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, 
 
 @export_group("Geometry")
 @export var footprint: Vector2 = Vector2(100, 80)
+@export var hitbox_size: Vector2 = Vector2.ZERO
 @export var blocks_movement: bool = true
+@export_group("Presentation")
+@export var texture: Texture2D
+@export var destroyed_texture: Texture2D
+@export var visual_scale: Vector2 = Vector2.ONE
+@export var visual_offset: Vector2 = Vector2.ZERO
 @export var preview_color: Color = Color("647d96")
 @export_group("Stats")
 @export var max_health: float = 150.0
@@ -23,10 +29,20 @@ func is_headquarters() -> bool:
 	return Module.HEADQUARTERS in modules
 
 
+func damage_size() -> Vector2:
+	return footprint if hitbox_size == Vector2.ZERO else hitbox_size
+
+
 func validate() -> PackedStringArray:
 	var errors := super.validate()
-	if max_health <= 0 or footprint.x <= 0 or footprint.y <= 0:
+	if max_health <= 0 or not footprint.is_finite() or footprint.x <= 0 or footprint.y <= 0:
 		errors.append("Building health and footprint must be positive")
+	if not hitbox_size.is_finite() or (hitbox_size != Vector2.ZERO and (hitbox_size.x <= 0 or hitbox_size.y <= 0)):
+		errors.append("Hitbox size must be zero (use footprint) or positive")
+	if not visual_scale.is_finite() or visual_scale.x <= 0 or visual_scale.y <= 0 or not visual_offset.is_finite():
+		errors.append("Invalid building presentation transform")
+	if armor < 0 or armor > 1:
+		errors.append("Building armor must be a fraction between zero and one")
 	if construction_cost < 0 or production_per_night < 0:
 		errors.append("Building costs and production cannot be negative")
 	if production_per_night > 0 and Module.PRODUCTION not in modules:

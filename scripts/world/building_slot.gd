@@ -1,55 +1,129 @@
-@tool
+﻿@tool
 class_name BuildingSlot
 extends Node2D
-## Authoring marker with a fixed building type. Transactions arrive in B01.
+## A fixed authoring type and independent session state. Resources stay unchanged.
 
 enum InitialState { EMPTY, BUILT, DESTROYED }
 
 signal destroyed(slot: BuildingSlot, event: DamageEvent)
-
-var health: HealthComponent
-var physics_body: StaticBody2D
-var runtime_destroyed: bool = false
+signal changed(slot: BuildingSlot)
 
 @export var slot_id: StringName
 @export var building: BuildingData
 @export_range(1, 100) var unlock_wave: int = 1
 @export var initial_state: InitialState = InitialState.EMPTY
 @export var initial_upgrades: Array[StringName] = []
+@export_range(0, 1000000000) var initial_paid_coins: int = 0
+
+var health: HealthComponent
+var physics_body: StaticBody2D
+var runtime_state: InitialState = InitialState.EMPTY
+var invested_coins: int = 0
+var transaction_revision: int = 0
+var runtime_destroyed: bool:
+	get:
+		return runtime_state == InitialState.DESTROYED
+var highlight: Color = Color.TRANSPARENT
+var _hitbox: HitboxComponent
+var _bar: WorldHealthBar
+var _sprite: Sprite2D
 
 
 func _ready() -> void:
 	queue_redraw()
 	if Engine.is_editor_hint() or building == null:
 		return
-	if initial_state == InitialState.BUILT:
-		health = HealthComponent.new()
-		health.name = "Health"
-		var stats := StatBlock.new({&"max_health": building.max_health, &"armor": building.armor})
-		health.configure(EntityState.new(building), stats, HealthComponent.Team.ALLY, HealthComponent.Category.BUILDING)
-		health.target_radius = minf(building.footprint.x, building.footprint.y) / 2
-		health.targetable = building.targetable
-		health.died.connect(_on_destroyed)
-		add_child(health)
-		var hit_shape := RectangleShape2D.new()
-		hit_shape.size = building.footprint
-		add_child(HitboxComponent.create(health, hit_shape, 32))
-		var bar := WorldHealthBar.new()
-		bar.health = health
-		bar.width = building.footprint.x
-		bar.position = Vector2(0, -building.footprint.y / 2 - 8)
-		add_child(bar)
-	if initial_state == InitialState.BUILT and building.blocks_movement:
-		var body := StaticBody2D.new()
-		physics_body = body
-		body.collision_layer = 2
-		body.collision_mask = 0
-		var collider := CollisionShape2D.new()
-		var shape := RectangleShape2D.new()
-		shape.size = building.footprint
-		collider.shape = shape
-		body.add_child(collider)
-		add_child(body)
+	runtime_state = initial_state
+	invested_coins = initial_paid_coins if initial_state != InitialState.EMPTY else 0
+	health = HealthComponent.new()
+	health.name = "Health"
+	var state := EntityState.new(building)
+	state.level = 0 if initial_state == InitialState.EMPTY else 1
+	state.purchased_upgrades.assign(initial_upgrades)
+	var stats := StatBlock.new({&"max_health": building.max_health, &"armor": building.armor})
+	health.configure(state, stats, HealthComponent.Team.ALLY, HealthComponent.Category.BUILDING)
+	health.target_radius = minf(building.damage_size().x, building.damage_size().y) / 2
+	health.died.connect(_on_destroyed)
+	add_child(health)
+	var hit_shape := RectangleShape2D.new()
+	hit_shape.size = building.damage_size()
+	_hitbox = HitboxComponent.create(health, hit_shape, 0)
+	add_child(_hitbox)
+	_bar = WorldHealthBar.new()
+	_bar.health = health
+	_bar.width = building.footprint.x
+	_bar.position = Vector2(0, -building.footprint.y / 2 - 8)
+	add_child(_bar)
+	physics_body = StaticBody2D.new()
+	physics_body.collision_layer = 0
+	physics_body.collision_mask = 0
+	var collider := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = building.footprint
+	collider.shape = shape
+	physics_body.add_child(collider)
+	add_child(physics_body)
+	_sprite = Sprite2D.new()
+	_sprite.scale = building.visual_scale
+	_sprite.position = building.visual_offset
+	add_child(_sprite)
+	_sync_state(false)
+
+
+func is_built() -> bool:
+	return runtime_state == InitialState.BUILT
+
+
+func contains_point(world_point: Vector2) -> bool:
+	return building != null and Rect2(-building.footprint / 2, building.footprint).has_point(to_local(world_point))
+
+
+func distance_to(world_point: Vector2) -> float:
+	var half := building.footprint / 2
+	var local := to_local(world_point)
+	var closest := local.clamp(-half, half)
+	return world_point.distance_to(to_global(closest))
+
+
+func _construct(paid_coins: int) -> void:
+	transaction_revision += 1
+	invested_coins = paid_coins
+	runtime_state = InitialState.BUILT
+	health.state.purchased_upgrades.clear()
+	health.state.level = 1
+	health.restore_full()
+	_sync_state()
+	changed.emit(self)
+
+
+func _sell() -> void:
+	transaction_revision += 1
+	invested_coins = 0
+	runtime_state = InitialState.EMPTY
+	health.state.purchased_upgrades.clear()
+	health.state.level = 0
+	_sync_state()
+	changed.emit(self)
+
+
+func _sync_state(deferred: bool = true) -> void:
+	var built: bool = is_built()
+	if not built:
+		health.state.health = 0
+	health.targetable = built and building.targetable
+	health.damage_enabled = built
+	var movement_layer: int = 2 if built and building.blocks_movement else 0
+	var damage_layer: int = 32 if built and building.targetable else 0
+	if deferred:
+		physics_body.set_deferred("collision_layer", movement_layer)
+		_hitbox.set_deferred("collision_layer", damage_layer)
+	else:
+		physics_body.collision_layer = movement_layer
+		_hitbox.collision_layer = damage_layer
+	_bar.visible = built
+	_sprite.texture = building.destroyed_texture if runtime_destroyed else building.texture
+	_sprite.visible = runtime_state != InitialState.EMPTY and _sprite.texture != null
+	queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -57,27 +131,65 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-func _get_configuration_warnings() -> PackedStringArray:
+func validate_configuration() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if slot_id.is_empty():
 		errors.append("Slot ID is required")
 	if building == null:
 		errors.append("Exactly one BuildingData reference is required")
+		return errors
+	if unlock_wave < 1 or initial_paid_coins < 0:
+		errors.append("Unlock wave must be positive and paid coins nonnegative")
+	if initial_state == InitialState.EMPTY and (initial_paid_coins != 0 or not initial_upgrades.is_empty()):
+		errors.append("An empty slot cannot have investments or upgrades")
+	if building.is_headquarters() and initial_state != InitialState.BUILT:
+		errors.append("HQ must start built")
+	var known: Array[StringName] = []
+	if building.upgrades != null:
+		for upgrade: UpgradeNodeData in building.upgrades.nodes:
+			if upgrade != null:
+				known.append(upgrade.id)
+	var selected: Array[StringName] = []
+	var exclusive: Array[StringName] = []
+	for upgrade_id: StringName in initial_upgrades:
+		if upgrade_id not in known or upgrade_id in selected:
+			errors.append("Unknown or duplicate initial upgrade: %s" % upgrade_id)
+		selected.append(upgrade_id)
+	if building.upgrades != null:
+		for upgrade: UpgradeNodeData in building.upgrades.nodes:
+			if upgrade == null or upgrade.id not in initial_upgrades:
+				continue
+			for prerequisite: StringName in upgrade.prerequisites:
+				if prerequisite not in initial_upgrades:
+					errors.append("Missing initial prerequisite: %s" % prerequisite)
+			if not upgrade.exclusive_group.is_empty():
+				if upgrade.exclusive_group in exclusive:
+					errors.append("Exclusive initial upgrades: %s" % upgrade.exclusive_group)
+				exclusive.append(upgrade.exclusive_group)
 	return errors
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	return validate_configuration()
 
 
 func _draw() -> void:
 	if building == null:
 		return
+	var state: InitialState = initial_state if Engine.is_editor_hint() else runtime_state
 	var rect := Rect2(-building.footprint / 2, building.footprint)
-	if runtime_destroyed:
+	if highlight.a > 0:
+		draw_rect(rect.grow(8), highlight, false, 3)
+	if state == InitialState.DESTROYED:
 		draw_rect(rect, Color("42514a"))
 		return
-	if initial_state != InitialState.BUILT:
+	if state == InitialState.EMPTY:
 		draw_rect(rect, Color(0.8, 0.83, 0.62, 0.07))
 		draw_rect(rect, Color(0.8, 0.83, 0.62, 0.55), false, 2)
 		draw_line(Vector2(-10, 0), Vector2(10, 0), Color("b4c598"), 2)
 		draw_line(Vector2(0, -10), Vector2(0, 10), Color("b4c598"), 2)
+		return
+	if building.texture != null:
 		return
 	draw_rect(Rect2(rect.position + Vector2(8, 12), rect.size), Color(0.06, 0.14, 0.12, 0.35))
 	draw_rect(rect.grow(4), Color("1d342f"))
@@ -90,8 +202,8 @@ func _draw() -> void:
 
 
 func _on_destroyed(event: DamageEvent) -> void:
-	runtime_destroyed = true
-	if physics_body != null:
-		physics_body.set_deferred("collision_layer", 0)
-	queue_redraw()
+	transaction_revision += 1
+	runtime_state = InitialState.DESTROYED
+	_sync_state()
+	changed.emit(self)
 	destroyed.emit(self, event)

@@ -6,6 +6,7 @@ extends GameData
 @export var tile_size: int = 64
 @export_range(16, 128) var navigation_cell_size: int = 32
 @export_range(1.0, 100.0) var navigation_clearance: float = 32.0
+@export_range(1.0, 500.0) var building_interaction_distance: float = 100.0
 @export_group("References")
 @export var player: PlayerData
 @export var economy: EconomyData
@@ -26,4 +27,6 @@ func validate() -> PackedStringArray:
 		errors.append("Invalid camera zoom or smoothing speed")
 	if navigation_cell_size <= 0 or navigation_clearance <= 0:
 		errors.append("Invalid navigation cell size or clearance")
+	if building_interaction_distance <= 0:
+		errors.append("Building interaction distance must be positive")
 	return errors

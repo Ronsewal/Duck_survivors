@@ -47,3 +47,33 @@ EMPTY_ABILITY_SLOT,Empty ability slot,Свободный слот способн
 COUNT_VALUE,Amount %d,Количество %d
 RADIUS_VALUE,Radius %.0f,Радиус %.0f
 PIERCE_VALUE,Pierce %d,Пробитие %d
+COINS_BALANCE,Coins: %d,Монеты: %d
+BUILD_PREPARATION,Preparation,Подготовка
+BUILD_COMBAT_TEST,Combat test,Проверка боя
+BUILD_TO_DAY,Prepare base,Подготовка
+BUILD_TO_COMBAT,Test combat,Проверить бой
+BUILD_HELP_DAY,Approach and tap a slot to build or sell.,Подойди и нажми на слот для постройки или продажи.
+BUILD_HELP_NIGHT,Use Prepare base after clearing enemies to build.,Для строительства после зачистки нажми «Подготовка».
+BUILD_CLEAR_ENEMIES,Clear all enemies and projectiles first.,Сначала уничтожь врагов и дождись исчезновения снарядов.
+BUILD_STATE_EMPTY,Empty slot,Пустой слот
+BUILD_STATE_BUILT,Built,Построено
+BUILD_STATE_DESTROYED,Destroyed,Разрушено
+BUILD_DETAILS,%s • HP %.0f/%.0f • Unlock wave %d,%s • HP %.0f/%.0f • Открытие: волна %d
+BUILD_BUY,Build — %d coins,Построить — %d монет
+BUILD_SELL,Sell — refund %d coins,Продать — вернуть %d монет
+BUILD_CLOSE,Close,Закрыть
+BUILD_FIXED_TYPE,This slot has one fixed building type.,Тип здания задан этим слотом.
+BUILD_BUSY,Another transaction is in progress.,Операция уже выполняется.
+BUILD_INVALID_SLOT,Invalid building slot.,Некорректный слот здания.
+BUILD_DAY_ONLY,Building and selling are available during the day.,Строительство и продажа доступны только днем.
+BUILD_PAUSED,Resume the game first.,Сначала продолжи игру.
+BUILD_ALIVE_ONLY,Revive before interacting with buildings.,Дождись возрождения для взаимодействия со зданиями.
+BUILD_TOO_FAR,Move closer to the building slot.,Подойди ближе к слоту здания.
+BUILD_LOCKED,This slot is still locked.,Этот слот пока закрыт.
+BUILD_UNLOCK_WAVE,Available from wave %d.,Доступно с волны %d.
+BUILD_OCCUPIED,This slot is already occupied.,Этот слот уже занят.
+BUILD_NO_COINS,Not enough coins.,Недостаточно монет.
+BUILD_BLOCKED,Move away from the building footprint.,Освободи место постройки.
+BUILD_HQ_NO_SELL,Headquarters cannot be sold.,Штаб нельзя продать.
+BUILD_EMPTY,There is no building to sell.,На слоте нет здания для продажи.
+BUILD_STALE,The building state changed. Open the panel again.,Состояние здания изменилось. Открой панель снова.

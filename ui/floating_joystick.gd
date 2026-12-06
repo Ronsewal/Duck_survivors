@@ -9,6 +9,7 @@ var active_pointer: int = -1
 var origin: Vector2 = Vector2.ZERO
 var knob: Vector2 = Vector2.ZERO
 var enabled: bool = true
+var world_press_handler: Callable
 
 
 func _ready() -> void:
@@ -17,6 +18,10 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled:
+		return
+	var pressed: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed)
+	if pressed and active_pointer == -1 and world_press_handler.is_valid() and world_press_handler.call(event.position):
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and active_pointer == -1:

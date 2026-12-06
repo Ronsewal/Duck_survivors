@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/maps/test_map.tscn" id="2"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://ui/level_up_panel.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://ui/pause_panel.tscn" id="14"]
 [ext_resource type="Script" path="res://ui/ability_slots.gd" id="15"]
+[ext_resource type="PackedScene" path="res://ui/construction_panel.tscn" id="16"]
 
 [sub_resource type="StyleBoxFlat" id="HeaderStyle"]
 bg_color = Color(0.06, 0.12, 0.105, 0.94)
@@ -240,11 +241,13 @@ layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -190.0
-offset_top = 280.0
+offset_top = 450.0
 offset_right = -20.0
 offset_bottom = 880.0
 grow_horizontal = 0
 script = ExtResource("15")
+
+[node name="Construction" parent="HUD/Layout" instance=ExtResource("16")]
 
 [node name="LevelUp" parent="HUD/Layout" instance=ExtResource("13")]
 

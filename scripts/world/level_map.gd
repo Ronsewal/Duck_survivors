@@ -19,6 +19,8 @@ func validate_layout() -> PackedStringArray:
 	var groups: Array[StringName] = []
 	var occupied: Array[Rect2] = []
 	for slot: BuildingSlot in find_children("*", "BuildingSlot", true, false):
+		for issue: String in slot.validate_configuration():
+			errors.append("Slot %s: %s" % [slot.slot_id, issue])
 		if slot.slot_id.is_empty() or slot.slot_id in ids:
 			errors.append("Missing or duplicate slot ID: %s" % slot.slot_id)
 		ids.append(slot.slot_id)
@@ -30,7 +32,7 @@ func validate_layout() -> PackedStringArray:
 			headquarters_count += 1
 			if slot.initial_state != BuildingSlot.InitialState.BUILT:
 				errors.append("HQ must start built")
-		var rect := Rect2(slot.position - slot.building.footprint / 2, slot.building.footprint)
+		var rect: Rect2 = global_transform.affine_inverse() * slot.global_transform * Rect2(-slot.building.footprint / 2, slot.building.footprint)
 		if not data.bounds.encloses(rect):
 			errors.append("Slot %s lies outside world bounds" % slot.slot_id)
 		for other: Rect2 in occupied:

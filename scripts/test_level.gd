@@ -1,8 +1,9 @@
 extends Node2D
-## Combat and construction sandbox. Full waves and production arrive in B05/M4.
+## Combat sandbox with an opt-in full-session controller (scheduler arrives in W02).
 
 @export var combat_enabled: bool = true
 @export var progression_ui_enabled: bool = true
+@export var session_enabled: bool = false
 @export var sandbox_enemies: Array[EnemyData] = []
 @export var sandbox_abilities: Array[AbilityData] = []
 @export var research_abilities: Array[AbilityData] = []
@@ -25,6 +26,7 @@ var pause_controller: PauseController
 var construction: ConstructionService
 var perks: PerkSystem
 var research: ResearchSystem
+var session: SessionController
 var _perk_label: Label
 var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
@@ -178,6 +180,29 @@ func _ready() -> void:
 	construction.changed.connect(_construction_phase_changed)
 	construction_ui.setup(construction, joystick, can_prepare_base)
 	_construction_phase_changed()
+	if session_enabled:
+		enable_session()
+
+
+func enable_session() -> void:
+	if session != null:
+		return
+	session = SessionController.new()
+	add_child(session)
+	session.phase_changed.connect(_session_phase_changed)
+	session.ended.connect(_stop_simulation)
+	session.configure(construction, registry)
+	construction_ui.get_node("Status/Content/Row/PhaseToggle").hide()
+
+
+func _session_phase_changed(_phase: SessionController.Phase) -> void:
+	construction_ui.close()
+	player.reset_input()
+	_construction_phase_changed()
+
+
+func _session_ended() -> bool:
+	return session != null and session.phase in [SessionController.Phase.VICTORY, SessionController.Phase.DEFEAT]
 
 
 func configure_camera() -> void:
@@ -223,7 +248,14 @@ func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
 
 
 func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
-	defeated = true
+	if session != null:
+		session.defeat()
+		return
+	_stop_simulation(false)
+
+
+func _stop_simulation(victory: bool) -> void:
+	defeated = not victory
 	if construction != null:
 		construction.set_phase(ConstructionService.Phase.ENDED)
 	if pause_controller != null:
@@ -241,7 +273,7 @@ func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
 	loot.enabled = false
 	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
 		actor.simulation_enabled = false
-	$HUD/Layout/Header/Row/Title.text = "HQ_DESTROYED"
+	$HUD/Layout/Header/Row/Title.text = "SESSION_VICTORY" if victory else "HQ_DESTROYED"
 
 
 func _physics_process(delta: float) -> void:
@@ -359,7 +391,7 @@ func _open_level_up(_count: int) -> void:
 
 
 func _update_level_up() -> void:
-	var showing: bool = progression_ui_enabled and experience.pending_levelups > 0 and not defeated
+	var showing: bool = progression_ui_enabled and experience.pending_levelups > 0 and not defeated and not _session_ended()
 	$HUD/Layout/LevelUp.visible = showing
 	pause_controller.set_reason(&"level_up", showing)
 	if not showing:
@@ -410,7 +442,7 @@ func _pause_changed(paused: bool) -> void:
 
 
 func _debug_spawn(index: int) -> void:
-	if not OS.is_debug_build() or defeated:
+	if not OS.is_debug_build() or defeated or session != null:
 		return
 	if not construction.set_phase(ConstructionService.Phase.NIGHT):
 		return
@@ -461,13 +493,15 @@ func _set_debug_view(value: bool) -> void:
 
 
 func _update_player_input() -> void:
-	var enabled: bool = not get_tree().paused and not defeated
+	var enabled: bool = not get_tree().paused and not defeated and not _session_ended()
 	player.input_enabled = enabled
 	joystick.enabled = enabled
 	player.reset_input()
 
 
 func _combat_active() -> bool:
+	if session != null and session.phase not in [SessionController.Phase.NIGHT, SessionController.Phase.CLEANUP]:
+		return false
 	return combat_enabled and not defeated and (construction == null or construction.phase in [ConstructionService.Phase.NIGHT, ConstructionService.Phase.CLEANUP])
 
 

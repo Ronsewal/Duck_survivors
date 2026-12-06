@@ -64,6 +64,15 @@ func targets(categories: int, team: int) -> Array[HealthComponent]:
 	return result
 
 
+func living_count(categories: int, team: int) -> int:
+	# Wave completion includes temporarily untargetable living actors too.
+	var count: int = 0
+	for target: HealthComponent in _targets.values():
+		if is_instance_valid(target) and target.is_inside_tree() and target.is_alive() and target.team == team and (target.category & categories) != 0:
+			count += 1
+	return count
+
+
 func nearby(position: Vector2, radius: float, categories: int, team: int) -> Array[HealthComponent]:
 	var result: Array[HealthComponent] = []
 	var minimum := Vector2i(((position - Vector2.ONE * radius) / CELL_SIZE).floor())

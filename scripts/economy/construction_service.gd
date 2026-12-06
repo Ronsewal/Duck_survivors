@@ -74,6 +74,8 @@ func restore_buildings() -> void:
 	if _busy or phase == Phase.ENDED:
 		return
 	for slot: BuildingSlot in slots:
+		if phase == Phase.ENDED:
+			return
 		slot.restore()
 
 

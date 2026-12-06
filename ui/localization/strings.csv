@@ -112,4 +112,5 @@ ECONOMY_FORECAST,Next night without losses: +%d production / +%d reward,След
 EVOLUTION_FROM,Evolution of %s,Эволюция: %s
 EVOLUTION_REPLACEMENT,Replaces the original slot,Замена в прежнем слоте
 TWIN_PISTOL,Twin Pistol,Спаренный пистолет
+SESSION_VICTORY,Victory!,Победа!
 TWIN_PISTOL_DESCRIPTION,Armory research evolves the pistol into a piercing triple volley,Исследование оружейной превращает пистолет в пробивающий тройной залп

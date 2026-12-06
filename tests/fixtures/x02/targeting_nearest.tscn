@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="TargetingNearest" instance=ExtResource("1")]
+fixture_title = "Targeting / Nearest"
+observation = "Stand in the center. The first shot goes to A, the closest target."

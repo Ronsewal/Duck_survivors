@@ -2,11 +2,20 @@ class_name AbilityData
 extends GameData
 
 enum Delivery { PROJECTILE, AREA, AURA, ORBIT, CHAIN, BEAM, DEPLOYABLE }
+enum Targeting {
+	NEAREST, FARTHEST, RANDOM, HIGHEST_HEALTH, LOWEST_HEALTH,
+	MOVEMENT_DIRECTION, RANDOM_DIRECTION, SELF, RANDOM_POSITION, ENEMY_CLUSTER,
+}
 
 @export_group("Mechanics")
 @export var delivery: Delivery = Delivery.PROJECTILE
 @export var levels: Array[AbilityLevelData] = []
 @export var effects: Array[EffectData] = []
+@export_group("Targeting")
+@export var targeting: Targeting = Targeting.NEAREST
+@export var requires_line_of_sight: bool = false
+@export var targets_ground: bool = true
+@export var targets_flying: bool = true
 @export_group("Selection")
 @export var enabled: bool = true
 @export var selection_weight: float = 1.0
@@ -26,6 +35,21 @@ enum Delivery { PROJECTILE, AREA, AURA, ORBIT, CHAIN, BEAM, DEPLOYABLE }
 
 func validate() -> PackedStringArray:
 	var errors := super.validate()
+	if not Delivery.values().has(delivery):
+		errors.append("Unknown ability delivery")
+	if not Targeting.values().has(targeting):
+		errors.append("Unknown ability targeting")
+	if not targets_ground and not targets_flying:
+		errors.append("Ability must allow at least one movement type")
+	if delivery == Delivery.CHAIN and targeting in [Targeting.MOVEMENT_DIRECTION, Targeting.RANDOM_DIRECTION, Targeting.SELF, Targeting.RANDOM_POSITION]:
+		errors.append("Chain requires targeting that selects an enemy")
+	# NEAREST is the serialized default for legacy persistent abilities.
+	if delivery in [Delivery.AURA, Delivery.ORBIT] and targeting not in [Targeting.SELF, Targeting.NEAREST]:
+		errors.append("Aura and Orbit require Self targeting")
+	errors.append_array(EffectData.validate_list(effects))
+	var base_explosions := _explosion_count(effects)
+	if base_explosions > 1:
+		errors.append("An ability hit supports at most one Explosion effect")
 	if levels.is_empty():
 		errors.append("At least one absolute ability level is required")
 	for index: int in levels.size():
@@ -34,6 +58,8 @@ func validate() -> PackedStringArray:
 		else:
 			for message: String in levels[index].validate():
 				errors.append("Level %d: %s" % [index + 1, message])
+			if base_explosions <= 1 and base_explosions + _explosion_count(levels[index].effects) > 1:
+				errors.append("Level %d: An ability hit supports at most one Explosion effect" % (index + 1))
 	if not is_finite(selection_weight) or selection_weight < 0:
 		errors.append("Selection weight cannot be negative")
 	if max_level < 0 or max_level > levels.size() or min_player_level < 1:
@@ -55,6 +81,14 @@ func validate() -> PackedStringArray:
 			visited.append(source)
 			source = source.evolution_from
 	return errors
+
+
+static func _explosion_count(effect_list: Array[EffectData]) -> int:
+	var count := 0
+	for effect: EffectData in effect_list:
+		if effect != null and effect.kind == EffectData.Kind.EXPLOSION:
+			count += 1
+	return count
 
 
 func level_cap() -> int:

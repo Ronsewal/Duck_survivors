@@ -25,3 +25,15 @@ func validate() -> PackedStringArray:
 	if kind in [Kind.SLOW, Kind.ARMOR_REDUCTION] and amount > 1:
 		errors.append("Slow and armor reduction amounts use fractions between 0 and 1")
 	return errors
+
+
+static func validate_list(effects: Array[EffectData]) -> PackedStringArray:
+	var errors := PackedStringArray()
+	for index: int in effects.size():
+		var effect := effects[index]
+		if effect == null:
+			errors.append("Missing effect %d" % (index + 1))
+			continue
+		for message: String in effect.validate():
+			errors.append("Effect %d: %s" % [index + 1, message])
+	return errors

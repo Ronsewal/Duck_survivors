@@ -62,3 +62,60 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(ghost_elapsed > 0 and is_equal_approx(ghost_elapsed, projectile_elapsed) and is_equal_approx(ghost_elapsed, cooldown_elapsed), "Ghost, projectiles and cooldown all use the same scaled physics time")
 	level.queue_free()
 	await tree.process_frame
+	_delivery_descriptions(check)
+
+
+static func _delivery_descriptions(check: Callable) -> void:
+	var ability := AbilityData.new()
+	var values := AbilityLevelData.new()
+	values.damage = 10
+	values.cooldown = 0.5
+	values.amount = 4
+	values.hit_interval = 0.5
+	values.duration = 1.5
+	values.lifetime = 1.5
+	ability.levels = [values]
+	var stats := StatBlock.new()
+
+	ability.delivery = AbilityData.Delivery.AREA
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 60), "Independent overlapping areas each contribute the initial hit and two pulses before expiry")
+	values.repeat_hits = false
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 20), "A non-repeating area hits the same target once per activation")
+	values.repeat_hits = true
+
+	ability.delivery = AbilityData.Delivery.BEAM
+	var upgraded := values.duplicate() as AbilityLevelData
+	upgraded.beam_width = 30
+	ability.levels.append(upgraded)
+	var preview := AbilityDescriptions.preview(ability, 1, stats)
+	var width_change: String = TranslationServer.translate("ABILITY_BEAM_WIDTH_CHANGE") % [20, 30]
+	var pierce: String = TranslationServer.translate("PIERCE_VALUE") % 0
+	var amount: String = TranslationServer.translate("COUNT_VALUE") % values.amount
+	check.call(width_change in preview and pierce not in preview and amount not in preview, "Beam upgrade preview compares beam width and omits projectile-specific stats")
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 60), "A lasting beam applies direct pulse damage strictly before expiry")
+	values.duration = 0
+	stats.set_source(&"duration_fixture", [StatModifier.new(&"duration", 3)])
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 20), "The duration modifier leaves an instant beam at one hit")
+	stats.remove_source(&"duration_fixture")
+
+	ability.delivery = AbilityData.Delivery.AURA
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 20), "Aura DPS uses its per-target interval")
+	values.repeat_hits = false
+	check.call(is_zero_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats)), "A single-hit aura has zero sustained DPS against a stationary target")
+	values.repeat_hits = true
+
+	ability.delivery = AbilityData.Delivery.CHAIN
+	values.chain_damage_multiplier = 0.5
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 20), "Chain DPS counts only the first hit against one target")
+	preview = AbilityDescriptions.preview(ability, 0, stats)
+	var targets: String = TranslationServer.translate("ABILITY_CHAIN_TARGETS_VALUE") % values.amount
+	check.call(targets in preview and pierce not in preview, "Chain preview shows target count and hides pierce")
+
+	ability.delivery = AbilityData.Delivery.DEPLOYABLE
+	var tooltip := AbilityDescriptions.current(ability, 1, stats)
+	check.call(TranslationServer.translate("ABILITY_MINE") in tooltip and amount not in tooltip, "Deployable tooltip shows the device kind and omits projectile count")
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 20), "A mine contributes one hit even with a repeating level and a long lifetime")
+	values.deployable_kind = AbilityLevelData.DeployableKind.TRAP
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 60), "A trap contributes all pulses within its lifetime")
+	values.deployable_kind = AbilityLevelData.DeployableKind.TURRET
+	check.call(is_equal_approx(AbilityDescriptions.theoretical_direct_dps(ability, 1, stats), 60), "A temporary turret contributes its independent lifetime shots")

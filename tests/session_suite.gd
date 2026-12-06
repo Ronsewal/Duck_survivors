@@ -6,8 +6,9 @@ static func make_level(tree: SceneTree, count: int = 2) -> Node2D:
 	level.session_enabled = true
 	level.progression_ui_enabled = false
 	var map := level.get_node("Map") as LevelMap
-	map.data = map.data.duplicate(true)
-	map.data.wave_sequence.waves.clear()
+	map.data = map.data.duplicate()
+	map.data.wave_sequence = map.data.wave_sequence.duplicate()
+	map.data.wave_sequence.waves = []
 	for index: int in count:
 		var config := WaveData.new()
 		config.id = StringName("session_wave_%d" % index)

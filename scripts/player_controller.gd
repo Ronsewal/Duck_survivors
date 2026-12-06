@@ -8,6 +8,7 @@ enum LifeState { ALIVE, GHOST }
 @export var data: PlayerData
 var state: EntityState
 var movement_input: Vector2 = Vector2.ZERO
+var last_movement_direction: Vector2 = Vector2.RIGHT
 var weapon_direction: Vector2 = Vector2.RIGHT
 var joystick: FloatingJoystick
 var input_enabled: bool = true
@@ -96,6 +97,8 @@ func _physics_process(delta: float) -> void:
 
 func step_movement(direction: Vector2, delta: float) -> void:
 	movement_input = direction.limit_length(1.0)
+	if not movement_input.is_zero_approx():
+		last_movement_direction = movement_input.normalized()
 	var target_velocity := movement_input * stats.value(&"movement_speed")
 	var rate: float = data.deceleration if movement_input.is_zero_approx() else data.acceleration
 	velocity = velocity.move_toward(target_velocity, rate * delta)

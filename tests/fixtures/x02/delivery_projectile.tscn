@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="DeliveryProjectile" instance=ExtResource("1")]
+fixture_title = "Delivery / Projectile"
+observation = "Watch the fireball travel to A. The impact blasts A and B, then burning drains their HP."
+delivery_fixture = true

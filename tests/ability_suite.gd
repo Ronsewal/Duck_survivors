@@ -79,6 +79,32 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(orbit_target.health.state.health == 290, "Orbit hit interval prevents per-frame repeated hits")
 	orbit_weapon.orbit._physics_process(0.4)
 	check.call(orbit_target.health.state.health == 280, "Orbit can hit again after the per-target interval")
+	var aura := AutoWeapon.new()
+	aura.ability = blades.duplicate(true) as AbilityData
+	aura.ability.delivery = AbilityData.Delivery.AURA
+	aura.current_values().aura_periodic = true
+	aura.current_values().area_radius = 90
+	aura.owner_stats = StatBlock.new()
+	aura.owner_health = level.player.health
+	aura.registry = level.registry
+	aura.effects_system = level.effects
+	level.add_child(aura)
+	aura.set_physics_process(false)
+	aura._physics_process(0)
+	aura.orbit.set_physics_process(false)
+	aura.orbit._physics_process(0)
+	var entered := stationary_enemy(level, level.player.position + Vector2(-85, 0))
+	level.registry._reindex()
+	aura.orbit._physics_process(0.25)
+	check.call(entered.health.state.health == 300, "A new occupant of a periodic aura waits for the shared pulse")
+	aura.orbit._physics_process(0.25)
+	check.call(entered.health.state.health == 290, "The next periodic aura pulse reaches the occupant")
+	aura.enabled = false
+	aura.orbit._physics_process(0)
+	aura.current_values().aura_periodic = false
+	aura.enabled = true
+	aura.orbit._physics_process(0.01)
+	check.call(entered.health.state.health == 280, "Contact aura hits on entry after activation")
 	var boosted := stationary_enemy(level, level.player.position + Vector2(200, 0))
 	var orbit_modifiers: Array[StatModifier] = [StatModifier.new(&"damage", 5), StatModifier.new(&"area", 128)]
 	level.player.stats.set_source(&"orbit_fixture", orbit_modifiers)
@@ -89,6 +115,8 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	before = boosted.health.state.health
 	orbit_weapon.orbit._physics_process(0.5)
 	check.call(not orbit_weapon.orbit.visible and boosted.health.state.health == before, "Ghost disables persistent orbit visuals and damage")
+	aura.orbit._physics_process(1)
+	check.call(not aura.orbit.visible and entered.health.state.health == 280, "Ghost deactivates the owner's aura")
 	before = first.health.state.health
 	level.effects._physics_process(1.0)
 	check.call(first.health.state.health < before, "Burning already placed on enemies continues while its owner is Ghost")

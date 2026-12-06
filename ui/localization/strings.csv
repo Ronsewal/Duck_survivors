@@ -48,11 +48,34 @@ SHOW_DAMAGE_NUMBERS,Show damage numbers,Показывать цифры урон
 COUNT_CHANGE,Amount %d → %d,Количество %d → %d
 RADIUS_CHANGE,Radius %.0f → %.0f,Радиус %.0f → %.0f
 PIERCE_CHANGE,Pierce %d → %d,Пробитие %d → %d
-THEORETICAL_DPS,Direct DPS %.1f (all hits; average crit; no statuses),Прямой DPS %.1f (все попадания; средний крит; без статусов)
+THEORETICAL_DPS,Direct DPS %.1f (ideal hits on one target),Прямой DPS %.1f (идеальные попадания по одной цели)
 EMPTY_ABILITY_SLOT,Empty ability slot,Свободный слот способности
 COUNT_VALUE,Amount %d,Количество %d
 RADIUS_VALUE,Radius %.0f,Радиус %.0f
 PIERCE_VALUE,Pierce %d,Пробитие %d
+INTERVAL_CHANGE,Interval %.2f → %.2f s,Интервал %.2f → %.2f сек.
+ABILITY_COOLDOWN_VALUE,Cooldown %.2f s,Перезарядка %.2f сек.
+ABILITY_COOLDOWN_CHANGE,Cooldown %.2f → %.2f s,Перезарядка %.2f → %.2f сек.
+ABILITY_DURATION_VALUE,Duration %.2f s,Длительность %.2f сек.
+ABILITY_DURATION_CHANGE,Duration %.2f → %.2f s,Длительность %.2f → %.2f сек.
+ABILITY_BOUNCE_VALUE,Ricochets %d,Рикошеты %d
+ABILITY_BOUNCE_CHANGE,Ricochets %d → %d,Рикошеты %d → %d
+ABILITY_HOMING_VALUE,Steering %.2f rad/s,Наведение %.2f рад/с
+ABILITY_HOMING_CHANGE,Steering %.2f → %.2f rad/s,Наведение %.2f → %.2f рад/с
+ABILITY_CHAIN_TARGETS_VALUE,Targets %d,Цели %d
+ABILITY_CHAIN_TARGETS_CHANGE,Targets %d → %d,Цели %d → %d
+ABILITY_JUMP_RANGE_VALUE,Jump range %.0f,Дальность скачка %.0f
+ABILITY_JUMP_RANGE_CHANGE,Jump range %.0f → %.0f,Дальность скачка %.0f → %.0f
+ABILITY_JUMP_MULTIPLIER_VALUE,Jump damage ×%.2f,Урон скачка ×%.2f
+ABILITY_JUMP_MULTIPLIER_CHANGE,Jump damage ×%.2f → ×%.2f,Урон скачка ×%.2f → ×%.2f
+ABILITY_BEAM_LENGTH_VALUE,Beam length %.0f,Длина луча %.0f
+ABILITY_BEAM_LENGTH_CHANGE,Beam length %.0f → %.0f,Длина луча %.0f → %.0f
+ABILITY_BEAM_WIDTH_VALUE,Beam width %.0f,Ширина луча %.0f
+ABILITY_BEAM_WIDTH_CHANGE,Beam width %.0f → %.0f,Ширина луча %.0f → %.0f
+ABILITY_MINE,Mine,Мина
+ABILITY_TRAP,Trap,Ловушка
+ABILITY_TURRET,Turret,Турель
+ABILITY_SINGLE_HIT,One hit per target,Один удар по каждой цели
 COINS_BALANCE,Coins: %d,Монеты: %d
 BUILD_PREPARATION,Preparation,Подготовка
 BUILD_COMBAT_TEST,Combat test,Проверка боя

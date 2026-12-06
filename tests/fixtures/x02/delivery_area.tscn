@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="DeliveryArea" instance=ExtResource("1")]
+fixture_title = "Delivery / Area"
+observation = "The selected target anchors a stationary damaging zone. A and B take periodic hits while the zone lasts."
+delivery = 1
+delivery_fixture = true

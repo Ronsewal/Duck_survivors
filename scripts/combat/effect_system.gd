@@ -24,7 +24,7 @@ func _ready() -> void:
 	process_physics_priority = -100
 
 
-func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], direct_target: HealthComponent = null) -> void:
+func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], direct_target: HealthComponent = null, hit_ids: Dictionary = {}) -> void:
 	var explosion: EffectSnapshot
 	for effect: EffectSnapshot in effects:
 		if effect.kind == EffectData.Kind.EXPLOSION and _applies(effect):
@@ -38,13 +38,20 @@ func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], 
 				if explosion.amount > 0:
 					blast.damage = explosion.amount
 				blast.damage *= 1 - target.resistance(EffectData.Kind.EXPLOSION)
-				_apply(target, blast, effects, point)
+				_apply_once(target, blast, effects, point, hit_ids)
 		var flash := ExplosionFlash.new()
 		flash.position = to_local(point)
 		flash.radius = explosion.radius
 		add_child(flash)
 	elif direct_target != null:
-		_apply(direct_target, event, effects, point)
+		_apply_once(direct_target, event, effects, point, hit_ids)
+
+
+func _apply_once(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2, hit_ids: Dictionary) -> void:
+	if hit_ids.has(target.get_instance_id()) or (event.target_filter.is_valid() and not event.target_filter.call(target)):
+		return
+	hit_ids[target.get_instance_id()] = true
+	_apply(target, event, effects, point)
 
 
 func _apply(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2) -> void:

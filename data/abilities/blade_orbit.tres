@@ -37,6 +37,7 @@ orbit_radius = 88.0
 [resource]
 script = ExtResource("3_2ngpl")
 delivery = 3
+targeting = 7
 levels = Array[ExtResource("2_yohmi")]([SubResource("Resource_mfoft"), SubResource("Resource_n4grd"), SubResource("Resource_feea1"), SubResource("Resource_rkf20"), SubResource("Resource_o2y6c")])
 tags = PackedStringArray("Melee", "Physical", "Orbit")
 id = &"blade_orbit"

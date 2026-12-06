@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="TargetingMovementDirection" instance=ExtResource("1")]
+fixture_title = "Targeting / Movement Direction"
+observation = "Move toward N, E, S, or W. The next shot follows the direction of travel."
+targeting = 5

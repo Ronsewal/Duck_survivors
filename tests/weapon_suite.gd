@@ -106,3 +106,71 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(diagonal.health.state.health == 290, "A diagonal shot aims from the muzzle and still hits a small target")
 	level.queue_free()
 	await tree.process_frame
+	await _projectile_target_checks(tree, check)
+
+
+static func _projectile_target(fixture: Node2D, registry: TargetRegistry, point: Vector2, shape: CircleShape2D) -> HealthComponent:
+	var target := HealthComponent.new()
+	var state := EntityState.new()
+	state.health = 40
+	target.configure(state, StatBlock.new({&"max_health": 40}), HealthComponent.Team.ENEMY, HealthComponent.Category.ENEMY)
+	target.position = point
+	target.add_child(HitboxComponent.create(target, shape, 16))
+	fixture.add_child(target)
+	registry.register(target)
+	return target
+
+
+static func _projectile_target_checks(tree: SceneTree, check: Callable) -> void:
+	var fixture := Node2D.new()
+	tree.root.add_child(fixture)
+	var registry := TargetRegistry.new()
+	fixture.add_child(registry)
+	var shape := CircleShape2D.new()
+	shape.radius = 8
+	var ignored := _projectile_target(fixture, registry, Vector2(60, 0), shape)
+	var first := _projectile_target(fixture, registry, Vector2(100, 0), shape)
+	var second := _projectile_target(fixture, registry, Vector2(220, 0), shape)
+	var ignored_bounce := _projectile_target(fixture, registry, Vector2(205, -20), shape)
+	var ricochet := _projectile_target(fixture, registry, Vector2(220, -100), shape)
+	var duplicate := HitboxComponent.create(first, shape, 16)
+	duplicate.position = Vector2(30, 0)
+	first.add_child(duplicate)
+	var filter := func(target: HealthComponent) -> bool: return target != ignored and target != ignored_bounce
+	await tree.physics_frame
+
+	var homing := Projectile.new()
+	homing.event = DamageEvent.new(7, HealthComponent.Team.ALLY)
+	homing.registry = registry
+	homing.bounce_range = 300
+	homing.homing_strength = 1
+	homing.homing_target = ricochet
+	homing.target_filter = filter
+	homing.speed = 20
+	fixture.add_child(homing)
+	homing.set_physics_process(false)
+	homing._physics_process(0.1)
+	check.call(is_equal_approx(homing.direction.angle(), -0.1), "Homing rotates toward the original target at the configured rate")
+	ricochet.targetable = false
+	homing._physics_process(0.1)
+	check.call(homing.homing_target == first and homing.direction.angle() > -0.1, "Homing replaces an unavailable target with the nearest allowed enemy")
+	homing.queue_free()
+	ricochet.targetable = true
+	registry._reindex()
+
+	var piercing := Projectile.new()
+	piercing.event = DamageEvent.new(7, HealthComponent.Team.ALLY)
+	piercing.registry = registry
+	piercing.bounce_range = 300
+	piercing.remaining_pierce = 1
+	piercing.remaining_bounces = 1
+	piercing.target_filter = filter
+	piercing.speed = 1200
+	fixture.add_child(piercing)
+	piercing.set_physics_process(false)
+	piercing._physics_process(0.35)
+	check.call(first.state.health == 33 and second.state.health == 33 and ricochet.state.health == 33, "Piercing and ricochet damage three distinct receivers even when one has two hitboxes")
+	check.call(ignored.state.health == 40 and ignored_bounce.state.health == 40, "The projectile filter excludes targets from direct hits and ricochet selection")
+	check.call(piercing.homing_target == ricochet and piercing.direction.y < -0.9 and piercing.remaining_bounces == 0, "Ricochet updates the projectile heading and homing target")
+	fixture.queue_free()
+	await tree.process_frame

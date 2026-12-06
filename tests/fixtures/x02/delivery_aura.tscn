@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="DeliveryAura" instance=ExtResource("1")]
+fixture_title = "Delivery / Aura"
+observation = "A, B, and C take periodic damage inside the duck’s aura. Move to carry the aura. G pauses it in Ghost."
+delivery = 2
+targeting = 7
+delivery_fixture = true

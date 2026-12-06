@@ -19,58 +19,140 @@ var effects_system: EffectSystem
 var orbit: OrbitDelivery
 
 
+func active() -> bool:
+	return enabled and not is_queued_for_deletion() and owner_health.is_alive() and owner_health.damage_enabled and not owner_health.stunned
+
+
 func _physics_process(delta: float) -> void:
 	cooldown_remaining = maxf(0, cooldown_remaining - delta)
-	if not enabled or not owner_health.is_alive() or not owner_health.damage_enabled or owner_health.stunned:
+	if not active():
 		return
-	var values: AbilityLevelData = current_values()
-	if ability.delivery == AbilityData.Delivery.ORBIT:
+	var values := current_values()
+	if ability.delivery in [AbilityData.Delivery.ORBIT, AbilityData.Delivery.AURA]:
 		if orbit == null:
 			orbit = OrbitDelivery.new()
 			orbit.weapon = self
-			owner_health.add_child(orbit)
+			add_child(orbit)
 		return
-	var targets := select_targets(delta, values)
-	if targets.is_empty():
+	var aims := select_aims(delta, values)
+	if aims.is_empty():
 		return
-	for target: HealthComponent in targets:
-		fire_at(target, values)
-	if cooldown_remaining <= 0:
+	var ready := cooldown_remaining <= 0
+	for aim: Dictionary in aims:
+		if aim.target != null and not TargetRegistry.eligible(aim.target):
+			continue
+		activate(aim.position, aim.target, values)
+	if ready:
 		cooldown_remaining = owner_stats.resolve(&"cooldown", values.cooldown)
 
 
-func select_targets(_delta: float, values: AbilityLevelData) -> Array[HealthComponent]:
-	var target := registry.nearest(owner_health.global_position, owner_stats.resolve(&"range", values.attack_range), HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
+func search_range(values: AbilityLevelData) -> float:
+	return owner_stats.resolve(&"range", values.attack_range)
+
+
+func heading() -> Vector2:
+	var player := owner_health.get_parent() as PlayerController
+	return player.last_movement_direction if player != null else muzzle.global_transform.x.normalized()
+
+
+func target_filter() -> Callable:
+	return AbilityTargeting.accepts_type.bind(ability.targets_ground, ability.targets_flying)
+
+
+func sight_exclusions() -> Array[RID]:
+	return []
+
+
+func needs_sight() -> bool:
+	return ability.requires_line_of_sight
+
+
+func accepts(target: HealthComponent) -> bool:
+	return target_filter().call(target) and has_sight(target)
+
+
+func has_sight(target: HealthComponent) -> bool:
+	return not needs_sight() or AbilityTargeting.has_sight(muzzle, target.global_position, sight_exclusions())
+
+
+func select_aims(_delta: float, values: AbilityLevelData) -> Array[Dictionary]:
+	return find_aims(ability.targeting, values, 1)
+
+
+func select_targets(delta: float, values: AbilityLevelData) -> Array[HealthComponent]:
 	var result: Array[HealthComponent] = []
-	if target != null:
-		result.append(target)
+	for aim: Dictionary in select_aims(delta, values):
+		if aim.target != null:
+			result.append(aim.target)
 	return result
 
 
+func find_aims(mode: int, values: AbilityLevelData, limit: int) -> Array[Dictionary]:
+	var origin := owner_health.global_position
+	var radius := search_range(values)
+	var candidates: Array[HealthComponent] = []
+	if mode not in [AbilityData.Targeting.MOVEMENT_DIRECTION, AbilityData.Targeting.RANDOM_DIRECTION, AbilityData.Targeting.SELF, AbilityData.Targeting.RANDOM_POSITION]:
+		for target: HealthComponent in registry.nearby(origin, radius, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY):
+			if accepts(target):
+				candidates.append(target)
+	var aims := AbilityTargeting.aims(mode, origin, candidates, heading(), radius, owner_stats.resolve(&"area", values.area_radius), limit)
+	if needs_sight() and not aims.is_empty() and aims[0].target == null and mode != AbilityData.Targeting.SELF:
+		if not AbilityTargeting.has_sight(muzzle, aims[0].position, sight_exclusions()):
+			aims.clear()
+	return aims
+
+
 func fire_at(target: HealthComponent, values: AbilityLevelData) -> void:
-	var direction := owner_health.global_position.direction_to(target.global_position)
+	if TargetRegistry.eligible(target):
+		activate(target.global_position, target, values)
+
+
+func activate(point: Vector2, target: HealthComponent, values: AbilityLevelData) -> void:
+	var direction := owner_health.global_position.direction_to(point)
+	if direction.is_zero_approx():
+		direction = heading()
 	aim_changed.emit(direction)
 	if cooldown_remaining > 0:
 		return
-	var amount: int = int(owner_stats.resolve(&"amount", values.amount))
-	var spread: float = deg_to_rad(owner_stats.resolve(&"spread", values.spread_degrees))
-	var shot_direction := muzzle.global_position.direction_to(target.global_position)
-	if shot_direction.is_zero_approx():
+	var shot_direction := muzzle.global_position.direction_to(point)
+	if shot_direction.is_zero_approx() or ability.targeting in [AbilityData.Targeting.SELF, AbilityData.Targeting.MOVEMENT_DIRECTION, AbilityData.Targeting.RANDOM_DIRECTION]:
 		shot_direction = direction
+	match ability.delivery:
+		AbilityData.Delivery.PROJECTILE:
+			_fire_projectiles(shot_direction, target, values)
+		AbilityData.Delivery.CHAIN:
+			if target != null:
+				_chain(target, values)
+				shot_count += 1
+		AbilityData.Delivery.AREA, AbilityData.Delivery.BEAM, AbilityData.Delivery.DEPLOYABLE:
+			var field := AbilityField.new()
+			field.configure(self, values, shot_direction)
+			var origin := muzzle.global_position if ability.delivery == AbilityData.Delivery.BEAM else point
+			field.position = projectile_parent.to_local(origin)
+			projectile_parent.add_child(field)
+			field.start()
+			shot_count += 1
+
+
+func _fire_projectiles(direction: Vector2, target: HealthComponent, values: AbilityLevelData) -> void:
+	var amount := int(owner_stats.resolve(&"amount", values.amount))
+	var spread := deg_to_rad(owner_stats.resolve(&"spread", values.spread_degrees))
 	for index: int in amount:
-		var event := damage_snapshot(values)
-		event.knockback = shot_direction * owner_stats.resolve(&"knockback", values.knockback)
+		var angle := 0.0 if amount == 1 else spread * (float(index) / (amount - 1) - 0.5)
 		var projectile := Projectile.new()
-		projectile.event = event
+		projectile.direction = direction.rotated(angle)
+		projectile.event = damage_snapshot(values)
+		projectile.event.knockback = projectile.direction * owner_stats.resolve(&"knockback", values.knockback)
 		projectile.effects_system = effects_system
 		projectile.effects = effect_snapshots(values)
-		var angle: float = 0 if amount == 1 else spread * (float(index) / (amount - 1) - 0.5)
-		projectile.direction = shot_direction.rotated(angle)
 		projectile.speed = owner_stats.resolve(&"projectile_speed", values.projectile_speed)
 		projectile.remaining_lifetime = owner_stats.resolve(&"duration", values.lifetime)
 		projectile.remaining_pierce = int(owner_stats.resolve(&"pierce", values.pierce))
-		projectile.remaining_bounces = int(owner_stats.resolve(&"bounce", 0))
-		projectile.bounce_range = owner_stats.resolve(&"range", values.attack_range)
+		projectile.remaining_bounces = int(owner_stats.resolve(&"bounce", values.bounce))
+		projectile.bounce_range = search_range(values)
+		projectile.homing_strength = values.homing_strength
+		projectile.homing_target = target
+		projectile.target_filter = projectile.event.target_filter
 		projectile.registry = registry
 		projectile.color = ability.projectile_color
 		projectile.visual_radius = ability.projectile_radius
@@ -78,6 +160,47 @@ func fire_at(target: HealthComponent, values: AbilityLevelData) -> void:
 		projectile_parent.add_child(projectile)
 		shot_count += 1
 		fired.emit(projectile)
+
+
+func _chain(first: HealthComponent, values: AbilityLevelData) -> void:
+	var victim := first
+	var origin := muzzle.global_position
+	var struck := {}
+	var event := damage_snapshot(values)
+	var effects := effect_snapshots(values)
+	var distance := owner_stats.resolve(&"range", values.chain_jump_range)
+	var line := Line2D.new()
+	line.width = 3
+	line.default_color = ability.projectile_color
+	projectile_parent.add_child(line)
+	line.add_point(line.to_local(origin))
+	for index: int in int(owner_stats.resolve(&"amount", values.amount)):
+		if victim == null:
+			break
+		var point := victim.global_position
+		line.add_point(line.to_local(point))
+		var hit := event.snapshot()
+		hit.knockback = origin.direction_to(point) * owner_stats.resolve(&"knockback", values.knockback)
+		effects_system.impact(point, hit, effects, victim, struck)
+		struck[victim.get_instance_id()] = true
+		origin = point
+		event.damage *= values.chain_damage_multiplier
+		for effect: EffectSnapshot in effects:
+			if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.EXPLOSION]:
+				effect.amount *= values.chain_damage_multiplier
+		victim = null
+		var best_distance := INF
+		for candidate: HealthComponent in registry.nearby(point, distance, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY):
+			var d := point.distance_squared_to(candidate.global_position)
+			if struck.has(candidate.get_instance_id()) or d >= best_distance or not event.target_filter.call(candidate):
+				continue
+			if needs_sight() and not AbilityTargeting.has_sight_from(muzzle, point, candidate.global_position, sight_exclusions()):
+				continue
+			victim = candidate
+			best_distance = d
+	var tween := line.create_tween()
+	tween.tween_property(line, "modulate:a", 0.0, 0.12)
+	tween.tween_callback(line.queue_free)
 
 
 func current_values() -> AbilityLevelData:
@@ -89,6 +212,7 @@ func damage_snapshot(values: AbilityLevelData) -> DamageEvent:
 	event.source_instance_id = owner_health.get_instance_id()
 	event.critical_chance = owner_stats.resolve(&"critical_chance", values.critical_chance)
 	event.critical_multiplier = owner_stats.resolve(&"critical_multiplier", values.critical_multiplier)
+	event.target_filter = target_filter()
 	event.allowed_categories = HealthComponent.Category.ENEMY
 	return event
 

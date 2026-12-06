@@ -25,8 +25,8 @@ func validate() -> PackedStringArray:
 		errors.append("Defense ability is required")
 	elif ability_level < 1 or ability_level > ability.level_cap():
 		errors.append("Defense ability level is outside the table")
-	elif ability.delivery != AbilityData.Delivery.PROJECTILE:
-		errors.append("Defense mounts currently support projectile delivery and its impact effects")
+	elif not ((targets_ground and ability.targets_ground) or (targets_flying and ability.targets_flying)):
+		errors.append("Mount and ability must share an allowed target type")
 	if not muzzle_offset.is_finite() or not is_finite(facing_degrees):
 		errors.append("Defense transform must be finite")
 	if not is_finite(minimum_range) or not is_finite(maximum_range) or minimum_range < 0 or maximum_range < 0 or (maximum_range > 0 and maximum_range < minimum_range):

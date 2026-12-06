@@ -152,3 +152,49 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(turret.is_built() and turret.health.is_alive() and level.construction.wallet.balance == coins, "Entering the next day restores ordinary buildings for free")
 	level.queue_free()
 	await tree.process_frame
+	await _chain_mount(tree, check)
+
+
+static func _chain_mount(tree: SceneTree, check: Callable) -> void:
+	var level := (load("res://scenes/test_level.tscn") as PackedScene).instantiate()
+	level.progression_ui_enabled = false
+	var turret := level.get_node("Map/Objects/Turret") as BuildingSlot
+	turret.initial_state = BuildingSlot.InitialState.BUILT
+	turret.building = turret.building.duplicate()
+	var config := turret.building.defenses[0].duplicate() as DefenseData
+	turret.building.defenses = [config]
+	config.requires_line_of_sight = false
+	config.ability = config.ability.duplicate(true)
+	config.ability.effects.clear()
+	config.ability.delivery = AbilityData.Delivery.CHAIN
+	config.ability.targeting = AbilityData.Targeting.FARTHEST
+	config.ability.targets_flying = false
+	var values := config.ability.levels[0]
+	values.effects.clear()
+	values.amount = 2
+	values.damage = 20
+	values.chain_jump_range = 120
+	values.chain_damage_multiplier = 0.5
+	check.call(config.validate().is_empty() and config.ability.validate().is_empty(), "Building resources admit a chain mount with farthest targeting")
+	tree.root.add_child(level)
+	level.pause_controller.pause_on_focus_loss = false
+	level.pause_controller.reset()
+	var gun := turret.module_host.weapons[0]
+	gun.set_physics_process(false)
+	var enemies: Array[EnemyController] = []
+	for x: int in [100, 175, 235]:
+		var enemy: EnemyController = level.spawn_enemy(load("res://data/enemies/tank.tres"), turret.position + Vector2(x, 0))
+		enemy.simulation_enabled = false
+		enemies.append(enemy)
+	enemies[2].data = enemies[2].data.duplicate()
+	enemies[2].data.flying = true
+	level.registry._reindex()
+	level._debug_ghost()
+	gun._physics_process(1)
+	check.call(enemies[0].health.state.health == 290 and enemies[1].health.state.health == 280 and enemies[2].health.state.health == 300,
+		"Turret in Ghost starts at the farthest ground target and halves damage on its single ground-only jump")
+	level.construction.set_phase(ConstructionService.Phase.DAY)
+	gun._physics_process(10)
+	check.call(gun.shot_count == 1 and enemies[1].health.state.health == 280, "Day stops the same non-projectile turret")
+	level.queue_free()
+	await tree.process_frame

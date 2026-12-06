@@ -551,10 +551,19 @@ func _combat_active() -> bool:
 
 
 func can_prepare_base() -> bool:
-	return not defeated and registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).is_empty() and projectiles.get_child_count() == 0
+	if defeated or not registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).is_empty():
+		return false
+	for attack: Node in projectiles.get_children():
+		if attack is Projectile and attack.event.source_team == HealthComponent.Team.ENEMY:
+			return false
+	return true
 
 
 func _construction_phase_changed() -> void:
+	if construction.phase == ConstructionService.Phase.DAY:
+		for attack: Node in projectiles.get_children():
+			if attack is AbilityField:
+				attack.retire()
 	_sync_loadout()
 	for slot: BuildingSlot in construction.slots:
 		if slot.module_host != null:

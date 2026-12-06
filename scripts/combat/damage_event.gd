@@ -10,6 +10,7 @@ var critical_chance: float = 0.0
 var critical_multiplier: float = 2.0
 var knockback: Vector2 = Vector2.ZERO
 var allowed_categories: int = 7
+var target_filter: Callable
 
 
 func _init(amount: float = 0.0, team: int = 0, source: StringName = &"unknown") -> void:
@@ -25,4 +26,5 @@ func snapshot() -> DamageEvent:
 	result.critical_multiplier = critical_multiplier
 	result.knockback = knockback
 	result.allowed_categories = allowed_categories
+	result.target_filter = target_filter
 	return result

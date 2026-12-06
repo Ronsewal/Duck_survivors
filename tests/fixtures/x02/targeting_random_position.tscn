@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="TargetingRandomPosition" instance=ExtResource("1")]
+fixture_title = "Targeting / Random Position"
+observation = "Watch damage zones appear at different positions within the search radius. A zone can land in empty space."
+delivery = 1
+targeting = 8

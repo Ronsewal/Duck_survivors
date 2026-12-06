@@ -14,7 +14,9 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.combat_enabled = false
 	level.progression_ui_enabled = false
 	var map := level.get_node("Map") as LevelMap
-	map.data = map.data.duplicate(true)
+	map.data = map.data.duplicate()
+	map.data.economy = map.data.economy.duplicate()
+	map.data.wave_sequence = map.data.wave_sequence.duplicate()
 	map.data.economy.starting_coins = 700
 	map.data.economy.wave_reward = 7
 	var wave_one := WaveData.new()

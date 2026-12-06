@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="DeliveryDeployable" instance=ExtResource("1")]
+fixture_title = "Delivery / Deployable"
+observation = "A mine deploys next to the closest target and detonates when an enemy is within its trigger radius."
+delivery = 6
+delivery_fixture = true

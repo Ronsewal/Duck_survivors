@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/x02/ability_fixture.tscn" id="1"]
+
+[node name="DeliveryOrbit" instance=ExtResource("1")]
+fixture_title = "Delivery / Orbit"
+observation = "Three blades circle the duck and hit A, B, and C along their path. G pauses them in Ghost."
+delivery = 3
+targeting = 7
+delivery_fixture = true

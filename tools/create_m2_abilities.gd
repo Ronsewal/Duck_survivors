@@ -15,6 +15,7 @@ func _create() -> void:
 	blades.id = &"blade_orbit"
 	blades.display_name = "BLADE_ORBIT"
 	blades.delivery = AbilityData.Delivery.ORBIT
+	blades.targeting = AbilityData.Targeting.SELF
 	blades.tags = ["Melee", "Physical", "Orbit"]
 	for index: int in 5:
 		var values := AbilityLevelData.new()

@@ -9,6 +9,8 @@ extends GameData
 @export var armor: float = 0.0
 @export_group("AI")
 @export var can_distract: bool = true
+@export_range(0.0, 1.0, 0.01) var distraction_chance: float = 1.0
+@export_range(0.0, 1.0, 0.01) var distraction_decay_multiplier: float = 0.5
 @export var detection_radius: float = 180.0
 @export var leash_radius: float = 260.0
 @export var flying: bool = false
@@ -38,6 +40,10 @@ func validate() -> PackedStringArray:
 		errors.append("Enemy attack and loot table are required")
 	if detection_radius < 0 or leash_radius < 0:
 		errors.append("AI radii cannot be negative")
+	if not is_finite(distraction_chance) or distraction_chance < 0 or distraction_chance > 1:
+		errors.append("Distraction chance must be finite and between 0 and 1")
+	if not is_finite(distraction_decay_multiplier) or distraction_decay_multiplier < 0 or distraction_decay_multiplier > 1:
+		errors.append("Distraction decay multiplier must be finite and between 0 and 1")
 	if target_update_interval <= 0 or path_update_interval <= 0 or target_switch_margin < 0:
 		errors.append("AI update intervals must be positive and switch margin nonnegative")
 	if contact_damage < 0 or contact_interval <= 0:

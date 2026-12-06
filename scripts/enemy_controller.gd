@@ -15,6 +15,9 @@ var target: HealthComponent
 var simulation_enabled: bool = true
 var debug_view: bool = false
 var random_seed: int = 1
+var current_distraction_chance: float = 1.0
+var _target_rng := RandomNumberGenerator.new()
+var _player_in_detection_radius: bool = false
 var _target_timer: float = 0.0
 var _path_timer: float = 0.0
 var _path := PackedVector2Array()
@@ -23,6 +26,8 @@ var _knockback := Vector2.ZERO
 
 
 func _ready() -> void:
+	_target_rng.seed = random_seed
+	current_distraction_chance = data.distraction_chance
 	collision_layer = 64
 	collision_mask = 4 if data.flying else 7
 	var body_shape := CircleShape2D.new()
@@ -64,9 +69,18 @@ func refresh_target(reconsider_anchor: bool = true) -> void:
 	var previous: HealthComponent = target
 	target = anchor if data.can_attack_buildings else null
 	var player: HealthComponent = registry.player
+	# Track physical entry even while Ghost or outside the building leash.
+	# Eligibility changes inside the radius must not grant another roll.
+	var inside_detection: bool = is_instance_valid(player) and global_position.distance_to(player.global_position) <= data.detection_radius
+	var entered_detection: bool = inside_detection and not _player_in_detection_radius
+	_player_in_detection_radius = inside_detection
 	if data.can_attack_player and data.can_distract and TargetRegistry.eligible(player) and TargetRegistry.eligible(anchor):
-		if global_position.distance_to(player.global_position) <= data.detection_radius and anchor.global_position.distance_to(player.global_position) <= data.leash_radius:
-			target = player
+		if inside_detection and anchor.global_position.distance_to(player.global_position) <= data.leash_radius:
+			if previous == player:
+				target = player
+			elif entered_detection and _target_rng.randf() < current_distraction_chance:
+				target = player
+				current_distraction_chance *= data.distraction_decay_multiplier
 	if target != previous:
 		_path_timer = 0
 

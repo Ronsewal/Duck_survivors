@@ -22,6 +22,17 @@ func register(target: HealthComponent) -> void:
 
 func _unregister(key: int) -> void:
 	_targets.erase(key)
+	if not is_instance_valid(player) or player.get_instance_id() == key:
+		player = null
+	# Queries can run before the next physics reindex, so remove cached references now.
+	for cell: Vector2i in _buckets.keys():
+		var bucket: Array = _buckets[cell]
+		for index: int in range(bucket.size() - 1, -1, -1):
+			var candidate: Variant = bucket[index]
+			if not is_instance_valid(candidate) or candidate.get_instance_id() == key:
+				bucket.remove_at(index)
+		if bucket.is_empty():
+			_buckets.erase(cell)
 
 
 func _physics_process(_delta: float) -> void:
@@ -41,8 +52,8 @@ func _reindex() -> void:
 		_buckets[cell].append(target)
 
 
-static func eligible(target: HealthComponent) -> bool:
-	return is_instance_valid(target) and target.is_inside_tree() and target.is_alive() and target.targetable
+static func eligible(target: Variant) -> bool:
+	return is_instance_valid(target) and target is HealthComponent and target.is_inside_tree() and target.is_alive() and target.targetable
 
 
 func targets(categories: int, team: int) -> Array[HealthComponent]:
@@ -59,8 +70,12 @@ func nearby(position: Vector2, radius: float, categories: int, team: int) -> Arr
 	var maximum := Vector2i(((position + Vector2.ONE * radius) / CELL_SIZE).floor())
 	for x: int in range(minimum.x, maximum.x + 1):
 		for y: int in range(minimum.y, maximum.y + 1):
-			for target: HealthComponent in _buckets.get(Vector2i(x, y), []):
-				if eligible(target) and target.team == team and (target.category & categories) != 0 and position.distance_squared_to(target.global_position) <= radius * radius:
+			for candidate: Variant in _buckets.get(Vector2i(x, y), []):
+				# Freed objects cannot be assigned to a typed HealthComponent variable.
+				if not eligible(candidate):
+					continue
+				var target: HealthComponent = candidate
+				if target.team == team and (target.category & categories) != 0 and position.distance_squared_to(target.global_position) <= radius * radius:
 					result.append(target)
 	return result
 

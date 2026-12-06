@@ -137,6 +137,7 @@ func _enter_ghost(_event: DamageEvent) -> void:
 	health.damage_enabled = false
 	health.targetable = false
 	health.invulnerability_remaining = 0
+	collision_layer = 0
 	collision_mask = 1
 	$Hitbox.collision_layer = 0
 	knockback_velocity = Vector2.ZERO
@@ -193,6 +194,7 @@ func try_revive() -> bool:
 	health.restore_full()
 	health.damage_enabled = true
 	health.invulnerability_remaining = data.revive_invulnerability
+	collision_layer = 4
 	collision_mask = 67
 	$Hitbox.collision_layer = 8
 	visual.modulate = Color.WHITE

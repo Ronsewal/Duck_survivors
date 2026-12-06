@@ -2,6 +2,7 @@ extends RefCounted
 
 
 static func run(tree: SceneTree, check: Callable) -> void:
+	await _registry_lifetime(tree, check)
 	var level := (load("res://scenes/test_level.tscn") as PackedScene).instantiate()
 	level.combat_enabled = false
 	level.progression_ui_enabled = false
@@ -14,6 +15,8 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var hq := level.get_node("Map/Objects/Hq") as BuildingSlot
 	var enemy := EnemyController.new()
 	enemy.data = (load("res://data/enemies/walker.tres") as EnemyData).duplicate(true) as EnemyData
+	# Keep navigation/anchor checks deterministic across repeated distractions.
+	enemy.data.distraction_decay_multiplier = 1.0
 	enemy.registry = registry
 	enemy.navigation = navigation
 	enemy.simulation_enabled = false
@@ -47,6 +50,9 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	enemy.refresh_target()
 	check.call(enemy.anchor == alternative, "Building switches only after the configured distance margin")
 	enemy.data.can_distract = true
+	player.position = hq.position + Vector2(0, 1000)
+	enemy.refresh_target()
+	player.position = hq.position + Vector2(0, 230)
 	enemy.refresh_target()
 	check.call(enemy.target == player.health, "Player remains eligible near a new building anchor")
 	var chase_anchor: HealthComponent = enemy.anchor
@@ -87,3 +93,44 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	alternative.queue_free()
 	level.queue_free()
 	await tree.process_frame
+
+
+static func _registry_lifetime(tree: SceneTree, check: Callable) -> void:
+	var registry := TargetRegistry.new()
+	tree.root.add_child(registry)
+	# Queries must stay safe even before the next physics reindex.
+	registry.set_physics_process(false)
+	var data := load("res://data/enemies/walker.tres") as EnemyData
+	var removed := HealthComponent.new()
+	removed.configure(EntityState.new(data), StatBlock.new({&"max_health": 100.0}), HealthComponent.Team.ENEMY, HealthComponent.Category.ENEMY)
+	tree.root.add_child(removed)
+	var survivor := HealthComponent.new()
+	survivor.configure(EntityState.new(data), StatBlock.new({&"max_health": 100.0}), HealthComponent.Team.ENEMY, HealthComponent.Category.ENEMY)
+	survivor.position = Vector2(30, 0)
+	tree.root.add_child(survivor)
+	registry.register(removed)
+	registry.register(survivor)
+	var cached_bucket: Array = registry._buckets[Vector2i.ZERO].duplicate()
+	removed.free()
+	check.call(registry._buckets[Vector2i.ZERO].size() == 1, "Unregister removes freed targets from spatial buckets immediately")
+	var nearby := registry.nearby(Vector2.ZERO, 100, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
+	check.call(nearby.size() == 1 and nearby[0] == survivor and registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).size() == 1, "Queries preserve live neighbors after a target is freed before reindex")
+	# A stale cache entry must be rejected before assigning a HealthComponent.
+	registry._buckets[Vector2i.ZERO] = cached_bucket
+	check.call(registry.nearest(Vector2.ZERO, 100, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY) == survivor, "Spatial queries safely skip previously freed cache entries")
+	check.call(not TargetRegistry.eligible(removed), "Eligibility safely rejects a previously freed target")
+	tree.root.remove_child(survivor)
+	check.call(registry._buckets.is_empty() and registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).is_empty(), "Tree exit removes targets and empty buckets without waiting for reindex")
+	tree.root.add_child(survivor)
+	registry.register(survivor)
+	check.call(registry.nearest(Vector2.ZERO, 100, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY) == survivor, "A target can be registered again after leaving and reentering the tree")
+	survivor.free()
+	var player := HealthComponent.new()
+	player.configure(EntityState.new(data), StatBlock.new({&"max_health": 100.0}), HealthComponent.Team.ALLY, HealthComponent.Category.PLAYER)
+	tree.root.add_child(player)
+	registry.register(player)
+	player.queue_free()
+	await tree.process_frame
+	await tree.process_frame
+	check.call(registry.player == null and registry._buckets.is_empty() and registry.nearby(Vector2.ZERO, 100, HealthComponent.Category.PLAYER, HealthComponent.Team.ALLY).is_empty(), "Deferred player deletion clears the player reference and spatial cache")
+	registry.free()

@@ -15,8 +15,22 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	player.health.receive(DamageEvent.new(1000, HealthComponent.Team.ENEMY))
 	check.call(player.life_state == PlayerController.LifeState.GHOST and player.ghost_remaining == 5, "Player death enters a five-second Ghost without ending the level")
 	check.call(not level.defeated and player.state.level == 8, "Ghost preserves progression and does not cause defeat")
-	check.call(player.collision_mask == 1 and not player.health.targetable and not player.health.damage_enabled and not player.can_pickup(), "Ghost keeps world collision but disables building/enemy collision, damage, targeting and pickup")
+	check.call(player.collision_layer == 0 and player.collision_mask == 1 and not player.health.targetable and not player.health.damage_enabled and not player.can_pickup(), "Ghost keeps world collision but disables building/enemy collision, damage, targeting and pickup")
 	check.call(player.get_node("Hitbox").collision_layer == 0, "Ghost does not intercept independent enemy projectiles")
+	# Exercise both movement directions through PhysicsServer2D, not just mask values.
+	player.position = Vector2(1280, 1600)
+	var crossing_enemy: EnemyController = level.spawn_enemy(load("res://data/enemies/walker.tres"), player.position + Vector2(-120, 0))
+	crossing_enemy.simulation_enabled = false
+	await tree.physics_frame
+	await tree.process_frame
+	var enemy_collision := crossing_enemy.move_and_collide(Vector2(240, 0))
+	check.call(enemy_collision == null and crossing_enemy.position.is_equal_approx(player.position + Vector2(120, 0)), "Moving enemy passes completely through a stationary Ghost")
+	crossing_enemy.position = Vector2(1280, 1600)
+	player.position = crossing_enemy.position + Vector2(-120, 0)
+	await tree.physics_frame
+	await tree.process_frame
+	var player_collision := player.move_and_collide(Vector2(240, 0))
+	check.call(player_collision == null and player.position.is_equal_approx(crossing_enemy.position + Vector2(120, 0)), "Moving Ghost passes completely through a stationary enemy")
 	player.step_movement(Vector2.RIGHT, 1)
 	check.call(player.velocity.length() == player.data.movement_speed, "Ghost retains full movement speed")
 	player.reset_input()
@@ -38,8 +52,16 @@ static func run(tree: SceneTree, check: Callable) -> void:
 			revived = true
 			break
 	check.call(revived and player.position_is_free(player.position), "Revival finds a safe position before re-enabling collision")
-	check.call(player.state.health == player.state.max_health and player.collision_mask == 67 and player.can_pickup(), "Revival restores full HP, normal collision and pickup eligibility")
+	check.call(player.state.health == player.state.max_health and player.collision_layer == 4 and player.collision_mask == 67 and player.can_pickup(), "Revival restores full HP, normal collision and pickup eligibility")
 	check.call(player.health.invulnerability_remaining == 1 and player.health.receive(DamageEvent.new(1000, HealthComponent.Team.ENEMY)) == 0, "Revival grants the configured one-second invulnerability")
+	player.position = Vector2(1280, 1600)
+	crossing_enemy.position = player.position + Vector2(-120, 0)
+	await tree.physics_frame
+	await tree.process_frame
+	enemy_collision = crossing_enemy.move_and_collide(Vector2(240, 0))
+	check.call(enemy_collision != null and enemy_collision.get_collider() == player and crossing_enemy.position.x < player.position.x, "Revived player blocks moving enemies again, including during invulnerability")
+	crossing_enemy.queue_free()
+	await tree.process_frame
 	player.health.invulnerability_remaining = 0
 	player.health.receive(DamageEvent.new(1000, HealthComponent.Team.ENEMY))
 	# A living enemy must also be excluded from the revival position.
@@ -47,6 +69,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	enemy.simulation_enabled = false
 	player.position = enemy.position
 	await tree.physics_frame
+	await tree.process_frame
 	check.call(not player.position_is_free(player.position), "Safe-position probe detects an enemy crowd")
 	for attempt: int in 20:
 		if player.try_revive():

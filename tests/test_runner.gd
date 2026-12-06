@@ -58,6 +58,7 @@ func _run() -> void:
 	await preload("res://tests/core_suite.gd").run(self, check)
 	await preload("res://tests/combat_suite.gd").run(self, check)
 	await preload("res://tests/ai_suite.gd").run(self, check)
+	await preload("res://tests/distraction_suite.gd").run(self, check)
 	await preload("res://tests/enemy_attack_suite.gd").run(self, check)
 	await preload("res://tests/ghost_suite.gd").run(self, check)
 	await preload("res://tests/weapon_suite.gd").run(self, check)

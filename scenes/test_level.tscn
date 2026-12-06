@@ -202,6 +202,13 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 30
 text = "SHOW_PATHS"
 
+[node name="Coins" type="Button" parent="HUD/Layout/Footer/Content/Debug/Tools"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "TEST_COINS"
+
 [node name="Help" type="Label" parent="HUD/Layout/Footer/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28

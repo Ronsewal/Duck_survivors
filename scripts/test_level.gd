@@ -141,6 +141,7 @@ func _ready() -> void:
 		debug_panel.get_node("Tools/GodMode").toggled.connect(_set_god_mode)
 		debug_panel.get_node("Tools/Geometry").toggled.connect(_set_debug_view)
 		debug_panel.get_node("Tools/XP").pressed.connect(_debug_experience)
+		debug_panel.get_node("Tools/Coins").pressed.connect(_debug_coins)
 		debug_panel.get_node("Abilities/Pistol").toggled.connect(_toggle_ability.bind(player.data.starting_ability.id))
 		for ability: AbilityData in sandbox_abilities:
 			debug_panel.get_node("Abilities/%s" % ability.id).toggled.connect(_toggle_ability.bind(ability.id))
@@ -269,6 +270,11 @@ func _update_experience() -> void:
 func _debug_experience() -> void:
 	if OS.is_debug_build() and not defeated:
 		loot.spawn(Pickup.Kind.EXPERIENCE, 10, player.global_position)
+
+
+func _debug_coins() -> void:
+	if OS.is_debug_build() and not defeated and construction != null:
+		construction.wallet.exchange(100)
 
 
 func _toggle_ability(value: bool, ability_id: StringName) -> void:

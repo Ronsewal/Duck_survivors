@@ -22,6 +22,7 @@ SPAWN_SHOOTER,Shooter,Стрелок
 TEST_GHOST,Ghost test,Смерть / Ghost
 INVULNERABLE,Invincible,Бессмертие
 SHOW_PATHS,Paths / HP,Пути / HP
+TEST_COINS,Coins +100,Монеты +100
 EXPERIENCE_STATUS,Level %d   XP %.1f/%d   Pending: %d,Ур. %d   XP %.1f/%d   Ожидает: %d
 PISTOL,Pistol,Пистолет
 BLADE_ORBIT,Blade Orbit,Клинки

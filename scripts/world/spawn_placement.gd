@@ -9,6 +9,32 @@ var last_error: String = ""
 var samples_per_region: int = 32
 
 
+func choose_formation(event: SpawnEvent, enemy: EnemyData, rng: RandomNumberGenerator, wait: float, entry: Dictionary) -> Vector2:
+	var group: Dictionary = entry.formation_group
+	if not group.anchor.is_finite():
+		for attempt: int in samples_per_region:
+			var anchor := choose(event, enemy, rng, wait)
+			if not anchor.is_finite():
+				return Vector2.INF
+			var fits := true
+			for index: int in group.offsets.size():
+				if not admissible(anchor + group.offsets[index], group.data[index]):
+					fits = false
+					break
+			if fits:
+				group.anchor = anchor
+				break
+		if not group.anchor.is_finite():
+			return Vector2.INF
+	var point: Vector2 = group.anchor + group.offsets[entry.formation_index]
+	return point if admissible(point, enemy) else Vector2.INF
+
+
+func admissible(point: Vector2, enemy: EnemyData) -> bool:
+	var camera: Rect2 = visible_rect.call()
+	return valid(point, enemy) and not camera.grow(enemy.collision_radius).has_point(point)
+
+
 func choose(event: SpawnEvent, enemy: EnemyData, rng: RandomNumberGenerator, _wait: float) -> Vector2:
 	var regions: Array[SpawnRegion] = []
 	for region: SpawnRegion in map.find_children("*", "SpawnRegion", true, false):

@@ -203,6 +203,7 @@ func enable_session() -> void:
 	scheduler = SpawnScheduler.new()
 	add_child(scheduler)
 	scheduler.configure(session, spawn_enemy, spawn_placement.choose)
+	scheduler.choose_formation = spawn_placement.choose_formation
 	construction_ui.get_node("Status/Content/Row/PhaseToggle").hide()
 
 

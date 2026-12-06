@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WaveData" load_steps=9 format=3]
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="1"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/tank.tres" id="5"]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="6"]
+[sub_resource type="Resource" id="Progressive"]
+script = ExtResource("2")
+id = &"progressive_demo_event"
+enemy = ExtResource("3")
+kind = 2
+spawn_group = &"north"
+start_time = 0.0
+end_time = 30.0
+interval = 8.0
+count = 1
+max_total_count = 20
+progressive_batches = 5
+final_interval = 2.0
+final_count = 5
+enemy_variants = Array[ExtResource("6")]([ExtResource("3"), ExtResource("4")])
+formation = 1
+spacing = 64.0
+random_delay = 1.5
+elite_chance = 0.15
+elite_enemy = ExtResource("5")
+[sub_resource type="Resource" id="Conditional"]
+script = ExtResource("2")
+id = &"progressive_group_destroyed"
+enemy = ExtResource("4")
+kind = 4
+spawn_group = &"south"
+start_time = 0.0
+end_time = 30.0
+count = 3
+max_total_count = 3
+condition = 1
+condition_event_id = &"progressive_demo_event"
+formation = 5
+spacing = 64.0
+[resource]
+script = ExtResource("1")
+id = &"progressive_demo_wave"
+display_name = "Progressive variation fixture"
+spawn_duration = 30.0
+max_alive_enemies = 10
+seed = 2026
+events = Array[ExtResource("2")]([SubResource("Progressive"), SubResource("Conditional")])

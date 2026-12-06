@@ -35,4 +35,33 @@ func validate() -> PackedStringArray:
 			if event.id in ids:
 				errors.append("Duplicate spawn event ID: %s" % event.id)
 			ids.append(event.id)
+	for event: SpawnEvent in events:
+		if event == null or event.kind != SpawnEvent.Kind.CONDITIONAL:
+			continue
+		var dependency := find_event(event.condition_event_id)
+		if dependency == null:
+			errors.append("Missing dependency for event %s" % event.id)
+			continue
+		if dependency.start_time > event.end_time:
+			errors.append("Dependency starts after conditional deadline: %s" % event.id)
+		if event.condition == SpawnEvent.Condition.BOSS_HEALTH:
+			if dependency.kind != SpawnEvent.Kind.SINGLE or dependency.planned_count() != 1:
+				errors.append("Boss condition requires a single boss event: %s" % event.id)
+			for template: EnemyData in dependency.templates():
+				if not template is BossData:
+					errors.append("Boss dependency must always spawn a boss: %s" % event.id)
+		var visited: Array[StringName] = [event.id]
+		while dependency != null and dependency.kind == SpawnEvent.Kind.CONDITIONAL:
+			if dependency.id in visited:
+				errors.append("Conditional dependency cycle: %s" % event.id)
+				break
+			visited.append(dependency.id)
+			dependency = find_event(dependency.condition_event_id)
 	return errors
+
+
+func find_event(event_id: StringName) -> SpawnEvent:
+	for event: SpawnEvent in events:
+		if event != null and event.id == event_id:
+			return event
+	return null

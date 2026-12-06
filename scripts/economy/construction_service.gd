@@ -7,6 +7,7 @@ enum Phase { DAY, NIGHT, CLEANUP, ENDED }
 signal changed
 
 var wallet: CoinWallet
+var economy: EconomyService
 var player: PlayerController
 var map: LevelMap
 var phase: Phase = Phase.DAY
@@ -21,11 +22,14 @@ func configure(level_map: LevelMap, actor: PlayerController) -> void:
 	wallet = CoinWallet.new(map.data.economy.starting_coins)
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
 		slots.append(slot)
+	economy = EconomyService.new()
+	add_child(economy)
+	economy.configure(self)
 	player.set_day_building_passage(phase == Phase.DAY)
 
 
 func set_phase(value: Phase) -> bool:
-	if phase == Phase.ENDED:
+	if (_busy and value != Phase.ENDED) or phase == Phase.ENDED:
 		return false
 	if phase == Phase.DAY and value in [Phase.NIGHT, Phase.CLEANUP] and player.life_state == PlayerController.LifeState.ALIVE:
 		var point := NightPlacement.nearest_free_position(map, player, slots)
@@ -36,6 +40,8 @@ func set_phase(value: Phase) -> bool:
 			player.camera.reset_smoothing()
 	var entering_day: bool = value == Phase.DAY and phase != Phase.DAY
 	phase = value
+	if value in [Phase.NIGHT, Phase.CLEANUP]:
+		economy.begin_night()
 	if entering_day:
 		restore_buildings()
 	player.set_day_building_passage(phase == Phase.DAY)
@@ -44,13 +50,28 @@ func set_phase(value: Phase) -> bool:
 
 
 func set_wave(value: int) -> void:
+	if _busy or phase == Phase.ENDED:
+		return
 	wave = maxi(1, value)
 	changed.emit()
 
 
+func complete_wave(expected_wave: int, reward_override: int = -1) -> bool:
+	# The caller validates event/queue/enemy completion. A raw set_phase is an
+	# administrative sandbox operation and never counts as Wave Complete.
+	if _busy:
+		return false
+	_busy = true
+	var paid := economy.settle_wave(expected_wave, reward_override)
+	_busy = false
+	if not paid:
+		return false
+	return set_phase(Phase.DAY)
+
+
 func restore_buildings() -> void:
-	# Wave completion will call this after income settlement in W01/B05.
-	if phase == Phase.ENDED:
+	# Complete Wave settles before entering day and repairing ordinary buildings.
+	if _busy or phase == Phase.ENDED:
 		return
 	for slot: BuildingSlot in slots:
 		slot.restore()
@@ -108,7 +129,7 @@ func build(slot: BuildingSlot, expected_revision: int) -> StringName:
 		return &"BUILD_STALE"
 	_busy = true
 	var cost: int = slot.building.construction_cost
-	var committed: bool = wallet.exchange(-cost, slot._construct.bind(cost))
+	var committed: bool = wallet.exchange(-cost, slot._construct.bind(cost), &"construction", slot.slot_id)
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"
@@ -121,7 +142,7 @@ func sell(slot: BuildingSlot, expected_revision: int) -> StringName:
 	if expected_revision != slot.transaction_revision:
 		return &"BUILD_STALE"
 	_busy = true
-	var committed: bool = wallet.exchange(slot.invested_coins, slot._sell)
+	var committed: bool = wallet.exchange(slot.invested_coins, slot._sell, &"refund", slot.slot_id)
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"
@@ -193,7 +214,7 @@ func purchase_upgrade(slot: BuildingSlot, node_id: StringName, expected_revision
 		return &"BUILD_STALE"
 	_busy = true
 	var paid: int = slot.building.upgrades.get_node_data(node_id).cost
-	var committed := wallet.exchange(-paid, slot._purchase_upgrade.bind(node_id, paid))
+	var committed := wallet.exchange(-paid, slot._purchase_upgrade.bind(node_id, paid), &"upgrade", slot.slot_id)
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"
@@ -226,7 +247,7 @@ func reset_upgrade(slot: BuildingSlot, node_id: StringName, expected_revision: i
 	var removed := slot.reset_ids(node_id)
 	var refund := slot.reset_refund(removed)
 	_busy = true
-	var committed := wallet.exchange(refund, slot._reset_upgrade.bind(removed, refund))
+	var committed := wallet.exchange(refund, slot._reset_upgrade.bind(removed, refund), &"refund", slot.slot_id)
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"

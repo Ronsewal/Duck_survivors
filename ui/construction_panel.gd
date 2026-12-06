@@ -99,7 +99,8 @@ func _toggle_phase() -> void:
 		if not can_prepare.call():
 			_show_hint(&"BUILD_CLEAR_ENEMIES")
 			return
-		service.set_phase(ConstructionService.Phase.DAY)
+		if service.complete_wave(service.wave):
+			service.set_wave(service.wave + 1)
 
 
 func _service_changed() -> void:
@@ -116,6 +117,7 @@ func refresh() -> void:
 	if service == null:
 		return
 	$Status/Content/Row/Coins.text = tr("COINS_BALANCE") % service.wallet.balance
+	$Status/Content/Forecast.text = tr("ECONOMY_FORECAST") % [service.economy.forecast(), service.economy.forecast_reward()]
 	var day: bool = service.phase == ConstructionService.Phase.DAY
 	$Status/Content/Row/Phase.text = tr("BUILD_PREPARATION" if day else "BUILD_COMBAT_TEST")
 	$Status/Content/Row/PhaseToggle.text = tr("BUILD_TO_COMBAT" if day else "BUILD_TO_DAY")

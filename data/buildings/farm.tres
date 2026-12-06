@@ -6,8 +6,8 @@
 [ext_resource type="Resource" path="res://data/buildings/farm_tree.tres" id="upgrade_tree"]
 
 [resource]
-upgrades = ExtResource("upgrade_tree")
 script = ExtResource("2_tigsq")
+upgrades = ExtResource("upgrade_tree")
 modules = Array[int]([2])
 construction_cost = 80
 production_per_night = 40

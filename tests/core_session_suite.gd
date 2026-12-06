@@ -77,3 +77,56 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(level.session.phase == SessionController.Phase.DEFEAT and level.result_panel.visible and not level.start_button.visible, "Core shows defeat immediately when HQ falls during Ghost")
 	level.queue_free()
 	await settle(tree)
+	await _run_custom_map(tree, check)
+
+
+static func _run_custom_map(tree: SceneTree, check: Callable) -> void:
+	var play_tool := preload("res://addons/designer_toolkit/level_play.gd")
+	var source_scene: PackedScene = preload("res://scenes/maps/core_map.tscn")
+	var source_map := source_scene.instantiate() as LevelMap
+	var original_data := source_map.data
+	var authored := original_data.duplicate() as LevelData
+	authored.id = &"play_level_fixture"
+	authored.display_name = "Play Level Fixture"
+	authored.bounds = Rect2(-128, -128, 2816, 2816)
+	authored.camera_bounds = Rect2(64, 96, 2240, 2320)
+	authored.camera_zoom = 1.8
+	authored.starting_coins = 123
+	authored.starting_ability = preload("res://data/abilities/blade_orbit.tres")
+	authored.music = AudioStreamGenerator.new()
+	source_map.data = authored
+	source_map.name = "RenamedMap"
+	var test_map := PackedScene.new()
+	var fixture := "res://.godot/e02_test_%s" % Time.get_ticks_usec()
+	var map_path := fixture + "_map.tscn"
+	var session_path := fixture + "_session.tscn"
+	var saved := test_map.pack(source_map) == OK and ResourceSaver.save(test_map, map_path) == OK
+	source_map.free()
+	check.call(saved and play_tool.save_play_scene(map_path, session_path) == OK, "Play Level packs the chosen map into the core session")
+	if ResourceLoader.exists(session_path):
+		var loaded := tree.change_scene_to_file(session_path)
+		check.call(loaded == OK, "Play Level scene loads through SceneTree")
+		if loaded == OK:
+			await tree.scene_changed
+			var level = tree.current_scene
+			check.call(level.session != null and level.map.data.id == authored.id, "Play Level starts the chosen map as a full session")
+			if level.session != null:
+				level.pause_controller.pause_on_focus_loss = false
+				level.pause_controller.reset()
+				check.call(level.construction.wallet.balance == 123 and level.construction.wallet.balance != original_data.economy.starting_coins, "Play Level uses the level's starting coin override")
+				check.call(level.weapon == level.weapons[&"blade_orbit"] and level.loadout.starting_id == &"blade_orbit" and original_data.player.starting_ability.id != &"blade_orbit", "Play Level equips the selected library ability once without changing PlayerData")
+				var camera: Camera2D = level.player.camera
+				check.call(camera.zoom.is_equal_approx(Vector2(1.8, 1.8)) and camera.limit_left == 64 and camera.limit_bottom == 2416, "Play Level uses independent camera bounds and zoom")
+				var top_wall := level.map.get_node("WorldBoundary").get_child(0) as CollisionShape2D
+				check.call(top_wall.position.y + top_wall.shape.size.y / 2.0 == authored.bounds.position.y and not level.map.has_node("Boundary0"), "Play Level places wall collision at resized world bounds")
+				check.call(level.get_node("HUD/Layout/Header/Row/Title").text == authored.display_name and level.get_node("LevelMusic").playing, "Play Level presents the chosen title and music")
+				level.construction.wallet.exchange(1)
+				level._restart()
+				await tree.scene_changed
+				level = tree.current_scene
+				check.call(level.session != null and level.map.data.id == authored.id and level.construction.wallet.balance == 123, "Restart keeps the chosen map and rebuilds its session")
+			tree.unload_current_scene()
+			await tree.process_frame
+		DirAccess.remove_absolute(session_path)
+	if saved:
+		DirAccess.remove_absolute(map_path)

@@ -18,6 +18,12 @@ extends GameData
 @export_range(0.0, 10.0) var revive_invulnerability: float = 1.0
 @export_range(4.0, 64.0) var revive_search_step: float = 16.0
 @export_range(8, 1024) var revive_queries_per_frame: int = 128
+@export_group("Combat")
+@export_range(0.0, 10.0, 0.01) var damage_bonus: float = 0.0
+@export_range(0.0, 10000.0) var flat_damage_bonus: float = 0.0
+@export_range(0.0, 0.99, 0.01) var cooldown_reduction: float = 0.0
+@export_range(0.0, 1.0, 0.01) var critical_chance_bonus: float = 0.0
+@export var luck: float = 0.0
 @export_group("Input")
 @export_range(20.0, 300.0) var joystick_radius: float = 120.0
 @export_range(0.0, 0.9) var joystick_dead_zone: float = 0.15
@@ -33,6 +39,8 @@ extends GameData
 @export_range(0.0, 10.0) var experience_multiplier: float = 1.0
 @export_group("Presentation")
 @export var texture: Texture2D
+## Optional idle, walk and ghost animations. Missing states use the PNG or idle frames.
+@export var sprite_frames: SpriteFrames
 @export var visual_scale: Vector2 = Vector2.ONE
 @export var visual_offset: Vector2 = Vector2(0, -16)
 @export var weapon_offset: Vector2 = Vector2(24, -12)
@@ -54,4 +62,10 @@ func validate() -> PackedStringArray:
 		errors.append("Invalid slot count or Level Up configuration")
 	if experience == null or starting_ability == null:
 		errors.append("Experience and starting ability are required")
+	if not is_finite(damage_bonus) or damage_bonus < 0 or not is_finite(flat_damage_bonus) or flat_damage_bonus < 0:
+		errors.append("Damage bonuses must be finite and nonnegative")
+	if not is_finite(cooldown_reduction) or cooldown_reduction < 0 or cooldown_reduction >= 1 or not is_finite(critical_chance_bonus) or critical_chance_bonus < 0 or critical_chance_bonus > 1 or not is_finite(luck):
+		errors.append("Invalid cooldown reduction, critical chance bonus, or luck")
+	if not visual_scale.is_finite() or visual_scale.x <= 0 or visual_scale.y <= 0 or not visual_offset.is_finite() or not weapon_offset.is_finite():
+		errors.append("Invalid player sprite transform or muzzle offset")
 	return errors

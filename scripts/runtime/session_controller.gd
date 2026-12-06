@@ -15,6 +15,7 @@ var elapsed: float = 0.0
 var construction: ConstructionService
 var registry: TargetRegistry
 var sequence: WaveSequenceData
+var last_wave: int = 0
 ## Returns {events_complete: bool, queue_empty: bool}. Missing data blocks completion.
 var scheduler_status: Callable
 ## Optional scheduler/map validation. An invalid wave must remain in preparation.
@@ -24,10 +25,13 @@ var _completion_queued: bool = false
 var _paid: bool = false
 
 
-func configure(service: ConstructionService, targets: TargetRegistry) -> void:
+func configure(service: ConstructionService, targets: TargetRegistry, first: int = 1, last: int = 0) -> void:
 	construction = service
 	registry = targets
 	sequence = service.map.data.wave_sequence
+	if sequence != null and not sequence.waves.is_empty():
+		wave = clampi(first, 1, sequence.waves.size())
+		last_wave = sequence.final_wave_from(wave) if last == 0 else clampi(last, wave, sequence.waves.size())
 	# Run after combat so a lethal HQ hit in the final tick wins over completion.
 	process_physics_priority = 100
 	for slot: BuildingSlot in service.slots:
@@ -41,7 +45,7 @@ func configure(service: ConstructionService, targets: TargetRegistry) -> void:
 func start_wave() -> bool:
 	if construction == null or phase != Phase.DAY or _transitioning or get_tree().paused:
 		return false
-	if sequence == null or wave > sequence.waves.size() or not _hq_alive():
+	if sequence == null or wave > last_wave or not _hq_alive():
 		return false
 	if construction.player.life_state != PlayerController.LifeState.ALIVE:
 		return false
@@ -137,7 +141,7 @@ func _finish_completion() -> void:
 		return
 	wave_completed.emit(wave)
 	if phase != Phase.DEFEAT and _hq_alive():
-		if wave == sequence.waves.size():
+		if wave == last_wave:
 			construction.set_phase(ConstructionService.Phase.ENDED)
 			_set_phase(Phase.VICTORY)
 			if phase == Phase.VICTORY:

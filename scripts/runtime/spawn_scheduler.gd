@@ -15,6 +15,7 @@ var choose_position: Callable
 var choose_formation: Callable
 var rng := RandomNumberGenerator.new()
 var schedule_rng := RandomNumberGenerator.new()
+var seed_override: Variant = null
 var wave_data: WaveData
 var queue: Array[Dictionary] = []
 var records: Array[Dictionary] = []
@@ -43,7 +44,7 @@ func validate_wave(config: WaveData) -> bool:
 		_report("; ".join(errors))
 		return false
 	var probe := RandomNumberGenerator.new()
-	probe.seed = config.seed
+	probe.seed = wave_seed(config)
 	for event: SpawnEvent in config.events:
 		for template: EnemyData in event.templates():
 			var point: Vector2 = choose_position.call(event, template, probe, 0.0)
@@ -73,11 +74,24 @@ func begin_wave(_number: int, config: WaveData) -> void:
 	_states.clear()
 	_clock = 0
 	last_error = ""
-	rng.seed = config.seed
-	schedule_rng.seed = config.seed
+	rng.seed = wave_seed(config)
+	schedule_rng.seed = wave_seed(config)
 	for event: SpawnEvent in config.events:
 		_states.append({"event": event, "tick": 0, "scheduled": 0, "total": event.planned_count(), "batches": event.batches(), "cancelled": false, "triggered": false, "spawned": 0, "killed": 0, "health": null})
 		warning.emit(&"direction", {"event_id": event.id, "group": event.spawn_group, "boss": event.templates().any(func(template: EnemyData) -> bool: return template is BossData)})
+
+
+func wave_seed(config: WaveData) -> int:
+	return config.seed if seed_override == null else int(seed_override) ^ int(String(config.id).hash())
+
+
+func skip_remaining_spawns() -> void:
+	if not OS.is_debug_build() or wave_data == null:
+		return
+	queue.clear()
+	for state: Dictionary in _states:
+		state.cancelled = true
+		state.scheduled = state.total
 
 
 func status() -> Dictionary:
@@ -178,15 +192,19 @@ func _physics_process(delta: float) -> void:
 
 
 func runtime_data(event: SpawnEvent, template: EnemyData = null, elite: bool = false) -> EnemyData:
+	return resolve_runtime_data(wave_data, event, template, elite)
+
+
+static func resolve_runtime_data(wave: WaveData, event: SpawnEvent, template: EnemyData = null, elite: bool = false) -> EnemyData:
 	if template == null:
 		template = event.enemy
 	var data := template.duplicate(false) as EnemyData
 	data.elite = data.elite or elite
 	var modifier := event.elite_modifier if elite else null
-	var health_multiplier := wave_data.health_multiplier
-	var speed_multiplier := wave_data.speed_multiplier
-	var damage_multiplier := wave_data.damage_multiplier
-	var xp_multiplier := wave_data.xp_multiplier
+	var health_multiplier := wave.health_multiplier
+	var speed_multiplier := wave.speed_multiplier
+	var damage_multiplier := wave.damage_multiplier
+	var xp_multiplier := wave.xp_multiplier
 	if modifier != null:
 		health_multiplier *= modifier.health_multiplier
 		speed_multiplier *= modifier.movement_speed_multiplier
@@ -212,7 +230,7 @@ func runtime_data(event: SpawnEvent, template: EnemyData = null, elite: bool = f
 	return data
 
 
-func _scaled_attack(template: AttackData, multiplier: float, damage_override: float) -> AttackData:
+static func _scaled_attack(template: AttackData, multiplier: float, damage_override: float) -> AttackData:
 	var copy := template.duplicate(true) as AttackData
 	copy.damage = damage_override if damage_override >= 0 else template.damage * multiplier
 	return copy

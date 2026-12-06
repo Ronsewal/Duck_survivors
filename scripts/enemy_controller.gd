@@ -191,7 +191,11 @@ func _health_changed(current: float, maximum: float) -> void:
 
 
 func shows_health_bar() -> bool:
-	return health != null and health.is_alive() and (debug_view or data.elite or data is BossData)
+	if health == null or not health.is_alive():
+		return false
+	if debug_view or data.health_bar == EnemyData.HealthBar.ALWAYS:
+		return true
+	return data.health_bar == EnemyData.HealthBar.AUTO and (data.elite or data is BossData)
 
 
 func _draw() -> void:

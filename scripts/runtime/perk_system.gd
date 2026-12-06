@@ -9,6 +9,7 @@ var slots: Array[BuildingSlot] = []
 var weapons: Dictionary[StringName, AutoWeapon] = {}
 var starting_id: StringName
 var sources: Array[Dictionary] = []
+var debug_perks: Array[PerkData] = []
 var _signatures: Dictionary[int, String] = {}
 
 
@@ -49,6 +50,9 @@ func refresh() -> void:
 			_record(slot, perk, perk.value)
 		for assignment: PerkAssignment in config.perk_assignments:
 			_record(slot, assignment.perk, assignment.value)
+	if OS.is_debug_build():
+		for perk: PerkData in debug_perks:
+			sources.append({"slot": null, "perk": perk, "value": perk.value, "active": true, "reason": "PERK_ACTIVE", "in_range": true})
 	var updated: bool = _apply(player.stats, player.global_position, null, null)
 	for weapon: AutoWeapon in weapons.values():
 		if weapon.owner_stats == player.stats:
@@ -102,7 +106,7 @@ func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot, rep
 	var result: Array[StatModifier] = []
 	for source: Dictionary in sources:
 		var perk: PerkData = source.perk
-		if not source.active or (perk.local_radius > 0 and source.slot.global_position.distance_to(point) > perk.local_radius):
+		if not source.active or (source.slot != null and perk.local_radius > 0 and source.slot.global_position.distance_to(point) > perk.local_radius):
 			continue
 		var applies: bool = false
 		if defense != null:
@@ -154,5 +158,6 @@ func source_text() -> String:
 		var target: String = TranslationServer.translate("PERK_TARGET_%d" % perk.target)
 		if perk.target == PerkData.Target.DEFENSE:
 			target += " (" + ", ".join(perk.defense_building_ids) + ")"
-		lines.append("%s [%s] · %s: %+.2f · %s · %s" % [TranslationServer.translate(source.slot.building.display_name), source.slot.slot_id, TranslationServer.translate(perk.display_name), source.value, target, TranslationServer.translate(reason)])
+		var source_name := "Sandbox" if source.slot == null else "%s [%s]" % [TranslationServer.translate(source.slot.building.display_name), source.slot.slot_id]
+		lines.append("%s · %s: %+.2f · %s · %s" % [source_name, TranslationServer.translate(perk.display_name), source.value, target, TranslationServer.translate(reason)])
 	return "\n".join(lines) if not lines.is_empty() else TranslationServer.translate("PERK_NONE")

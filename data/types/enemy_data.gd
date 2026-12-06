@@ -2,6 +2,8 @@
 class_name EnemyData
 extends GameData
 
+enum HealthBar { AUTO, ALWAYS, HIDDEN }
+
 @export_group("Stats")
 @export var max_health: float = 40.0
 @export var movement_speed: float = 85.0
@@ -29,9 +31,13 @@ extends GameData
 @export var contact_damage: float = 3.0
 @export var contact_interval: float = 0.8
 @export_group("Presentation")
+@export var sprite: Texture2D
+@export_range(0.01, 10.0, 0.01, "or_greater") var sprite_scale: float = 1.0
+@export var sprite_offset: Vector2
 @export var preview_color: Color = Color("a0ac77")
 @export var elite: bool = false
 @export var show_damage_numbers: bool = true
+@export var health_bar: HealthBar = HealthBar.AUTO
 ## Maximum angular speed in radians per game second.
 @export_range(0.1, 60.0, 0.1) var look_turn_speed: float = 18.0
 ## Distance from the body center to the eye line, in world units.
@@ -43,8 +49,8 @@ extends GameData
 
 func validate() -> PackedStringArray:
 	var errors := super.validate()
-	if max_health <= 0 or movement_speed <= 0 or collision_radius <= 0:
-		errors.append("Enemy health, speed and collision radius must be positive")
+	if max_health <= 0 or movement_speed <= 0 or collision_radius <= 0 or hitbox_radius <= 0:
+		errors.append("Enemy health, speed, collision radius and hitbox radius must be positive")
 	if attack == null or loot == null:
 		errors.append("Enemy attack and loot table are required")
 	if detection_radius < 0 or leash_radius < 0:
@@ -61,6 +67,10 @@ func validate() -> PackedStringArray:
 		errors.append("Look turn speed must be finite and positive (radians/second)")
 	if not is_finite(face_offset) or face_offset < 0:
 		errors.append("Face offset must be finite and nonnegative")
+	if sprite_scale <= 0 or not sprite_offset.is_finite():
+		errors.append("Sprite scale must be positive and offset must be finite")
+	if health_bar not in HealthBar.values():
+		errors.append("Unknown health bar setting")
 	for kind: int in effect_resistances:
 		var value: float = effect_resistances[kind]
 		if kind < EffectData.Kind.DAMAGE or kind > EffectData.Kind.ARMOR_REDUCTION or not is_finite(value) or value < 0 or value > 1:

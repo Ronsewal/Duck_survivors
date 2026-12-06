@@ -1,12 +1,15 @@
 extends Node2D
 ## Combat sandbox with an opt-in full session and spawn scheduler.
 
+signal enemy_created(enemy: EnemyController)
+
 @export var combat_enabled: bool = true
 @export var progression_ui_enabled: bool = true
 @export var session_enabled: bool = false
 @export var sandbox_enemies: Array[EnemyData] = []
 @export var sandbox_abilities: Array[AbilityData] = []
 @export var research_abilities: Array[AbilityData] = []
+@export var map_scene: PackedScene
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 var player: PlayerController
@@ -36,7 +39,12 @@ var god_mode: bool = false
 var kills: int = 0
 var _metrics_timer: float = 0.0
 var _damage_numbers: Node2D
-@onready var map: LevelMap = $Map
+var debug_free_combat: bool = false
+var session_seed: int = 20261206
+var session_first_wave: int = 1
+var session_last_wave: int = 0
+var spawn_seed_override: Variant = null
+@onready var map: LevelMap = get_node_or_null("Map") as LevelMap
 @onready var joystick: FloatingJoystick = $HUD/Layout/Joystick
 @onready var construction_ui: ConstructionPanel = $HUD/Layout/Construction
 @onready var _damage_number_toggle: CheckButton = $HUD/Layout/Pause/Center/Panel/Content/DamageNumbers
@@ -44,10 +52,25 @@ var _damage_numbers: Node2D
 
 func _enter_tree() -> void:
 	LocaleSettings.initialize(get_tree())
+	if map_scene == null:
+		return
+	var replacement := map_scene.instantiate()
+	$Map.free()
+	if not replacement is LevelMap:
+		if replacement != null:
+			replacement.free()
+		push_error("A playable map scene must have a LevelMap root")
+		return
+	replacement.name = "Map"
+	add_child(replacement)
 
 
 func _ready() -> void:
+	if map == null:
+		return
 	var errors := map.validate_layout()
+	if not map.get_node_or_null("Objects") is Node2D:
+		errors.append("A playable map requires a Node2D named Objects")
 	var sandbox_roots: Array[GameData] = []
 	for enemy: EnemyData in sandbox_enemies:
 		sandbox_roots.append(enemy)
@@ -59,11 +82,15 @@ func _ready() -> void:
 	if not errors.is_empty():
 		push_error("Invalid level: %s" % "; ".join(errors))
 		return
+	_configure_world_boundary()
 	player = PLAYER_SCENE.instantiate() as PlayerController
 	player.data = map.data.player
+	if map.data.starting_ability != null:
+		player.data = player.data.duplicate()
+		player.data.starting_ability = map.data.starting_ability
 	player.world_bounds = map.data.bounds
+	player.position = $Map/Objects.to_local(map.get_node("PlayerSpawn").global_position)
 	$Map/Objects.add_child(player)
-	player.position = map.get_node("PlayerSpawn").position
 	player.joystick = joystick
 	joystick.radius = player.data.joystick_radius
 	joystick.dead_zone = player.data.joystick_dead_zone
@@ -90,7 +117,7 @@ func _ready() -> void:
 	effects = EffectSystem.new()
 	effects.name = "Effects"
 	effects.registry = registry
-	effects.rng.seed = 20261206
+	effects.rng.seed = session_seed
 	add_child(effects)
 	for slot: BuildingSlot in buildings:
 		slot.configure_modules(registry, projectiles, effects, buildings)
@@ -108,6 +135,8 @@ func _ready() -> void:
 	add_child(weapon)
 	weapons[weapon.ability.id] = weapon
 	for ability: AbilityData in sandbox_abilities:
+		if weapons.has(ability.id):
+			continue
 		var extra := AutoWeapon.new()
 		extra.ability = ability
 		extra.owner_health = player.health
@@ -126,14 +155,14 @@ func _ready() -> void:
 	loot.name = "Pickups"
 	loot.player = player
 	loot.experience = experience
-	loot.rng.seed = 20261206
+	loot.rng.seed = session_seed
 	add_child(loot)
 	_update_experience()
 	var library: Array[AbilityData] = [player.data.starting_ability]
 	library.append_array(sandbox_abilities)
 	library.append_array(research_abilities)
 	loadout = AbilityLoadout.new(player.data, library)
-	choices = LevelUpChoices.new(loadout, experience, 20261206)
+	choices = LevelUpChoices.new(loadout, experience, session_seed)
 	pause_controller = PauseController.new()
 	add_child(pause_controller)
 	pause_controller.changed.connect(_pause_changed)
@@ -170,7 +199,9 @@ func _ready() -> void:
 		debug_panel.get_node("Tools/Coins").pressed.connect(_debug_coins)
 		debug_panel.get_node("Abilities/Pistol").toggled.connect(_toggle_starting_ability)
 		for ability: AbilityData in sandbox_abilities:
-			debug_panel.get_node("Abilities/%s" % ability.id).toggled.connect(_toggle_ability.bind(ability.id))
+			var toggle := debug_panel.get_node_or_null("Abilities/%s" % ability.id) as CheckButton
+			if toggle != null:
+				toggle.toggled.connect(_toggle_ability.bind(ability.id))
 	construction = ConstructionService.new()
 	add_child(construction)
 	construction.configure(map, player)
@@ -210,7 +241,7 @@ func enable_session() -> void:
 	add_child(session)
 	session.phase_changed.connect(_session_phase_changed)
 	session.ended.connect(_stop_simulation)
-	session.configure(construction, registry)
+	session.configure(construction, registry, session_first_wave, session_last_wave)
 	spawn_placement = SpawnPlacement.new()
 	spawn_placement.map = map
 	spawn_placement.navigation = navigation
@@ -218,6 +249,7 @@ func enable_session() -> void:
 		var viewport := get_viewport()
 		return viewport.get_canvas_transform().affine_inverse() * viewport.get_visible_rect()
 	scheduler = SpawnScheduler.new()
+	scheduler.seed_override = spawn_seed_override
 	add_child(scheduler)
 	scheduler.configure(session, spawn_enemy, spawn_placement.choose)
 	scheduler.choose_formation = spawn_placement.choose_formation
@@ -236,15 +268,46 @@ func _session_ended() -> bool:
 
 func configure_camera() -> void:
 	var config: LevelData = map.data
+	var camera_bounds := config.effective_camera_bounds()
 	player.camera.zoom = Vector2.ONE * config.camera_zoom
 	player.camera.offset = config.camera_offset
-	player.camera.position_smoothing_enabled = true
+	player.camera.position_smoothing_enabled = config.camera_smoothing > 0.0
 	player.camera.position_smoothing_speed = config.camera_smoothing
-	player.camera.limit_left = int(config.bounds.position.x)
-	player.camera.limit_top = int(config.bounds.position.y)
-	player.camera.limit_right = int(config.bounds.end.x)
-	player.camera.limit_bottom = int(config.bounds.end.y)
+	player.camera.limit_left = ceili(camera_bounds.position.x)
+	player.camera.limit_top = ceili(camera_bounds.position.y)
+	player.camera.limit_right = floori(camera_bounds.end.x)
+	player.camera.limit_bottom = floori(camera_bounds.end.y)
 	player.camera.reset_smoothing()
+
+
+func _configure_world_boundary() -> void:
+	# Replace the four walls baked into the original map templates.
+	for index: int in 4:
+		var old_wall := map.get_node_or_null("Boundary%d" % index) as StaticBody2D
+		if old_wall != null:
+			old_wall.free()
+	var boundary := StaticBody2D.new()
+	boundary.name = "WorldBoundary"
+	boundary.collision_mask = 0
+	var bounds: Rect2 = map.data.bounds
+	var center := bounds.get_center()
+	var thickness := 128.0
+	var horizontal_size := Vector2(bounds.size.x + 2.0 * thickness, thickness)
+	var vertical_size := Vector2(thickness, bounds.size.y)
+	var walls: Array[Rect2] = [
+		Rect2(Vector2(center.x, bounds.position.y - thickness / 2.0), horizontal_size),
+		Rect2(Vector2(center.x, bounds.end.y + thickness / 2.0), horizontal_size),
+		Rect2(Vector2(bounds.position.x - thickness / 2.0, center.y), vertical_size),
+		Rect2(Vector2(bounds.end.x + thickness / 2.0, center.y), vertical_size),
+	]
+	for wall: Rect2 in walls:
+		var shape := RectangleShape2D.new()
+		shape.size = wall.size
+		var collision := CollisionShape2D.new()
+		collision.position = wall.position
+		collision.shape = shape
+		boundary.add_child(collision)
+	map.add_child(boundary)
 
 
 func _open_menu() -> void:
@@ -267,12 +330,13 @@ func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
 	enemy.registry = registry
 	enemy.navigation = navigation
 	enemy.projectile_parent = projectiles
-	enemy.position = point
+	enemy.position = $Map/Objects.to_local(point)
 	spawn_count += 1
-	enemy.random_seed = spawn_count
+	enemy.random_seed = spawn_count if spawn_seed_override == null else session_seed ^ spawn_count
 	enemy.debug_view = debug_view
 	enemy.defeated.connect(_enemy_defeated)
 	$Map/Objects.add_child(enemy)
+	enemy_created.emit(enemy)
 	if enemy_data.show_damage_numbers:
 		enemy.health.damaged.connect(_show_damage_number.bind(enemy.health))
 	return enemy
@@ -550,6 +614,8 @@ func _update_player_input() -> void:
 
 
 func _combat_active() -> bool:
+	if OS.is_debug_build() and debug_free_combat and session != null and session.phase == SessionController.Phase.DAY:
+		return combat_enabled and not defeated
 	if session != null and session.phase not in [SessionController.Phase.NIGHT, SessionController.Phase.CLEANUP]:
 		return false
 	return combat_enabled and not defeated and (construction == null or construction.phase in [ConstructionService.Phase.NIGHT, ConstructionService.Phase.CLEANUP])

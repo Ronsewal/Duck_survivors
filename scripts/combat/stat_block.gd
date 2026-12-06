@@ -1,3 +1,4 @@
+@tool
 class_name StatBlock
 extends RefCounted
 ## Sources replace atomically. Compute in stable source order and never mutate templates.

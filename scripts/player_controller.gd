@@ -22,6 +22,7 @@ var debug_view: bool = false
 var day_building_passage: bool = false
 var _ghost_label: Label
 var _health_bar: WorldHealthBar
+var _animated_visual: AnimatedSprite2D
 var _search_origin := Vector2.INF
 var _search_ring: int = 1
 var _search_index: int = 0
@@ -34,7 +35,13 @@ var _search_index: int = 0
 func _ready() -> void:
 	assert(data != null, "PlayerData is required")
 	state = EntityState.new(data)
-	stats = StatBlock.new({&"max_health": data.max_health, &"movement_speed": data.movement_speed, &"armor": data.armor, &"dodge_chance": data.dodge_chance, &"health_regeneration": data.health_regeneration, &"ghost_duration": data.ghost_duration, &"pickup_radius": data.pickup_radius, &"experience_multiplier": data.experience_multiplier})
+	stats = StatBlock.new({&"max_health": data.max_health, &"movement_speed": data.movement_speed, &"armor": data.armor, &"dodge_chance": data.dodge_chance, &"health_regeneration": data.health_regeneration, &"ghost_duration": data.ghost_duration, &"pickup_radius": data.pickup_radius, &"experience_multiplier": data.experience_multiplier, &"luck": data.luck})
+	stats.set_source(&"player_baseline", [
+		StatModifier.new(&"damage", data.flat_damage_bonus),
+		StatModifier.new(&"damage", data.damage_bonus, StatModifier.Operation.PERCENT),
+		StatModifier.new(&"cooldown", 1.0 - data.cooldown_reduction, StatModifier.Operation.MULTIPLIER),
+		StatModifier.new(&"critical_chance", data.critical_chance_bonus),
+	])
 	health = HealthComponent.new()
 	health.name = "Health"
 	health.configure(state, stats, HealthComponent.Team.ALLY, HealthComponent.Category.PLAYER)
@@ -56,6 +63,12 @@ func _ready() -> void:
 	visual.texture = data.texture
 	visual.scale = data.visual_scale
 	visual.position = data.visual_offset
+	if data.sprite_frames != null:
+		_animated_visual = AnimatedSprite2D.new()
+		_animated_visual.sprite_frames = data.sprite_frames
+		_animated_visual.transform = visual.transform
+		add_child(_animated_visual)
+		_sync_animation()
 	weapon_pivot.position = data.weapon_offset
 	_ghost_label = Label.new()
 	_ghost_label.position = Vector2(-60, -90)
@@ -90,6 +103,8 @@ func _physics_process(delta: float) -> void:
 	# Movement changes body facing only. A targeting system controls weapon_direction.
 	if absf(velocity.x) > 1:
 		visual.flip_h = velocity.x < 0
+	if _animated_visual != null:
+		_sync_animation()
 	weapon_pivot.rotation = weapon_direction.angle()
 	if debug_view:
 		queue_redraw()
@@ -102,6 +117,25 @@ func step_movement(direction: Vector2, delta: float) -> void:
 	var target_velocity := movement_input * stats.value(&"movement_speed")
 	var rate: float = data.deceleration if movement_input.is_zero_approx() else data.acceleration
 	velocity = velocity.move_toward(target_velocity, rate * delta)
+
+
+func _sync_animation() -> void:
+	var animation := &"idle"
+	if life_state == LifeState.GHOST:
+		animation = &"ghost"
+	elif velocity.length_squared() > 1.0:
+		animation = &"walk"
+	var frames := _animated_visual.sprite_frames
+	if not frames.has_animation(animation) or frames.get_frame_count(animation) == 0:
+		animation = &"idle"
+	var available := frames.has_animation(animation) and frames.get_frame_count(animation) > 0
+	visual.visible = not available
+	_animated_visual.visible = available
+	if available:
+		_animated_visual.flip_h = visual.flip_h
+		_animated_visual.modulate = visual.modulate
+		if _animated_visual.animation != animation or not _animated_visual.is_playing():
+			_animated_visual.play(animation)
 
 
 func reset_input() -> void:
@@ -150,6 +184,8 @@ func _enter_ghost(_event: DamageEvent) -> void:
 	$Hitbox.collision_layer = 0
 	knockback_velocity = Vector2.ZERO
 	visual.modulate = Color(0.6, 0.85, 1.0, 0.45)
+	if _animated_visual != null:
+		_sync_animation()
 	weapon_pivot.visible = false
 	_health_bar.visible = false
 	_ghost_label.visible = true
@@ -206,6 +242,8 @@ func try_revive() -> bool:
 	update_building_collision()
 	$Hitbox.collision_layer = 8
 	visual.modulate = Color.WHITE
+	if _animated_visual != null:
+		_sync_animation()
 	weapon_pivot.visible = true
 	_health_bar.visible = true
 	_ghost_label.visible = false

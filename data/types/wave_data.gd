@@ -9,6 +9,9 @@ extends GameData
 ## -1 inherits EconomyData; zero explicitly disables the optional reward.
 @export var reward_override: int = -1
 @export var seed: int = 1
+## The campaign ends here unless a Sandbox range explicitly overrides it.
+@export var final_wave: bool = false
+@export var music: AudioStream
 @export var health_multiplier: float = 1.0
 @export var damage_multiplier: float = 1.0
 @export var speed_multiplier: float = 1.0

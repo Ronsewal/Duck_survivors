@@ -2,12 +2,28 @@
 class_name MapObstacle
 extends StaticBody2D
 
-@export var size: Vector2 = Vector2(120, 100)
+@export var size: Vector2 = Vector2(120, 100):
+	set(value):
+		size = value
+		if is_node_ready():
+			_sync_shape()
+			queue_redraw()
 @export var tint: Color = Color("6c7d73")
 
 
 func _ready() -> void:
+	_sync_shape()
 	queue_redraw()
+
+
+func _sync_shape() -> void:
+	for collider: Node in get_children():
+		if collider is CollisionShape2D and collider.shape is RectangleShape2D:
+			if size.x > 0 and size.y > 0 and collider.shape.size != size:
+				var rectangle := RectangleShape2D.new()
+				rectangle.size = size
+				collider.shape = rectangle
+			return
 
 
 func _process(_delta: float) -> void:

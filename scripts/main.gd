@@ -12,6 +12,13 @@ func _ready() -> void:
 	$Margin/Content/Play.pressed.connect(_play)
 	quit_button.visible = not OS.has_feature("mobile")
 	$Margin/Content/MapSelect.add_item(tr("CORE_MAP"))
+	if OS.is_debug_build():
+		var sandbox := Button.new()
+		sandbox.text = "Sandbox"
+		sandbox.custom_minimum_size = Vector2(0, 104)
+		sandbox.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/sandbox/sandbox.tscn"))
+		$Margin/Content.add_child(sandbox)
+		$Margin/Content.move_child(sandbox, quit_button.get_index())
 
 
 func _toggle_language() -> void:

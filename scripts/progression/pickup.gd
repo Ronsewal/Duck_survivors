@@ -30,7 +30,9 @@ func collect() -> void:
 	collected = true
 	match kind:
 		Kind.EXPERIENCE:
-			manager.experience.add_experience(amount * manager.player.stats.value(&"experience_multiplier", manager.player.data.experience_multiplier))
+			var gained: float = amount * manager.player.stats.value(&"experience_multiplier", manager.player.data.experience_multiplier)
+			manager.experience.add_experience(gained)
+			manager.collected_xp += gained
 		Kind.HEALTH:
 			manager.player.health.heal(amount)
 		Kind.MAGNET:

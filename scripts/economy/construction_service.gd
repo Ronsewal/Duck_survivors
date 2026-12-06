@@ -19,7 +19,10 @@ var _busy: bool = false
 func configure(level_map: LevelMap, actor: PlayerController) -> void:
 	map = level_map
 	player = actor
-	wallet = CoinWallet.new(map.data.economy.starting_coins)
+	var starting_coins := map.data.starting_coins
+	if starting_coins == -1:
+		starting_coins = map.data.economy.starting_coins
+	wallet = CoinWallet.new(starting_coins)
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
 		slots.append(slot)
 	economy = EconomyService.new()

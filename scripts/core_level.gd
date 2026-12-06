@@ -1,6 +1,12 @@
 extends "res://scripts/test_level.gd"
 ## Playable session presentation; simulation remains in the shared controllers.
 
+const SandboxRuntime = preload("res://scripts/runtime/sandbox_runtime.gd")
+const SandboxPanel = preload("res://ui/sandbox_panel.gd")
+
+@export var sandbox_enabled: bool = false
+@export var sandbox_options: Dictionary = {}
+
 var session_status: Label
 var health_status: Label
 var warning_status: Label
@@ -11,17 +17,94 @@ var result_title: Label
 var result_summary: Label
 var debug_wave: SpinBox
 var _warning_until: float = 0.0
+var sandbox: SandboxRuntime
+var _music: AudioStreamPlayer
+
+
+func _enter_tree() -> void:
+	if OS.is_debug_build() and sandbox_enabled and not SandboxRuntime.next_settings.is_empty():
+		sandbox_options = SandboxRuntime.next_settings.duplicate()
+		SandboxRuntime.next_settings.clear()
+		map_scene = sandbox_options.get("map") as PackedScene
+		sandbox_options.erase("map")
+	super._enter_tree()
+	if not OS.is_debug_build() or not sandbox_enabled:
+		return
+	SandboxRuntime.prepare_map(get_node_or_null("Map") as LevelMap, sandbox_options)
+	debug_free_combat = not sandbox_options.has("wave_first") and not sandbox_options.has("sequence")
+	session_first_wave = int(sandbox_options.get("wave_first", 1))
+	session_last_wave = int(sandbox_options.get("wave_last", 0))
+	spawn_seed_override = sandbox_options.get("seed")
+	if spawn_seed_override != null:
+		session_seed = int(spawn_seed_override)
+	seed(session_seed)
+	var offered: Array[AbilityData] = SandboxRuntime.build_library(sandbox_options)
+	for ability: AbilityData in offered:
+		for index: int in range(sandbox_abilities.size() - 1, -1, -1):
+			if sandbox_abilities[index].id == ability.id:
+				sandbox_abilities.remove_at(index)
+		sandbox_abilities.append(ability)
+
+
+func _exit_tree() -> void:
+	if OS.is_debug_build() and sandbox_enabled:
+		Engine.time_scale = 1.0
+		randomize()
+
+
+func _open_menu() -> void:
+	if sandbox != null:
+		sandbox.report.write_session("exit")
+	super._open_menu()
+
+
+func _restart() -> void:
+	if sandbox != null:
+		sandbox.report.write_session("exit")
+		SandboxRuntime.next_settings = sandbox_options.duplicate()
+		SandboxRuntime.next_settings["map"] = map_scene
+	super._restart()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and sandbox != null:
+		sandbox.report.write_session("exit")
 
 
 func _ready() -> void:
 	super._ready()
 	if session == null:
 		return
+	if OS.is_debug_build() and sandbox_enabled:
+		sandbox = SandboxRuntime.new()
+		sandbox.name = "SandboxRuntime"
+		add_child(sandbox)
+		sandbox.configure(self, sandbox_options)
+	_music = AudioStreamPlayer.new()
+	_music.name = "LevelMusic"
+	add_child(_music)
+	_set_music(map.data.music)
 	_build_session_ui()
-	session.phase_changed.connect(func(_phase: SessionController.Phase) -> void: _refresh_session_ui())
+	session.phase_changed.connect(func(phase: SessionController.Phase) -> void:
+		if phase == SessionController.Phase.DAY:
+			_set_music(map.data.music)
+		_refresh_session_ui())
+	session.wave_started.connect(func(_wave: int, config: WaveData) -> void:
+		_set_music(config.music if config.music != null else map.data.music))
 	session.ended.connect(_show_result)
 	scheduler.warning.connect(_show_warning)
 	_refresh_session_ui()
+	if sandbox != null:
+		sandbox.spawn_initial.call_deferred()
+
+
+func _set_music(track: AudioStream) -> void:
+	if _music.stream == track:
+		return
+	_music.stop()
+	_music.stream = track
+	if track != null:
+		_music.play()
 
 
 func _button(label: String, callback: Callable) -> Button:
@@ -36,7 +119,12 @@ func _build_session_ui() -> void:
 	var layout: Control = $HUD/Layout
 	$HUD/Layout/Footer.hide()
 	$HUD/Layout/Header/Row/Restart.hide()
-	$HUD/Layout/Header/Row/Title.text = "CORE_MAP"
+	if sandbox != null:
+		$HUD/Layout/Header/Row/Title.text = "Sandbox"
+	elif map_scene == null:
+		$HUD/Layout/Header/Row/Title.text = "CORE_MAP"
+	else:
+		$HUD/Layout/Header/Row/Title.text = map.data.display_name if not map.data.display_name.is_empty() else String(map.data.id)
 	$HUD/Layout/Slots.offset_top = 550
 	construction_ui.get_node("Status").hide()
 	# Leave a separate row for the start action beneath the proximity panel.
@@ -74,7 +162,12 @@ func _build_session_ui() -> void:
 	layout.move_child($HUD/Layout/LevelUp, -1)
 	layout.move_child($HUD/Layout/Pause, -1)
 	_build_result(layout)
-	if OS.is_debug_build():
+	if sandbox != null:
+		var panel := SandboxPanel.new()
+		panel.configure(self, sandbox)
+		layout.add_child(panel)
+		$HUD/Layout/Header/Row.add_child(_button("Debug", panel.toggle))
+	elif OS.is_debug_build():
 		_build_debug()
 
 
@@ -109,7 +202,7 @@ func _build_debug() -> void:
 	var row := HBoxContainer.new()
 	debug_wave = SpinBox.new()
 	debug_wave.min_value = 1
-	debug_wave.max_value = session.sequence.waves.size()
+	debug_wave.max_value = session.last_wave
 	debug_wave.custom_minimum_size = Vector2(180, 104)
 	row.add_child(debug_wave)
 	row.add_child(_button("DEBUG_SELECT_WAVE", _debug_select_wave))

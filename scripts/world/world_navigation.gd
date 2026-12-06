@@ -1,3 +1,4 @@
+@tool
 class_name WorldNavigation
 extends Node
 
@@ -24,32 +25,49 @@ func _on_building_changed(_slot: BuildingSlot) -> void:
 
 
 func rebuild() -> void:
-	var bounds: Rect2 = map.data.bounds
-	grid.region = Rect2i(Vector2i.ZERO, Vector2i((bounds.size / cell_size).ceil()))
-	grid.cell_size = Vector2.ONE * cell_size
-	grid.offset = bounds.position + Vector2.ONE * cell_size / 2.0
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.update()
-	var obstacles: Array[Rect2] = []
-	for rock: MapObstacle in map.find_children("*", "MapObstacle", true, false):
-		obstacles.append(Rect2(rock.position - rock.size / 2, rock.size).grow(clearance))
-	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
-		if slot.building != null and slot.building.blocks_movement and slot.is_built():
-			var local_rect := Rect2(-slot.building.footprint / 2, slot.building.footprint)
-			var world_rect: Rect2 = map.global_transform.affine_inverse() * slot.global_transform * local_rect
-			obstacles.append(world_rect.grow(clearance))
-	for x: int in grid.region.size.x:
-		for y: int in grid.region.size.y:
-			var cell := Vector2i(x, y)
-			var point: Vector2 = grid.get_point_position(cell)
-			var solid: bool = not bounds.grow(-clearance).has_point(point)
-			for obstacle: Rect2 in obstacles:
-				if obstacle.has_point(point):
-					solid = true
-					break
-			grid.set_point_solid(cell, solid)
+	build_grid(map, grid, false)
 	revision += 1
 	_paths.clear()
+
+
+static func build_grid(level_map: LevelMap, target: AStarGrid2D, use_initial_state: bool) -> void:
+	var data := level_map.data
+	var bounds: Rect2 = data.bounds
+	var step: int = data.navigation_cell_size
+	var margin: float = data.navigation_clearance
+	target.region = Rect2i(Vector2i.ZERO, Vector2i((bounds.size / step).ceil()))
+	target.cell_size = Vector2.ONE * step
+	target.offset = bounds.position + Vector2.ONE * step / 2.0
+	target.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	target.update()
+	var world_to_map := level_map.global_transform.affine_inverse()
+	var obstacles: Array[Rect2] = []
+	for rock: MapObstacle in level_map.find_children("*", "MapObstacle", true, false):
+		if not rock.size.is_finite() or rock.size.x <= 0 or rock.size.y <= 0:
+			continue
+		var transform := world_to_map * rock.global_transform
+		obstacles.append((transform * Rect2(-rock.size / 2, rock.size)).grow(margin))
+	for slot: BuildingSlot in level_map.find_children("*", "BuildingSlot", true, false):
+		var built := slot.initial_state == BuildingSlot.InitialState.BUILT if use_initial_state else slot.is_built()
+		if not built or slot.building == null or not slot.building.blocks_movement:
+			continue
+		var size := slot.building.footprint
+		if not size.is_finite() or size.x <= 0 or size.y <= 0:
+			continue
+		var transform := world_to_map * slot.global_transform
+		obstacles.append((transform * Rect2(-size / 2, size)).grow(margin))
+	var walkable_bounds := bounds.grow(-margin)
+	for x: int in target.region.size.x:
+		for y: int in target.region.size.y:
+			var cell := Vector2i(x, y)
+			var point := target.get_point_position(cell)
+			var solid := not walkable_bounds.has_point(point)
+			if not solid:
+				for obstacle: Rect2 in obstacles:
+					if obstacle.has_point(point):
+						solid = true
+						break
+			target.set_point_solid(cell, solid)
 
 
 func cell_at(point: Vector2) -> Vector2i:

@@ -17,8 +17,12 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var radius: float = actor.data.collision_radius
 	draw_circle(Vector2(3, 6), radius, Color(0.07, 0.13, 0.1, 0.35))
+	if actor.data.sprite != null:
+		var texture_size := actor.data.sprite.get_size() * actor.data.sprite_scale
+		draw_texture_rect(actor.data.sprite, Rect2(actor.data.sprite_offset - texture_size * 0.5, texture_size), false)
+		return
 	draw_circle(Vector2.ZERO, radius, Color("263e33"))
-	draw_circle(Vector2(0, -3), radius - 3, actor.data.preview_color)
+	draw_circle(Vector2(0, -3), maxf(0, radius - 3), actor.data.preview_color)
 	var forward: Vector2 = actor.look_direction
 	var side := Vector2(-forward.y, forward.x)
 	var center: Vector2 = forward * actor.data.face_offset

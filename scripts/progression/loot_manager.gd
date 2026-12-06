@@ -4,6 +4,7 @@ extends Node2D
 var player: PlayerController
 var experience: ExperienceProgress
 var available_xp: float = 0.0
+var collected_xp: float = 0.0
 var enabled: bool = true
 var rng := RandomNumberGenerator.new()
 

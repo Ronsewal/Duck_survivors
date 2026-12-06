@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://df04e3udwq23k" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="2"]
+[ext_resource type="Script" path="res://ui/damage_number_toggle.gd" id="3"]
 
 [node name="Main" type="Control" unique_id=2012063408]
 layout_mode = 3
@@ -54,6 +55,12 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 text = "LANGUAGE_BUTTON"
+
+[node name="DamageNumbers" type="CheckButton" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+text = "SHOW_DAMAGE_NUMBERS"
+script = ExtResource("3")
 
 [node name="MapSelect" type="OptionButton" parent="Margin/Content"]
 custom_minimum_size = Vector2(0, 104)

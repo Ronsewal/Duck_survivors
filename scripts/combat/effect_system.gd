@@ -1,23 +1,33 @@
 class_name EffectSystem
 extends Node2D
+## Timers advance in simulation time. Each target owns its status and source records.
 
-class BurningStatus:
+class Status:
 	extends RefCounted
-	var target: HealthComponent
+	var stacks: int = 1
 	var effect: EffectSnapshot
 	var source: DamageEvent
 	var remaining: float
 	var next_tick: float
 
+class TargetEffects:
+	extends RefCounted
+	var target: HealthComponent
+	var statuses: Dictionary[String, Status] = {}
+
 var registry: TargetRegistry
 var rng := RandomNumberGenerator.new()
-var _burns: Dictionary[String, BurningStatus] = {}
+var _targets: Dictionary[int, TargetEffects] = {}
+
+
+func _ready() -> void:
+	process_physics_priority = -100
 
 
 func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], direct_target: HealthComponent = null) -> void:
 	var explosion: EffectSnapshot
 	for effect: EffectSnapshot in effects:
-		if effect.kind == EffectData.Kind.EXPLOSION and rng.randf() < effect.chance:
+		if effect.kind == EffectData.Kind.EXPLOSION and _applies(effect):
 			explosion = effect
 			break
 	if explosion != null:
@@ -27,74 +37,195 @@ func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], 
 				var blast := event.snapshot()
 				if explosion.amount > 0:
 					blast.damage = explosion.amount
-				_apply(target, blast, effects)
+				blast.damage *= 1 - target.resistance(EffectData.Kind.EXPLOSION)
+				_apply(target, blast, effects, point)
 		var flash := ExplosionFlash.new()
 		flash.position = to_local(point)
 		flash.radius = explosion.radius
 		add_child(flash)
 	elif direct_target != null:
-		_apply(direct_target, event, effects)
+		_apply(direct_target, event, effects, point)
 
 
-func _apply(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot]) -> void:
-	if not TargetRegistry.eligible(target) or target.team == event.source_team or not target.damage_enabled or target.invulnerability_remaining > 0:
+func _apply(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2) -> void:
+	if not TargetRegistry.eligible(target) or target.team == event.source_team or (target.category & event.allowed_categories) == 0 or not target.damage_enabled or target.invulnerability_remaining > 0:
 		return
-	var actual: float = target.receive(event)
-	if (event.damage > 0 and actual <= 0) or not target.is_alive():
+	target.receive(event)
+	if not target.last_hit_accepted or not target.is_alive():
 		return
+	# Resource order is deterministic: a debuff affects subsequent effects in this hit.
 	for effect: EffectSnapshot in effects:
-		if effect.kind == EffectData.Kind.EXPLOSION or rng.randf() >= effect.chance:
+		if effect.kind == EffectData.Kind.EXPLOSION or not _applies(effect):
+			continue
+		var factor := 1 - target.resistance(effect.kind)
+		if factor <= 0:
 			continue
 		match effect.kind:
 			EffectData.Kind.DAMAGE:
 				var extra := event.snapshot()
-				extra.damage = effect.amount
+				extra.damage = effect.amount * factor
+				extra.knockback = Vector2.ZERO
 				target.receive(extra)
-			EffectData.Kind.BURNING:
-				var key := "%d/%d/%s/burning" % [target.get_instance_id(), event.source_instance_id, event.source_id]
-				if _burns.has(key):
-					_burns[key].remaining = effect.duration
-					_burns[key].effect = effect
-				else:
-					var status := BurningStatus.new()
-					status.target = target
-					status.effect = effect
-					status.source = event.snapshot()
-					status.remaining = effect.duration
-					status.next_tick = effect.interval
-					_burns[key] = status
+			EffectData.Kind.KNOCKBACK:
+				var direction := point.direction_to(target.global_position)
+				if direction.is_zero_approx():
+					direction = event.knockback.normalized() if not event.knockback.is_zero_approx() else Vector2.UP
+				target.apply_knockback(direction * effect.amount)
+			EffectData.Kind.BURNING, EffectData.Kind.POISON, EffectData.Kind.SLOW, EffectData.Kind.STUN, EffectData.Kind.ARMOR_REDUCTION:
+				_add_status(target, event, effect, factor)
+		if not target.is_alive():
+			break
 
 
-func active_burns_for(target: HealthComponent) -> int:
-	var count: int = 0
-	for status: BurningStatus in _burns.values():
-		if status.target == target:
-			count += 1
+func _applies(effect: EffectSnapshot) -> bool:
+	return effect.chance >= 1 or (effect.chance > 0 and rng.randf() < effect.chance)
+
+
+func _add_status(target: HealthComponent, source: DamageEvent, effect: EffectSnapshot, factor: float) -> void:
+	var id := target.get_instance_id()
+	var active: TargetEffects = _targets.get(id)
+	if active == null:
+		active = TargetEffects.new()
+		active.target = target
+		_targets[id] = active
+		target.died.connect(_on_target_died.bind(id))
+	var key := str(effect.kind)
+	if effect.kind not in [EffectData.Kind.POISON, EffectData.Kind.STUN]:
+		key += "/%d/%s" % [source.source_instance_id, source.source_id]
+	var snapshot := effect.copy()
+	if effect.kind == EffectData.Kind.STUN:
+		snapshot.duration *= factor
+	else:
+		snapshot.amount *= factor
+	var status: Status = active.statuses.get(key)
+	if status == null:
+		status = Status.new()
+		status.next_tick = snapshot.interval
+		active.statuses[key] = status
+	elif effect.kind == EffectData.Kind.POISON:
+		status.stacks += 1
+		snapshot.amount += status.effect.amount
+		snapshot.interval = maxf(snapshot.interval, status.effect.interval)
+		snapshot.duration = maxf(snapshot.duration, status.remaining)
+		status.next_tick = snapshot.interval
+	elif effect.kind == EffectData.Kind.SLOW and status.remaining > snapshot.duration:
+		return
+	elif effect.kind == EffectData.Kind.ARMOR_REDUCTION:
+		snapshot.amount = maxf(snapshot.amount, status.effect.amount)
+		snapshot.duration = maxf(snapshot.duration, status.remaining)
+	status.effect = snapshot
+	status.source = source.snapshot()
+	status.remaining = snapshot.duration
+	if effect.kind in [EffectData.Kind.SLOW, EffectData.Kind.ARMOR_REDUCTION, EffectData.Kind.STUN]:
+		_refresh_target(active)
+
+
+func active_statuses_for(target: HealthComponent, kind: int = -1) -> int:
+	var active: TargetEffects = _targets.get(target.get_instance_id())
+	if active == null:
+		return 0
+	var count := 0
+	for status: Status in active.statuses.values():
+		if kind < 0 or status.effect.kind == kind:
+			count += status.stacks
 	return count
 
 
+func active_burns_for(target: HealthComponent) -> int:
+	return active_statuses_for(target, EffectData.Kind.BURNING)
+
+
+func _on_target_died(_event: DamageEvent, id: int) -> void:
+	_clear_target(id)
+
+
+func _clear_target(id: int) -> void:
+	var active: TargetEffects = _targets.get(id)
+	if active == null:
+		return
+	_targets.erase(id)
+	if is_instance_valid(active.target):
+		active.target.died.disconnect(_on_target_died.bind(id))
+		active.target.set_effect_source(StringName("effects_%d" % get_instance_id()), 0, 0, false)
+
+
+func _refresh_target(active: TargetEffects) -> void:
+	var speed := 1.0
+	var armor_reduction := 0.0
+	var stunned := false
+	for status: Status in active.statuses.values():
+		match status.effect.kind:
+			EffectData.Kind.SLOW:
+				speed *= 1 - clampf(status.effect.amount, 0, 1)
+			EffectData.Kind.ARMOR_REDUCTION:
+				armor_reduction += status.effect.amount
+			EffectData.Kind.STUN:
+				stunned = true
+	active.target.set_effect_source(StringName("effects_%d" % get_instance_id()), 1 - speed, armor_reduction, stunned)
+
+
 func _physics_process(delta: float) -> void:
-	for key: String in _burns.keys():
-		var status: BurningStatus = _burns[key]
-		if not TargetRegistry.eligible(status.target):
-			_burns.erase(key)
+	if get_tree().paused or not is_finite(delta) or delta <= 0:
+		return
+	for id: int in _targets.keys():
+		var active: TargetEffects = _targets.get(id)
+		if active == null:
 			continue
-		status.next_tick -= minf(delta, status.remaining)
-		status.remaining -= delta
-		while status.next_tick <= 0.00001:
-			var tick := DamageEvent.new(status.effect.amount, status.source.source_team, status.source.source_id)
-			tick.source_instance_id = status.source.source_instance_id
-			tick.allowed_categories = status.source.allowed_categories
-			status.target.receive(tick)
-			status.next_tick += status.effect.interval
-		if status.remaining <= 0:
-			_burns.erase(key)
+		if not is_instance_valid(active.target):
+			_targets.erase(id)
+			continue
+		var target := active.target
+		var changed := false
+		for key: String in active.statuses.keys():
+			if not TargetRegistry.eligible(target):
+				break
+			var status: Status = active.statuses[key]
+			var lived := minf(delta, status.remaining)
+			status.remaining -= delta
+			if status.effect.kind in [EffectData.Kind.BURNING, EffectData.Kind.POISON]:
+				status.next_tick -= lived
+				while status.next_tick <= 0.000001 and TargetRegistry.eligible(target):
+					var tick := DamageEvent.new(status.effect.amount, status.source.source_team, status.source.source_id)
+					tick.source_instance_id = status.source.source_instance_id
+					tick.allowed_categories = status.source.allowed_categories
+					target.receive(tick)
+					status.next_tick += status.effect.interval
+			if status.remaining <= 0.000001:
+				active.statuses.erase(key)
+				changed = true
+		if not TargetRegistry.eligible(target) or active.statuses.is_empty():
+			_clear_target(id)
+		elif changed:
+			_refresh_target(active)
 	queue_redraw()
 
 
+func _exit_tree() -> void:
+	for id: int in _targets.keys():
+		_clear_target(id)
+
+
 func _draw() -> void:
-	for status: BurningStatus in _burns.values():
-		if TargetRegistry.eligible(status.target):
-			var point := to_local(status.target.global_position) + Vector2(0, -status.target.target_radius - 7)
-			draw_circle(point, 5, Color("e8a35a"))
-			draw_circle(point + Vector2(0, -4), 3, Color("f6d38c"))
+	for active: TargetEffects in _targets.values():
+		if not TargetRegistry.eligible(active.target):
+			continue
+		var center := to_local(active.target.global_position)
+		var radius := active.target.target_radius
+		var point := center + Vector2(0, -radius - 7)
+		var drawn := {}
+		for status: Status in active.statuses.values():
+			if drawn.has(status.effect.kind):
+				continue
+			drawn[status.effect.kind] = true
+			match status.effect.kind:
+				EffectData.Kind.BURNING:
+					draw_circle(point, 5, Color("e8a35a"))
+					draw_circle(point + Vector2(0, -4), 3, Color("f6d38c"))
+				EffectData.Kind.POISON:
+					draw_circle(point + Vector2(8, 0), 4, Color("9ace66"))
+				EffectData.Kind.STUN:
+					draw_arc(point, 9, 0, TAU, 16, Color("ffe080"), 2)
+				EffectData.Kind.SLOW:
+					draw_arc(center, radius + 4, 0, TAU, 24, Color("88cee8"), 2)
+				EffectData.Kind.ARMOR_REDUCTION:
+					draw_line(point + Vector2(-8, -4), point + Vector2(-8, 4), Color("d58fca"), 3)

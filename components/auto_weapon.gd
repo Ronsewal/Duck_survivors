@@ -21,7 +21,7 @@ var orbit: OrbitDelivery
 
 func _physics_process(delta: float) -> void:
 	cooldown_remaining = maxf(0, cooldown_remaining - delta)
-	if not enabled or not owner_health.is_alive() or not owner_health.damage_enabled:
+	if not enabled or not owner_health.is_alive() or not owner_health.damage_enabled or owner_health.stunned:
 		return
 	var values: AbilityLevelData = current_values()
 	if ability.delivery == AbilityData.Delivery.ORBIT:
@@ -100,10 +100,14 @@ func effect_snapshots(values: AbilityLevelData) -> Array[EffectSnapshot]:
 		snapshot.radius = owner_stats.resolve(&"area", snapshot.radius)
 		snapshot.duration = owner_stats.resolve(&"duration", snapshot.duration)
 		snapshot.interval = maxf(0.01, owner_stats.resolve(&"hit_interval", snapshot.interval))
-		if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.BURNING]:
+		if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.BURNING, EffectData.Kind.POISON]:
 			snapshot.amount = owner_stats.resolve(&"damage", snapshot.amount)
-		if effect.kind == EffectData.Kind.BURNING:
+		if effect.kind in [EffectData.Kind.BURNING, EffectData.Kind.POISON, EffectData.Kind.SLOW, EffectData.Kind.ARMOR_REDUCTION, EffectData.Kind.KNOCKBACK]:
 			snapshot.amount *= owner_stats.resolve(&"status_efficiency", 1.0)
+		if effect.kind == EffectData.Kind.KNOCKBACK:
+			snapshot.amount = owner_stats.resolve(&"knockback", snapshot.amount)
+		if effect.kind == EffectData.Kind.STUN:
+			snapshot.duration *= owner_stats.resolve(&"status_efficiency", 1.0)
 		snapshot.chance = clampf(snapshot.chance, 0.0, 1.0)
 		result.append(snapshot)
 	return result

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"charge_dash"
+kind = 3
+interruptible_by_knockback = true
+damage = 14.0
+cooldown = 2.6
+attack_range = 260.0
+windup = 0.6
+recovery = 0.5
+charge_speed = 420.0
+charge_duration = 0.55

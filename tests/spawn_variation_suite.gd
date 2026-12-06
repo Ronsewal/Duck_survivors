@@ -23,7 +23,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 		check.call(not progressive.validate().is_empty(), "Invalid random delay rejected: %s" % invalid_value)
 	progressive.random_delay = 0
 	progressive.elite_chance = 1
-	check.call(not progressive.validate().is_empty(), "Elite chance requires an explicit enemy template")
+	check.call(not progressive.validate().is_empty(), "Elite chance requires a template or modifier")
 	progressive.elite_enemy = load("res://data/enemies/tank.tres")
 	check.call(progressive.validate().is_empty(), "Elite template can configure a valid progressive event without code")
 	progressive.elite_chance = 1.1
@@ -121,6 +121,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	fixture.tick(level, 0)
 	check.call(not scheduler.records[0].elite and scheduler.records[0].enemy_id in [&"runner", &"shooter"], "Zero elite chance uses configured composition exclusively")
 	fixture.kill_all(level)
+	_check_elite_modifier(level, wave, check)
 	progressive.progressive_batches = 3
 	progressive.final_interval = 2
 	progressive.max_total_count = 100
@@ -173,3 +174,60 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(scheduler.records.size() == 1 and scheduler.queue.size() == 2, "Formation resumes when camera frees its full footprint")
 	level.queue_free()
 	await tree.process_frame
+
+
+static func _check_elite_modifier(level: Node, wave: WaveData, check: Callable) -> void:
+	var fixture := preload("res://tests/spawn_suite.gd")
+	var scheduler: SpawnScheduler = level.scheduler
+	var event := fixture.event(SpawnEvent.Kind.SINGLE, 0, 0, 1, 1, 1)
+	var template := load("res://data/enemies/boss.tres") as BossData
+	event.enemy = template
+	event.elite_chance = 1.0
+	var modifier := EliteModifier.new()
+	modifier.id = &"fixture_elite_modifier"
+	modifier.health_multiplier = 1.5
+	modifier.movement_speed_multiplier = 0.5
+	modifier.damage_multiplier = 2.0
+	modifier.experience_multiplier = 1.25
+	event.elite_modifier = modifier
+	wave.events.assign([event])
+	wave.health_multiplier = 2.0
+	wave.speed_multiplier = 1.5
+	wave.damage_multiplier = 1.25
+	wave.xp_multiplier = 0.6
+	check.call(DataCatalog.validate([wave]).is_empty(), "Modifier-only elite event validates without a replacement template")
+	modifier.health_multiplier = 0.0
+	check.call(not DataCatalog.validate([wave]).is_empty(), "Catalog rejects modifiers that would zero maximum HP")
+	modifier.health_multiplier = 1.5
+	modifier.damage_multiplier = NAN
+	check.call(not DataCatalog.validate([wave]).is_empty(), "Catalog rejects non-finite elite multipliers")
+	modifier.damage_multiplier = 2.0
+	level.session.elapsed = 0
+	scheduler.begin_wave(1, wave)
+	fixture.tick(level, 0)
+	var actor: EnemyController = level.registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)[0].get_parent()
+	var elite := actor.data as BossData
+	check.call(elite != null and elite.id == template.id and elite.elite and scheduler.records[0].elite, "Modifier-only elite roll preserves boss type and marks spawn metadata")
+	check.call(actor.health.state.max_health == 7500.0 and elite.movement_speed == 37.5, "Elite and wave multipliers compose on the spawned actor")
+	check.call(elite.attack.damage == 100.0 and elite.second_attack.damage == 75.0 and elite.contact_damage == template.contact_damage * 2.5, "Elite and wave damage affect both boss attacks and contact damage")
+	check.call(elite.loot.experience_amount == int(floor(template.loot.experience_amount * 0.75)), "Elite and wave XP multipliers are applied before rounding")
+	check.call(not template.elite and template.max_health == 2500.0 and template.attack.damage == 40.0 and template.second_attack.damage == 30.0, "Elite stat changes leave original enemy and attack resources intact")
+	fixture.kill_all(level)
+	event.health_override = 40.0
+	event.speed_override = 55.0
+	event.damage_override = 12.0
+	event.xp_override = 7.0
+	var overridden := scheduler.runtime_data(event, template, true) as BossData
+	check.call(overridden.max_health == 40.0 and overridden.movement_speed == 55.0 and overridden.attack.damage == 12.0 and overridden.second_attack.damage == 12.0 and overridden.contact_damage == 12.0 and overridden.loot.experience_amount == 7, "Absolute event overrides take precedence over both elite and wave multipliers")
+	var authored_elite := template.duplicate() as BossData
+	authored_elite.elite = true
+	event.enemy = authored_elite
+	event.elite_chance = 0.0
+	scheduler.begin_wave(1, wave)
+	fixture.tick(level, 0)
+	check.call(scheduler.records[0].elite, "Enemy templates marked elite report their class without an elite roll")
+	fixture.kill_all(level)
+	wave.health_multiplier = 1.0
+	wave.speed_multiplier = 1.0
+	wave.damage_multiplier = 1.0
+	wave.xp_multiplier = 1.0

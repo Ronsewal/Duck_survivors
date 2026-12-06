@@ -1,10 +1,18 @@
-[gd_resource type="Resource" script_class="WaveData" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="WaveData" load_steps=11 format=3]
 [ext_resource type="Script" path="res://data/types/wave_data.gd" id="1"]
 [ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/walker.tres" id="3"]
 [ext_resource type="Resource" path="res://data/enemies/runner.tres" id="4"]
 [ext_resource type="Resource" path="res://data/enemies/tank.tres" id="5"]
 [ext_resource type="Script" path="res://data/types/enemy_data.gd" id="6"]
+[ext_resource type="Script" path="res://data/types/elite_modifier.gd" id="7"]
+[sub_resource type="Resource" id="EliteArmor"]
+script = ExtResource("7")
+id = &"progressive_elite_modifier"
+display_name = "Elite Tank"
+health_multiplier = 1.25
+damage_multiplier = 1.15
+experience_multiplier = 1.5
 [sub_resource type="Resource" id="Progressive"]
 script = ExtResource("2")
 id = &"progressive_demo_event"
@@ -25,6 +33,7 @@ spacing = 64.0
 random_delay = 1.5
 elite_chance = 0.15
 elite_enemy = ExtResource("5")
+elite_modifier = SubResource("EliteArmor")
 [sub_resource type="Resource" id="Conditional"]
 script = ExtResource("2")
 id = &"progressive_group_destroyed"

@@ -74,11 +74,13 @@ func _physics_process(delta: float) -> void:
 		if ghost_remaining <= 0:
 			try_revive()
 	var direction := Vector2.ZERO
-	if input_enabled:
+	if input_enabled and not health.stunned:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if joystick != null and joystick.direction.length_squared() > direction.length_squared():
 			direction = joystick.direction
 	step_movement(direction, delta)
+	if health.stunned:
+		velocity = Vector2.ZERO
 	var controlled_velocity: Vector2 = velocity
 	velocity += knockback_velocity
 	move_and_slide()

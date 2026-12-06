@@ -88,7 +88,7 @@ func resolve(stat: StringName, base_value: float) -> float:
 		&"cooldown":
 			return maxf(limits.minimum_cooldown, result)
 		&"armor":
-			return clampf(result, 0.0, limits.maximum_armor)
+			return maxf(0, clampf(result, 0.0, limits.maximum_armor) - value(&"armor_reduction"))
 		&"dodge_chance":
 			return clampf(result, 0.0, limits.maximum_dodge)
 		&"critical_chance":

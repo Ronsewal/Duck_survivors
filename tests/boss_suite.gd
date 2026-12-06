@@ -89,5 +89,29 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(runtime.attack.damage == 17 and runtime.second_attack.damage == 17, "Event damage override applies to both boss phases")
 	final_wave.events[0].damage_override = -1
 	check.call(runtime.second_attack != template.second_attack and template.second_attack.damage == 30, "Runtime boss attack copies never mutate source resources")
+	_additional_phases(level, template, final_wave.events[0], check)
 	level.queue_free()
 	await tree.process_frame
+
+
+static func _additional_phases(level: Node, template: BossData, event: SpawnEvent, check: Callable) -> void:
+	var authored := template.duplicate(false) as BossData
+	var phase := BossPhaseData.new()
+	phase.health_ratio = 0.25
+	phase.attack = preload("res://data/attacks/area_slam.tres")
+	authored.additional_phases = [phase]
+	check.call(authored.validate().is_empty(), "Boss authoring accepts Area in an additional HP phase")
+	phase.health_ratio = authored.phase_health_ratio
+	check.call(not authored.validate().is_empty(), "Boss rejects non-descending phase thresholds")
+	phase.health_ratio = 0.25
+	var scheduler: SpawnScheduler = level.scheduler
+	var runtime := scheduler.runtime_data(event, authored) as BossData
+	check.call(runtime.additional_phases[0] != phase and runtime.attack_for_phase(3) != phase.attack and runtime.attack_for_phase(3).damage == 2 * phase.attack.damage, "Third boss attack scales independently without mutating its authored phase")
+	var override := event.duplicate(false) as SpawnEvent
+	override.damage_override = 11
+	check.call((scheduler.runtime_data(override, authored) as BossData).attack_for_phase(3).damage == 11, "Absolute event damage overrides the additional phase attack")
+	var boss: EnemyController = level.spawn_enemy(runtime, Vector2(300, 300))
+	boss.health.receive(DamageEvent.new(boss.health.state.max_health * 0.75, HealthComponent.Team.ALLY))
+	check.call(boss.boss_phase == 3 and boss.attack_controller.attack_data() == runtime.attack_for_phase(3), "A single hit crossing two thresholds selects only the third phase attack")
+	boss.health.heal(boss.health.state.max_health)
+	check.call(boss.boss_phase == 3 and template.additional_phases.is_empty(), "Healing keeps the last phase and the demo template retains its original two phases")

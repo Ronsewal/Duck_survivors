@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/attacks/charge_dash.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/shooter_loot.tres" id="3"]
+[resource]
+script = ExtResource("1")
+id = &"charger"
+display_name = "Charger"
+max_health = 75.0
+movement_speed = 95.0
+collision_radius = 20.0
+hitbox_radius = 18.0
+preview_color = Color(0.77, 0.39, 0.24, 1)
+show_damage_numbers = true
+attack = ExtResource("2")
+loot = ExtResource("3")

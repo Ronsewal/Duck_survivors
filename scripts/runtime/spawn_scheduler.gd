@@ -117,13 +117,13 @@ func _physics_process(delta: float) -> void:
 				var template := event.enemy
 				if not event.enemy_variants.is_empty():
 					template = event.enemy_variants[schedule_rng.randi_range(0, event.enemy_variants.size() - 1)]
-				var elite := event.elite_chance > 0 and schedule_rng.randf() < event.elite_chance
-				if elite:
+				var elite := event.elite_chance > 0 and (schedule_rng.randf() < event.elite_chance or event.elite_chance == 1.0)
+				if elite and event.elite_enemy != null:
 					template = event.elite_enemy
 				var delay := schedule_rng.randf_range(0, event.random_delay) if event.random_delay > 0 else 0.0
-				var data := runtime_data(event, template)
+				var data := runtime_data(event, template, elite)
 				group.data.append(data)
-				queue.append({"formation_group": group, "formation_index": unit, "event": event, "due": due + delay, "base_due": due, "queued_at": _clock, "ordinal": state.scheduled + unit, "data": data, "elite": elite})
+				queue.append({"formation_group": group, "formation_index": unit, "event": event, "due": due + delay, "base_due": due, "queued_at": _clock, "ordinal": state.scheduled + unit, "data": data, "elite": data.elite})
 			state.scheduled += amount
 			state.tick += 1
 	queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.due < b.due)
@@ -177,23 +177,45 @@ func _physics_process(delta: float) -> void:
 		last_error = ""
 
 
-func runtime_data(event: SpawnEvent, template: EnemyData = null) -> EnemyData:
+func runtime_data(event: SpawnEvent, template: EnemyData = null, elite: bool = false) -> EnemyData:
 	if template == null:
 		template = event.enemy
 	var data := template.duplicate(false) as EnemyData
+	data.elite = data.elite or elite
+	var modifier := event.elite_modifier if elite else null
+	var health_multiplier := wave_data.health_multiplier
+	var speed_multiplier := wave_data.speed_multiplier
+	var damage_multiplier := wave_data.damage_multiplier
+	var xp_multiplier := wave_data.xp_multiplier
+	if modifier != null:
+		health_multiplier *= modifier.health_multiplier
+		speed_multiplier *= modifier.movement_speed_multiplier
+		damage_multiplier *= modifier.damage_multiplier
+		xp_multiplier *= modifier.experience_multiplier
 	# External .tres references remain shared under ordinary Resource duplication.
-	data.attack = template.attack.duplicate(true) as AttackData
+	data.attack = _scaled_attack(template.attack, damage_multiplier, event.damage_override)
 	data.loot = template.loot.duplicate(true) as LootTable
-	data.max_health = event.health_override if event.health_override >= 0 else data.max_health * wave_data.health_multiplier
-	data.movement_speed = event.speed_override if event.speed_override >= 0 else data.movement_speed * wave_data.speed_multiplier
-	data.attack.damage = event.damage_override if event.damage_override >= 0 else data.attack.damage * wave_data.damage_multiplier
+	data.max_health = event.health_override if event.health_override >= 0 else data.max_health * health_multiplier
+	data.movement_speed = event.speed_override if event.speed_override >= 0 else data.movement_speed * speed_multiplier
 	if data is BossData:
 		var boss := data as BossData
-		boss.second_attack = (template as BossData).second_attack.duplicate(true) as AttackData
-		boss.second_attack.damage = event.damage_override if event.damage_override >= 0 else boss.second_attack.damage * wave_data.damage_multiplier
-	data.contact_damage = event.damage_override if event.damage_override >= 0 else data.contact_damage * wave_data.damage_multiplier
-	data.loot.experience_amount = int(floor(event.xp_override if event.xp_override >= 0 else data.loot.experience_amount * wave_data.xp_multiplier))
+		var original := template as BossData
+		boss.second_attack = _scaled_attack(original.second_attack, damage_multiplier, event.damage_override)
+		var phases: Array[BossPhaseData] = []
+		for phase: BossPhaseData in original.additional_phases:
+			var copy := phase.duplicate(false) as BossPhaseData
+			copy.attack = _scaled_attack(phase.attack, damage_multiplier, event.damage_override)
+			phases.append(copy)
+		boss.additional_phases = phases
+	data.contact_damage = event.damage_override if event.damage_override >= 0 else data.contact_damage * damage_multiplier
+	data.loot.experience_amount = int(floor(event.xp_override if event.xp_override >= 0 else data.loot.experience_amount * xp_multiplier))
 	return data
+
+
+func _scaled_attack(template: AttackData, multiplier: float, damage_override: float) -> AttackData:
+	var copy := template.duplicate(true) as AttackData
+	copy.damage = damage_override if damage_override >= 0 else template.damage * multiplier
+	return copy
 
 
 func _report(reason: String) -> void:

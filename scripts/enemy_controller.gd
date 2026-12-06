@@ -44,7 +44,12 @@ func _ready() -> void:
 	health = HealthComponent.new()
 	health.configure(EntityState.new(data), stats, HealthComponent.Team.ENEMY, HealthComponent.Category.ENEMY, random_seed)
 	health.target_radius = data.collision_radius
-	health.knocked_back.connect(func(impulse: Vector2) -> void: _knockback += impulse)
+	health.effect_resistances = data.effect_resistances.duplicate()
+	health.knocked_back.connect(_apply_knockback)
+	health.stun_changed.connect(func(stunned: bool) -> void:
+		if stunned and attack_controller != null:
+			attack_controller.interrupt()
+	)
 	health.died.connect(_on_died)
 	health.health_changed.connect(_health_changed)
 	add_child(health)
@@ -95,7 +100,17 @@ func refresh_target(reconsider_anchor: bool = true) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not simulation_enabled or not health.is_alive():
+	if get_tree().paused or not simulation_enabled or not health.is_alive():
+		return
+	if health.stunned or attack_controller.charge_remaining > 0:
+		velocity = _knockback if health.stunned else attack_controller.charge_velocity(delta) + _knockback
+		if health.stunned:
+			move_and_slide()
+		else:
+			attack_controller.charge_blocked = move_and_collide(velocity * delta) != null
+		_knockback = _knockback.move_toward(Vector2.ZERO, 1200 * delta)
+		_clamp_to_map()
+		queue_redraw()
 		return
 	_target_timer -= delta
 	_path_timer -= delta
@@ -108,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
 	var distance: float = global_position.distance_to(target.global_position)
 	var attack := attack_controller.attack_data()
-	var reach: float = attack.attack_range + data.collision_radius + target.target_radius
+	var reach := attack.reach_from_center(data.collision_radius) + target.target_radius
 	var clear_line: bool = not attack.requires_line_of_sight or navigation.has_line_of_sight(global_position, target)
 	if (distance > reach or not clear_line) and not attack_controller.busy():
 		if data.flying:
@@ -136,9 +151,19 @@ func _physics_process(delta: float) -> void:
 	velocity = (direction + separation * data.separation_strength).limit_length() * stats.value(&"movement_speed") + _knockback
 	move_and_slide()
 	_knockback = _knockback.move_toward(Vector2.ZERO, 1200 * delta)
+	_clamp_to_map()
+	queue_redraw()
+
+
+func _clamp_to_map() -> void:
 	var bounds: Rect2 = navigation.map.data.bounds.grow(-data.collision_radius)
 	global_position = global_position.clamp(bounds.position, bounds.end)
-	queue_redraw()
+
+
+func _apply_knockback(impulse: Vector2) -> void:
+	_knockback += impulse
+	if attack_controller != null and attack_controller.attack_data().interruptible_by_knockback:
+		attack_controller.interrupt()
 
 
 func desired_look_direction() -> Vector2:
@@ -157,19 +182,27 @@ func _on_died(event: DamageEvent) -> void:
 
 
 func _health_changed(current: float, maximum: float) -> void:
-	if data is BossData and current > 0 and boss_phase == 1 and current / maximum <= (data as BossData).phase_health_ratio:
-		boss_phase = 2
-		boss_phase_changed.emit(boss_phase)
+	if data is BossData and current > 0 and maximum > 0:
+		var next_phase := (data as BossData).phase_for_health(current / maximum)
+		if next_phase > boss_phase:
+			boss_phase = next_phase
+			boss_phase_changed.emit(boss_phase)
 	queue_redraw()
+
+
+func shows_health_bar() -> bool:
+	return health != null and health.is_alive() and (debug_view or data.elite or data is BossData)
 
 
 func _draw() -> void:
 	if data == null:
 		return
 	var radius: float = data.collision_radius
-	if (debug_view or data is BossData) and health != null:
-		draw_rect(Rect2(-22, -radius - 15, 44, 5), Color("243b32"))
-		draw_rect(Rect2(-22, -radius - 15, 44 * health.state.health / health.state.max_health, 5), Color("d8a67e"))
+	if shows_health_bar():
+		var width := maxf(44, radius * 2)
+		var remaining := clampf(health.state.health / health.state.max_health, 0, 1)
+		draw_rect(Rect2(-width * 0.5 - 1, -radius - 16, width + 2, 7), Color("243b32"))
+		draw_rect(Rect2(-width * 0.5, -radius - 15, width * remaining, 5), Color("d8a67e"))
 	if debug_view and TargetRegistry.eligible(target):
 		draw_line(Vector2.ZERO, to_local(target.global_position), Color("dd8e70"), 1)
 		var points := PackedVector2Array()
@@ -177,3 +210,18 @@ func _draw() -> void:
 			points.append(to_local(point))
 		if points.size() > 1:
 			draw_polyline(points, Color("82c4ca"), 1)
+	if attack_controller != null and attack_controller.phase() in [EnemyAttack.Phase.WINDUP, EnemyAttack.Phase.CHARGE]:
+		var attack := attack_controller.attack_data()
+		if not attack.show_telegraph:
+			return
+		if attack.kind == AttackData.Kind.CHARGE:
+			var remaining := attack.dash_duration() if attack_controller.phase() == EnemyAttack.Phase.WINDUP else attack_controller.charge_remaining
+			var end := attack_controller.attack_direction * attack.charge_speed * remaining
+			draw_line(Vector2.ZERO, end, Color(attack.telegraph_color, 0.35), data.collision_radius * 2)
+			draw_line(Vector2.ZERO, end, attack.telegraph_color, 2)
+		elif attack.kind in [AttackData.Kind.AREA, AttackData.Kind.SUICIDE]:
+			draw_circle(Vector2.ZERO, attack.area_radius, Color(attack.telegraph_color, 0.14))
+			draw_arc(Vector2.ZERO, attack.area_radius, 0, TAU, 48, attack.telegraph_color, 2)
+		else:
+			var aim := attack_controller.attack_direction.angle()
+			draw_arc(Vector2.ZERO, radius + 4, aim - 0.7, aim + 0.7, 12, attack.telegraph_color, 3)

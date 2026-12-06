@@ -14,10 +14,14 @@ enum Kind { DAMAGE, BURNING, POISON, SLOW, STUN, KNOCKBACK, EXPLOSION, ARMOR_RED
 
 func validate() -> PackedStringArray:
 	var errors := super.validate()
-	if amount < 0 or duration < 0 or interval <= 0 or chance < 0 or chance > 1:
+	if not is_finite(amount) or not is_finite(duration) or not is_finite(interval) or not is_finite(chance) or amount < 0 or duration < 0 or interval <= 0 or chance < 0 or chance > 1:
 		errors.append("Invalid effect amount, timing or probability")
-	if area_radius < 0:
+	if not is_finite(area_radius) or area_radius < 0:
 		errors.append("Area radius cannot be negative; zero uses the ability level radius")
-	if kind == Kind.BURNING and duration <= 0:
-		errors.append("Burning duration must be positive")
+	if kind < Kind.DAMAGE or kind > Kind.ARMOR_REDUCTION:
+		errors.append("Unknown effect kind")
+	if kind in [Kind.BURNING, Kind.POISON, Kind.SLOW, Kind.STUN, Kind.ARMOR_REDUCTION] and duration <= 0:
+		errors.append("Timed effect duration must be positive")
+	if kind in [Kind.SLOW, Kind.ARMOR_REDUCTION] and amount > 1:
+		errors.append("Slow and armor reduction amounts use fractions between 0 and 1")
 	return errors

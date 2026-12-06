@@ -7,6 +7,8 @@ extends GameData
 @export var collision_radius: float = 18.0
 @export var hitbox_radius: float = 16.0
 @export var armor: float = 0.0
+## EffectData.Kind -> fraction resisted. 1 grants immunity to that effect.
+@export var effect_resistances: Dictionary[int, float] = {}
 @export_group("AI")
 @export var can_distract: bool = true
 @export_range(0.0, 1.0, 0.01) var distraction_chance: float = 1.0
@@ -27,6 +29,8 @@ extends GameData
 @export var contact_interval: float = 0.8
 @export_group("Presentation")
 @export var preview_color: Color = Color("a0ac77")
+@export var elite: bool = false
+@export var show_damage_numbers: bool = true
 ## Maximum angular speed in radians per game second.
 @export_range(0.1, 60.0, 0.1) var look_turn_speed: float = 18.0
 ## Distance from the body center to the eye line, in world units.
@@ -56,4 +60,8 @@ func validate() -> PackedStringArray:
 		errors.append("Look turn speed must be finite and positive (radians/second)")
 	if not is_finite(face_offset) or face_offset < 0:
 		errors.append("Face offset must be finite and nonnegative")
+	for kind: int in effect_resistances:
+		var value: float = effect_resistances[kind]
+		if kind < EffectData.Kind.DAMAGE or kind > EffectData.Kind.ARMOR_REDUCTION or not is_finite(value) or value < 0 or value > 1:
+			errors.append("Effect resistance requires a known kind and a finite fraction 0..1")
 	return errors

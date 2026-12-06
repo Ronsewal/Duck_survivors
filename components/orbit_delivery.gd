@@ -10,7 +10,7 @@ var _points := PackedVector2Array()
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
-	visible = weapon.enabled and weapon.ability.delivery == AbilityData.Delivery.ORBIT and weapon.owner_health.is_alive() and weapon.owner_health.damage_enabled
+	visible = weapon.enabled and weapon.ability.delivery == AbilityData.Delivery.ORBIT and weapon.owner_health.is_alive() and weapon.owner_health.damage_enabled and not weapon.owner_health.stunned
 	if not visible:
 		return
 	global_position = weapon.owner_health.global_position

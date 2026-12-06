@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"area_slam"
+kind = 2
+interruptible_by_knockback = true
+damage = 18.0
+cooldown = 2.4
+attack_range = 100.0
+windup = 0.7
+recovery = 0.45
+area_radius = 100.0

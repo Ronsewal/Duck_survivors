@@ -19,6 +19,10 @@ SPAWN_WALKER,Walker,Обычный
 SPAWN_RUNNER,Runner,Бегун
 SPAWN_TANK,Tank,Танк
 SPAWN_SHOOTER,Shooter,Стрелок
+SPAWN_MORE,More,Ещё
+Area Guard,Area Guard,Страж
+Charger,Charger,Таранщик
+Bomber,Bomber,Подрывник
 TEST_GHOST,Ghost test,Смерть / Ghost
 INVULNERABLE,Invincible,Бессмертие
 SHOW_PATHS,Paths / HP,Пути / HP
@@ -40,6 +44,7 @@ FALLBACK_DAMAGE,Damage +%.1f,Урон +%.1f
 PAUSE_BUTTON,Pause,Пауза
 PAUSE_TITLE,PAUSED,ПАУЗА
 RESUME_BUTTON,Resume,Продолжить
+SHOW_DAMAGE_NUMBERS,Show damage numbers,Показывать цифры урона
 COUNT_CHANGE,Amount %d → %d,Количество %d → %d
 RADIUS_CHANGE,Radius %.0f → %.0f,Радиус %.0f → %.0f
 PIERCE_CHANGE,Pierce %d → %d,Пробитие %d → %d

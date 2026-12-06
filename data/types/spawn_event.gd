@@ -23,9 +23,10 @@ enum Formation { RANDOM, LINE, COLUMN, CLUSTER, ARC, CIRCLE }
 ## Empty uses enemy; otherwise choose uniformly once per scheduled unit.
 @export var enemy_variants: Array[EnemyData] = []
 @export var random_delay: float = 0.0
-## Elite is an explicit template, not an automatic stat multiplier.
+## On success, optionally replace the chosen template and apply an elite modifier.
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.0
 @export var elite_enemy: EnemyData
+@export var elite_modifier: EliteModifier
 @export_group("Conditional trigger")
 ## end_time is the mandatory deadline; an unmet condition is cancelled (DEC05).
 @export var condition: Condition = Condition.BOSS_HEALTH
@@ -61,8 +62,10 @@ func validate() -> PackedStringArray:
 		errors.append("Progressive batches, final count and interval must be positive and finite")
 	if not is_finite(random_delay) or random_delay < 0:
 		errors.append("Random delay must be finite and nonnegative")
-	if not is_finite(elite_chance) or elite_chance < 0 or elite_chance > 1 or (elite_chance > 0 and elite_enemy == null):
-		errors.append("Elite chance must be 0..1 and requires an elite template")
+	if not is_finite(elite_chance) or elite_chance < 0 or elite_chance > 1:
+		errors.append("Elite chance must be 0..1")
+	if elite_chance > 0 and elite_enemy == null and elite_modifier == null:
+		errors.append("Positive elite chance requires an elite template or modifier")
 	if enemy_variants.has(null):
 		errors.append("Enemy variants cannot contain missing templates")
 	if kind == Kind.CONDITIONAL:
@@ -114,7 +117,7 @@ func batches() -> Array[Dictionary]:
 func templates() -> Array[EnemyData]:
 	var result: Array[EnemyData] = [enemy]
 	result.append_array(enemy_variants)
-	if elite_chance > 0:
+	if elite_chance > 0 and elite_enemy != null:
 		result.append(elite_enemy)
 	return result
 

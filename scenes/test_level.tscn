@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/maps/test_map.tscn" id="2"]
@@ -8,6 +8,9 @@
 [ext_resource type="Resource" path="res://data/enemies/runner.tres" id="6"]
 [ext_resource type="Resource" path="res://data/enemies/tank.tres" id="7"]
 [ext_resource type="Resource" path="res://data/enemies/shooter.tres" id="8"]
+[ext_resource type="Resource" path="res://data/enemies/area_guard.tres" id="18"]
+[ext_resource type="Resource" path="res://data/enemies/charger.tres" id="19"]
+[ext_resource type="Resource" path="res://data/enemies/bomber.tres" id="20"]
 [ext_resource type="Script" path="res://data/types/enemy_data.gd" id="9"]
 [ext_resource type="Resource" path="res://data/abilities/blade_orbit.tres" id="10"]
 [ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="11"]
@@ -29,7 +32,7 @@ content_margin_bottom = 28.0
 
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("1")
-sandbox_enemies = Array[ExtResource("9")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+sandbox_enemies = Array[ExtResource("9")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("18"), ExtResource("19"), ExtResource("20")])
 sandbox_abilities = Array[ExtResource("12")]([ExtResource("10"), ExtResource("11")])
 research_abilities = Array[ExtResource("12")]([ExtResource("17")])
 
@@ -171,6 +174,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 32
 text = "SPAWN_SHOOTER"
+
+[node name="More" type="MenuButton" parent="HUD/Layout/Footer/Content/Debug/Enemies"]
+custom_minimum_size = Vector2(0, 104)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "SPAWN_MORE"
 
 [node name="Tools" type="HBoxContainer" parent="HUD/Layout/Footer/Content/Debug"]
 layout_mode = 2

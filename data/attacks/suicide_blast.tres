@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+id = &"suicide_blast"
+kind = 4
+interruptible_by_knockback = true
+damage = 22.0
+cooldown = 1.0
+attack_range = 75.0
+windup = 0.8
+recovery = 0.0
+area_radius = 95.0

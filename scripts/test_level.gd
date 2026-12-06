@@ -35,9 +35,11 @@ var debug_view: bool = false
 var god_mode: bool = false
 var kills: int = 0
 var _metrics_timer: float = 0.0
+var _damage_numbers: Node2D
 @onready var map: LevelMap = $Map
 @onready var joystick: FloatingJoystick = $HUD/Layout/Joystick
 @onready var construction_ui: ConstructionPanel = $HUD/Layout/Construction
+@onready var _damage_number_toggle: CheckButton = $HUD/Layout/Pause/Center/Panel/Content/DamageNumbers
 
 
 func _ready() -> void:
@@ -76,6 +78,10 @@ func _ready() -> void:
 	projectiles = Node2D.new()
 	projectiles.name = "Projectiles"
 	add_child(projectiles)
+	_damage_numbers = Node2D.new()
+	_damage_numbers.name = "DamageNumbers"
+	add_child(_damage_numbers)
+	_damage_number_toggle.toggled.connect(_toggle_damage_numbers)
 	effects = EffectSystem.new()
 	effects.name = "Effects"
 	effects.registry = registry
@@ -146,6 +152,12 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		for index: int in mini(sandbox_enemies.size(), 4):
 			debug_panel.get_node("Enemies/Spawn%d" % index).pressed.connect(_debug_spawn.bind(index))
+		var more := debug_panel.get_node_or_null("Enemies/More") as MenuButton
+		if more != null:
+			more.visible = sandbox_enemies.size() > 4
+			for index: int in range(4, sandbox_enemies.size()):
+				more.get_popup().add_item(sandbox_enemies[index].display_name, index)
+			more.get_popup().id_pressed.connect(_debug_spawn)
 		debug_panel.get_node("Tools/Ghost").pressed.connect(_debug_ghost)
 		debug_panel.get_node("Tools/GodMode").toggled.connect(_set_god_mode)
 		debug_panel.get_node("Tools/Geometry").toggled.connect(_set_debug_view)
@@ -256,7 +268,25 @@ func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
 	enemy.debug_view = debug_view
 	enemy.defeated.connect(_enemy_defeated)
 	$Map/Objects.add_child(enemy)
+	if enemy_data.show_damage_numbers:
+		enemy.health.damaged.connect(_show_damage_number.bind(enemy.health))
 	return enemy
+
+
+func _show_damage_number(_event: DamageEvent, actual: float, critical: bool, target: HealthComponent) -> void:
+	if not _damage_number_toggle.button_pressed or actual <= 0:
+		return
+	var number := DamageNumber.new()
+	number.amount = actual
+	number.critical = critical
+	number.position = _damage_numbers.to_local(target.global_position) - Vector2(0, target.target_radius + 16)
+	_damage_numbers.add_child(number)
+
+
+func _toggle_damage_numbers(enabled: bool) -> void:
+	if not enabled:
+		for number: Node in _damage_numbers.get_children():
+			number.queue_free()
 
 
 func _on_hq_destroyed(_slot: BuildingSlot, _event: DamageEvent) -> void:
@@ -311,9 +341,10 @@ func _notification(what: int) -> void:
 			_perks_changed()
 
 
-func _enemy_defeated(_enemy: EnemyController, _event: DamageEvent) -> void:
-	kills += 1
-	loot.drop(_enemy.data.loot, _enemy.global_position)
+func _enemy_defeated(enemy: EnemyController, event: DamageEvent) -> void:
+	if event.source_team == HealthComponent.Team.ALLY:
+		kills += 1
+	loot.drop(enemy.data.loot, enemy.global_position)
 
 
 func _update_experience() -> void:

@@ -1,3 +1,4 @@
+@tool
 class_name AbilityLevelData
 extends Resource
 ## Absolute values, never a mutable cooldown or a formula tied to player level.

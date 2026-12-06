@@ -18,6 +18,7 @@ try {
         }
     }
     Invoke-CheckedProcess -FilePath $engine -Arguments @('--headless', '--path', $ProjectRoot, '--quit-after', '3') -LogName 'startup' | Out-Null
+    Invoke-CheckedProcess -FilePath $engine -Arguments @('--headless', '--path', $ProjectRoot, 'res://scenes/test_level.tscn', '--quit-after', '3') -LogName 'sandbox_startup' | Out-Null
     Write-Host 'All project checks passed.'
     exit 0
 } catch {

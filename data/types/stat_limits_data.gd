@@ -1,3 +1,4 @@
+@tool
 class_name StatLimitsData
 extends GameData
 ## Prototype limits approved by the owner; all can be tuned in the Inspector.

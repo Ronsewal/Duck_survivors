@@ -1,3 +1,4 @@
+@tool
 class_name GameData
 extends Resource
 ## Immutable authoring template. Session state belongs in separate runtime objects.

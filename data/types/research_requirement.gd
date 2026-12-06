@@ -1,3 +1,4 @@
+@tool
 class_name ResearchRequirement
 extends Resource
 ## One living Research source must satisfy both the type and its own upgrade.

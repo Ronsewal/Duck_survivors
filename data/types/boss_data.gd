@@ -1,3 +1,4 @@
+@tool
 class_name BossData
 extends EnemyData
 ## Phase changes are permanent and affect the next attack.

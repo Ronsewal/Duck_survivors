@@ -1,3 +1,4 @@
+@tool
 class_name PerkAssignment
 extends Resource
 ## Independent value per building/upgrade; the shared definition stays immutable.

@@ -1,3 +1,4 @@
+@tool
 class_name DefenseData
 extends GameData
 ## One independent weapon mount. Angles are degrees in the slot's local space.

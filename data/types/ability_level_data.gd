@@ -9,6 +9,7 @@ extends Resource
 @export var projectile_speed: float = 500.0
 @export var lifetime: float = 2.0
 @export var pierce: int = 0
+@export_range(0.0, 10000.0) var knockback: float = 0.0
 @export_range(0.0, 360.0) var spread_degrees: float = 0.0
 @export_range(0.0, 1.0) var critical_chance: float = 0.0
 @export var critical_multiplier: float = 2.0

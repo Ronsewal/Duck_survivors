@@ -25,6 +25,8 @@ static func validate(roots: Array[GameData]) -> PackedStringArray:
 			ids[data.id] = data
 			for message: String in data.validate():
 				errors.append("%s: %s" % [data.id, message])
+		elif resource is PerkAssignment:
+			errors.append_array(resource.validate())
 		for property: Dictionary in resource.get_property_list():
 			if (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
 				continue

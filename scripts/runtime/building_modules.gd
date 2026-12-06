@@ -13,6 +13,11 @@ var _effects: EffectSystem
 var _active: Dictionary[int, bool] = {}
 
 
+func _physics_process(delta: float) -> void:
+	if slot != null and slot.is_built() and combat_enabled:
+		slot.health.heal(slot.health.stats.value(&"health_regeneration") * delta)
+
+
 func configure(source: BuildingSlot, registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem) -> void:
 	slot = source
 	_registry = registry

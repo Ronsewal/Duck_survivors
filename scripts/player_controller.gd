@@ -33,7 +33,7 @@ var _search_index: int = 0
 func _ready() -> void:
 	assert(data != null, "PlayerData is required")
 	state = EntityState.new(data)
-	stats = StatBlock.new({&"max_health": data.max_health, &"movement_speed": data.movement_speed, &"armor": data.armor, &"dodge_chance": data.dodge_chance})
+	stats = StatBlock.new({&"max_health": data.max_health, &"movement_speed": data.movement_speed, &"armor": data.armor, &"dodge_chance": data.dodge_chance, &"health_regeneration": data.health_regeneration, &"ghost_duration": data.ghost_duration, &"pickup_radius": data.pickup_radius, &"experience_multiplier": data.experience_multiplier})
 	health = HealthComponent.new()
 	health.name = "Health"
 	health.configure(state, stats, HealthComponent.Team.ALLY, HealthComponent.Category.PLAYER)
@@ -66,6 +66,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if life_state == LifeState.ALIVE:
+		health.heal(stats.value(&"health_regeneration") * delta)
 	if life_state == LifeState.GHOST:
 		ghost_remaining = maxf(0, ghost_remaining - delta)
 		_ghost_label.text = "%.1f" % ghost_remaining
@@ -134,7 +136,7 @@ func _draw() -> void:
 
 func _enter_ghost(_event: DamageEvent) -> void:
 	life_state = LifeState.GHOST
-	ghost_remaining = data.ghost_duration
+	ghost_remaining = stats.value(&"ghost_duration", data.ghost_duration)
 	health.damage_enabled = false
 	health.targetable = false
 	health.invulnerability_remaining = 0

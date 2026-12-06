@@ -23,6 +23,7 @@ enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, 
 @export var production_per_night: int = 0
 @export var upgrades: UpgradeTree
 @export var perks: Array[PerkData] = []
+@export var perk_assignments: Array[PerkAssignment] = []
 @export var defenses: Array[DefenseData] = []
 
 
@@ -59,4 +60,14 @@ func validate() -> PackedStringArray:
 			errors.append_array(defense.validate())
 	if upgrades != null:
 		errors.append_array(upgrades.validate())
+	for perk: PerkData in perks:
+		if perk == null:
+			errors.append("Missing building perk")
+		else:
+			errors.append_array(perk.validate())
+	for assignment: PerkAssignment in perk_assignments:
+		if assignment == null:
+			errors.append("Missing perk assignment")
+		else:
+			errors.append_array(assignment.validate())
 	return errors

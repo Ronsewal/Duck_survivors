@@ -14,6 +14,7 @@ extends GameData
 @export var remove_modules: Array[BuildingData.Module] = []
 @export var add_defenses: Array[DefenseData] = []
 @export var perks: Array[PerkData] = []
+@export var perk_assignments: Array[PerkAssignment] = []
 @export var remove_perks: Array[StringName] = []
 @export var texture: Texture2D
 @export var preview_color: Color = Color.TRANSPARENT
@@ -44,4 +45,9 @@ func validate() -> PackedStringArray:
 	for required: StringName in required_buildings:
 		if required.is_empty():
 			errors.append("Empty building requirement")
+	for assignment: PerkAssignment in perk_assignments:
+		if assignment == null:
+			errors.append("Missing upgrade perk assignment")
+		else:
+			errors.append_array(assignment.validate())
 	return errors

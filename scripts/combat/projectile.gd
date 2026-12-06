@@ -6,6 +6,10 @@ var direction: Vector2 = Vector2.RIGHT
 var speed: float = 500.0
 var remaining_lifetime: float = 2.0
 var remaining_pierce: int = 0
+var remaining_bounces: int = 0
+var bounce_range: float = 0.0
+var registry: TargetRegistry
+var _hit_targets: Dictionary[int, bool] = {}
 var event: DamageEvent
 var effects: Array[EffectSnapshot] = []
 var effects_system: EffectSystem
@@ -37,6 +41,7 @@ func _physics_process(delta: float) -> void:
 		if collider is HitboxComponent:
 			var hitbox: HitboxComponent = collider as HitboxComponent
 			if is_instance_valid(hitbox.receiver):
+				_hit_targets[hitbox.receiver.get_instance_id()] = true
 				if effects_system != null:
 					effects_system.impact(hit.position, event, effects, hitbox.receiver)
 				else:
@@ -46,6 +51,16 @@ func _physics_process(delta: float) -> void:
 				_exclude.append(hitbox.get_rid())
 				from = hit.position + direction * 0.01
 				continue
+			if remaining_bounces > 0 and registry != null:
+				var target := _bounce_target(hit.position)
+				if target != null:
+					remaining_bounces -= 1
+					_exclude.append(hitbox.get_rid())
+					direction = Vector2(hit.position).direction_to(target.global_position)
+					var remaining_distance: float = Vector2(hit.position).distance_to(finish)
+					from = hit.position + direction * 0.01
+					finish = hit.position + direction * remaining_distance
+					continue
 		elif effects_system != null:
 			effects_system.impact(hit.position, event, effects)
 		global_position = hit.position
@@ -54,6 +69,20 @@ func _physics_process(delta: float) -> void:
 	global_position = finish
 	if remaining_lifetime <= 0:
 		queue_free()
+
+
+func _bounce_target(point: Vector2) -> HealthComponent:
+	var result: HealthComponent
+	var distance: float = bounce_range * bounce_range
+	var team: int = HealthComponent.Team.ENEMY if event.source_team == HealthComponent.Team.ALLY else HealthComponent.Team.ALLY
+	for target: HealthComponent in registry.nearby(point, bounce_range, event.allowed_categories, team):
+		if _hit_targets.has(target.get_instance_id()):
+			continue
+		var candidate: float = point.distance_squared_to(target.global_position)
+		if candidate < distance:
+			result = target
+			distance = candidate
+	return result
 
 
 func _draw() -> void:

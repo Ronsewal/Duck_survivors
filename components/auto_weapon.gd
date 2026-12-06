@@ -59,6 +59,7 @@ func fire_at(target: HealthComponent, values: AbilityLevelData) -> void:
 		shot_direction = direction
 	for index: int in amount:
 		var event := damage_snapshot(values)
+		event.knockback = shot_direction * owner_stats.resolve(&"knockback", values.knockback)
 		var projectile := Projectile.new()
 		projectile.event = event
 		projectile.effects_system = effects_system
@@ -68,6 +69,9 @@ func fire_at(target: HealthComponent, values: AbilityLevelData) -> void:
 		projectile.speed = owner_stats.resolve(&"projectile_speed", values.projectile_speed)
 		projectile.remaining_lifetime = owner_stats.resolve(&"duration", values.lifetime)
 		projectile.remaining_pierce = int(owner_stats.resolve(&"pierce", values.pierce))
+		projectile.remaining_bounces = int(owner_stats.resolve(&"bounce", 0))
+		projectile.bounce_range = owner_stats.resolve(&"range", values.attack_range)
+		projectile.registry = registry
 		projectile.color = ability.projectile_color
 		projectile.visual_radius = ability.projectile_radius
 		projectile.position = projectile_parent.to_local(muzzle.global_position)
@@ -98,5 +102,8 @@ func effect_snapshots(values: AbilityLevelData) -> Array[EffectSnapshot]:
 		snapshot.interval = maxf(0.01, owner_stats.resolve(&"hit_interval", snapshot.interval))
 		if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.BURNING]:
 			snapshot.amount = owner_stats.resolve(&"damage", snapshot.amount)
+		if effect.kind == EffectData.Kind.BURNING:
+			snapshot.amount *= owner_stats.resolve(&"status_efficiency", 1.0)
+		snapshot.chance = clampf(snapshot.chance, 0.0, 1.0)
 		result.append(snapshot)
 	return result

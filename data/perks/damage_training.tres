@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_2cuom")
 id = &"damage_training"
-display_name = "Damage Training"
+display_name = "PERK_DAMAGE_TRAINING"

@@ -31,7 +31,9 @@ func _physics_process(delta: float) -> void:
 			if _clock - _last_hits.get(key, -INF) < interval:
 				continue
 			_last_hits[key] = _clock
-			weapon.effects_system.impact(position_in_world, weapon.damage_snapshot(values), weapon.effect_snapshots(values), target)
+			var event := weapon.damage_snapshot(values)
+			event.knockback = global_position.direction_to(target.global_position) * weapon.owner_stats.resolve(&"knockback", values.knockback)
+			weapon.effects_system.impact(position_in_world, event, weapon.effect_snapshots(values), target)
 	queue_redraw()
 
 

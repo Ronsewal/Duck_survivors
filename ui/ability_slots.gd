@@ -23,7 +23,7 @@ func _ready() -> void:
 		buttons.append(button)
 
 
-func refresh(loadout: AbilityLoadout, stats: StatBlock) -> void:
+func refresh(loadout: AbilityLoadout, stats: StatBlock, perks: PerkSystem = null) -> void:
 	var ordered: Array[StringName] = [loadout.starting_id]
 	for ability_id: StringName in loadout.levels:
 		if ability_id != loadout.starting_id:
@@ -35,7 +35,7 @@ func refresh(loadout: AbilityLoadout, stats: StatBlock) -> void:
 			var rank: int = loadout.levels[ability.id]
 			button.icon = ability.icon
 			button.text = "%d/%d" % [rank, ability.level_cap()]
-			button.tooltip_text = AbilityDescriptions.current(ability, rank, stats)
+			button.tooltip_text = AbilityDescriptions.current(ability, rank, perks.ability_stats(ability) if perks != null else stats)
 		else:
 			button.icon = null
 			button.text = "—"

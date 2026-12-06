@@ -93,3 +93,17 @@ UPGRADE_LIGHT,Light specialization,Легкая специализация
 UPGRADE_OUTPUT,Production +15 per night,Доход +15 за ночь
 UPGRADE_WALLS,Reinforced walls,Укрепленные стены
 UPGRADE_HQ_SECOND,Second wall tier,Второй ярус стен
+PERK_SOURCES,Combat perk sources,Источники боевых перков
+PERK_ACTIVE,Active,Активен
+PERK_SOURCE_OFF,Building inactive,Здание не действует
+PERK_REQUIREMENT,Requires upgrade,Требуется улучшение
+PERK_INVALID,Invalid configuration,Ошибка настройки
+PERK_OUT_OF_RANGE,Out of radius,Вне радиуса
+PERK_NONE,No perk sources,Нет источников перков
+PERK_DAMAGE_TRAINING,Damage training,Боевая подготовка
+PERK_TARGET_0,Player,Игрок
+PERK_TARGET_1,All abilities,Все способности
+PERK_TARGET_2,Starting ability,Стартовая способность
+PERK_TARGET_3,Specific ability,Выбранная способность
+PERK_TARGET_4,Ability tag,Тег способности
+PERK_TARGET_5,Defense,Оборона

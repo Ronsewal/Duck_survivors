@@ -22,6 +22,8 @@ var loadout: AbilityLoadout
 var choices: LevelUpChoices
 var pause_controller: PauseController
 var construction: ConstructionService
+var perks: PerkSystem
+var _perk_label: Label
 var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
 var god_mode: bool = false
@@ -145,6 +147,21 @@ func _ready() -> void:
 	construction = ConstructionService.new()
 	add_child(construction)
 	construction.configure(map, player)
+	perks = PerkSystem.new()
+	add_child(perks)
+	perks.configure(player, construction.slots, weapons, loadout.starting_id)
+	perks.changed.connect(_perks_changed)
+	var perk_scroll := ScrollContainer.new()
+	perk_scroll.custom_minimum_size = Vector2(0, 300)
+	perk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_perk_label = Label.new()
+	_perk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_perk_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_perk_label.add_theme_font_size_override("font_size", 25)
+	perk_scroll.add_child(_perk_label)
+	$HUD/Layout/Pause/Center/Panel/Content.add_child(perk_scroll)
+	$HUD/Layout/Pause/Center/Panel/Content.move_child(perk_scroll, 1)
+	_perks_changed()
 	# Preserve the M1/M2 combat sandbox; the debug switch opens preparation.
 	construction.set_phase(ConstructionService.Phase.NIGHT)
 	construction.changed.connect(_construction_phase_changed)
@@ -233,6 +250,8 @@ func _notification(what: int) -> void:
 		_update_experience()
 		_update_level_up()
 		_refresh_slots()
+		if perks != null:
+			_perks_changed()
 
 
 func _enemy_defeated(_enemy: EnemyController, _event: DamageEvent) -> void:
@@ -293,7 +312,13 @@ func _sync_loadout() -> void:
 
 
 func _refresh_slots() -> void:
-	$HUD/Layout/Slots.refresh(loadout, player.stats)
+	$HUD/Layout/Slots.refresh(loadout, player.stats, perks)
+
+
+func _perks_changed() -> void:
+	_refresh_slots()
+	if _perk_label != null:
+		_perk_label.text = tr("PERK_SOURCES") + "\n" + perks.source_text()
 
 
 func _open_level_up(_count: int) -> void:
@@ -314,7 +339,7 @@ func _update_level_up() -> void:
 		card.visible = index < choices.offers.size() or (index == 0 and choices.fallback_available)
 		if index < choices.offers.size():
 			var ability: AbilityData = choices.offers[index]
-			card.text = AbilityDescriptions.preview(ability, loadout.levels.get(ability.id, 0), player.stats)
+			card.text = AbilityDescriptions.preview(ability, loadout.levels.get(ability.id, 0), perks.ability_stats(ability) if perks != null else player.stats)
 		elif index == 0 and choices.fallback_available:
 			card.text = tr("FALLBACK_DAMAGE") % player.data.fallback_damage_bonus
 	content.get_node("Actions/Reroll").text = tr("REROLL_BUTTON") % choices.rerolls_remaining
@@ -337,6 +362,7 @@ func _skip() -> void:
 
 
 func _request_pause() -> void:
+	_perks_changed()
 	pause_controller.set_reason(&"pause", true)
 
 

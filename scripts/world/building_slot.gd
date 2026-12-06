@@ -7,6 +7,7 @@ enum InitialState { EMPTY, BUILT, DESTROYED }
 
 signal destroyed(slot: BuildingSlot, event: DamageEvent)
 signal changed(slot: BuildingSlot)
+signal modifiers_changed(slot: BuildingSlot)
 
 @export var slot_id: StringName
 @export var building: BuildingData
@@ -100,6 +101,9 @@ func restore() -> bool:
 		return false
 	transaction_revision += 1
 	runtime_state = InitialState.BUILT
+	# Activate self-supplied HP perks before the final full repair.
+	health.state.health = maxf(1, health.state.health)
+	modifiers_changed.emit(self)
 	health.restore_full()
 	_sync_state()
 	changed.emit(self)
@@ -144,6 +148,7 @@ func _construct(paid_coins: int) -> void:
 	transaction_revision += 1
 	invested_coins = paid_coins
 	runtime_state = InitialState.BUILT
+	health.state.health = maxf(1, health.state.health)
 	upgrade_payments.clear()
 	health.state.purchased_upgrades.clear()
 	_recalculate_upgrades()
@@ -286,6 +291,7 @@ func upgrade_configuration(selected: Array[StringName]) -> BuildingData:
 	result.modules = building.modules.duplicate()
 	result.defenses = building.defenses.duplicate()
 	result.perks = building.perks.duplicate()
+	result.perk_assignments = building.perk_assignments.duplicate()
 	# Runtime configuration has no graph: validation must not recurse into itself.
 	result.upgrades = null
 	if building.upgrades == null:
@@ -305,10 +311,14 @@ func upgrade_configuration(selected: Array[StringName]) -> BuildingData:
 				result.modules.append(kind)
 		result.defenses.append_array(node.add_defenses)
 		for perk_id: StringName in node.remove_perks:
+			for i: int in range(result.perk_assignments.size() - 1, -1, -1):
+				if result.perk_assignments[i].perk.id == perk_id:
+					result.perk_assignments.remove_at(i)
 			for i: int in range(result.perks.size() - 1, -1, -1):
 				if result.perks[i].id == perk_id:
 					result.perks.remove_at(i)
 		result.perks.append_array(node.perks)
+		result.perk_assignments.append_array(node.perk_assignments)
 		if node.texture != null:
 			result.texture = node.texture
 		if node.preview_color.a > 0:
@@ -317,6 +327,7 @@ func upgrade_configuration(selected: Array[StringName]) -> BuildingData:
 
 
 func _recalculate_upgrades() -> void:
+	health.stats.begin_update()
 	effective_building = upgrade_configuration(health.state.purchased_upgrades)
 	var modifiers: Array[StatModifier] = [
 		StatModifier.new(&"max_health", effective_building.max_health - building.max_health),
@@ -325,6 +336,9 @@ func _recalculate_upgrades() -> void:
 	health.stats.set_source(&"building_upgrades", modifiers)
 	if module_host != null:
 		module_host.rebuild()
+	# Observers replace perk modifiers before HP sees the final combined maximum.
+	modifiers_changed.emit(self)
+	health.stats.end_update()
 
 
 func _purchase_upgrade(node_id: StringName, paid: int) -> void:

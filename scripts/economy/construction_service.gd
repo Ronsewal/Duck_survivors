@@ -21,13 +21,23 @@ func configure(level_map: LevelMap, actor: PlayerController) -> void:
 	wallet = CoinWallet.new(map.data.economy.starting_coins)
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
 		slots.append(slot)
+	player.set_day_building_passage(phase == Phase.DAY)
 
 
-func set_phase(value: Phase) -> void:
+func set_phase(value: Phase) -> bool:
 	if phase == Phase.ENDED:
-		return
+		return false
+	if phase == Phase.DAY and value in [Phase.NIGHT, Phase.CLEANUP] and player.life_state == PlayerController.LifeState.ALIVE:
+		var point := NightPlacement.nearest_free_position(map, player, slots)
+		if not point.is_finite():
+			return false
+		if not point.is_equal_approx(player.global_position):
+			player.global_position = point
+			player.camera.reset_smoothing()
 	phase = value
+	player.set_day_building_passage(phase == Phase.DAY)
 	changed.emit()
+	return true
 
 
 func set_wave(value: int) -> void:
@@ -35,7 +45,7 @@ func set_wave(value: int) -> void:
 	changed.emit()
 
 
-func interaction_error(slot: BuildingSlot) -> StringName:
+func interaction_error(slot: BuildingSlot, distance_margin: float = 0.0) -> StringName:
 	if _busy:
 		return &"BUILD_BUSY"
 	if not is_instance_valid(slot) or slot not in slots or not slot.is_inside_tree() or slot.building == null or slot.health == null:
@@ -46,7 +56,7 @@ func interaction_error(slot: BuildingSlot) -> StringName:
 		return &"BUILD_PAUSED"
 	if not is_instance_valid(player) or player.life_state != PlayerController.LifeState.ALIVE or not player.health.is_alive():
 		return &"BUILD_ALIVE_ONLY"
-	if slot.distance_to(player.global_position) > map.data.building_interaction_distance:
+	if slot.distance_to(player.global_position) > map.data.building_interaction_distance + distance_margin:
 		return &"BUILD_TOO_FAR"
 	if wave < slot.unlock_wave:
 		return &"BUILD_LOCKED"
@@ -54,7 +64,7 @@ func interaction_error(slot: BuildingSlot) -> StringName:
 
 
 func build_error(slot: BuildingSlot) -> StringName:
-	var error: StringName = interaction_error(slot)
+	var error: StringName = interaction_error(slot, map.data.building_interaction_close_margin)
 	if not error.is_empty():
 		return error
 	if slot.runtime_state != BuildingSlot.InitialState.EMPTY:
@@ -63,13 +73,13 @@ func build_error(slot: BuildingSlot) -> StringName:
 		return &"BUILD_INVALID_SLOT"
 	if not wallet.can_afford(slot.building.construction_cost):
 		return &"BUILD_NO_COINS"
-	if slot.building.blocks_movement and not placement_is_free(slot):
+	if not placement_is_free(slot):
 		return &"BUILD_BLOCKED"
 	return &""
 
 
 func sell_error(slot: BuildingSlot) -> StringName:
-	var error: StringName = interaction_error(slot)
+	var error: StringName = interaction_error(slot, map.data.building_interaction_close_margin)
 	if not error.is_empty():
 		return error
 	if slot.building.is_headquarters():
@@ -107,11 +117,14 @@ func sell(slot: BuildingSlot, expected_revision: int) -> StringName:
 
 
 func placement_is_free(slot: BuildingSlot) -> bool:
+	for other: BuildingSlot in slots:
+		if other != slot and other.is_built() and not Geometry2D.intersect_polygons(slot.footprint_polygon(), other.footprint_polygon()).is_empty():
+			return false
 	var query := PhysicsShapeQueryParameters2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = slot.building.footprint
 	query.shape = shape
 	query.transform = slot.global_transform
-	query.collision_mask = 1 | 2 | 4 | 64
+	query.collision_mask = 1 | 2 | 64
 	query.exclude = [slot.physics_body.get_rid()]
 	return map.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()

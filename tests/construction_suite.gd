@@ -1,5 +1,5 @@
 extends RefCounted
-## B01 acceptance: real physics, command admission, paid ledger and UI input lock.
+## B01 acceptance: real physics, command admission, paid ledger and automatic proximity UI.
 
 
 static func settle(tree: SceneTree) -> void:
@@ -24,19 +24,19 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.progression_ui_enabled = false
 	var map := level.get_node("Map") as LevelMap
 	var farm := map.get_node("Objects/Farm") as BuildingSlot
-	var free := preset(map, farm.building, &"free_farm", Vector2(760, 1340), BuildingSlot.InitialState.BUILT)
-	var paid := preset(map, farm.building, &"paid_farm", Vector2(760, 1470), BuildingSlot.InitialState.BUILT)
+	var free := preset(map, farm.building, &"free_farm", Vector2(300, 400), BuildingSlot.InitialState.BUILT)
+	var paid := preset(map, farm.building, &"paid_farm", Vector2(700, 400), BuildingSlot.InitialState.BUILT)
 	paid.initial_paid_coins = 37
-	var ruins := preset(map, farm.building, &"ruined_farm", Vector2(760, 1600), BuildingSlot.InitialState.DESTROYED)
+	var ruins := preset(map, farm.building, &"ruined_farm", Vector2(1100, 400), BuildingSlot.InitialState.DESTROYED)
 	ruins.initial_paid_coins = 23
 	var armory := map.get_node("Objects/Armory") as BuildingSlot
-	var upgraded := preset(map, armory.building, &"upgraded_armory", Vector2(1900, 1400), BuildingSlot.InitialState.BUILT)
+	var upgraded := preset(map, armory.building, &"upgraded_armory", Vector2(1500, 400), BuildingSlot.InitialState.BUILT)
 	upgraded.initial_upgrades = [&"armory_training_1"]
 	var passthrough_data := farm.building.duplicate() as BuildingData
 	passthrough_data.id = &"passthrough_building"
 	passthrough_data.blocks_movement = false
 	passthrough_data.hitbox_size = Vector2(40, 30)
-	var passthrough := preset(map, passthrough_data, &"passthrough_slot", Vector2(1900, 1600), BuildingSlot.InitialState.EMPTY)
+	var passthrough := preset(map, passthrough_data, &"passthrough_slot", Vector2(1900, 400), BuildingSlot.InitialState.EMPTY)
 	tree.root.add_child(level)
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
@@ -76,7 +76,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.pause_controller.reset()
 	player.position = farm.position
 	await settle(tree)
-	check.call(service.build(farm, 0) == &"BUILD_BLOCKED", "A building cannot be placed over the living player")
+	check.call(service.build_error(farm).is_empty(), "Daytime construction allows the living player inside the footprint")
 	player.position = farm.position + Vector2(0, 100)
 	await settle(tree)
 	var foreign := BuildingSlot.new()
@@ -98,7 +98,10 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(service.build(farm, 0) == &"BUILD_OCCUPIED" and service.wallet.balance == 120, "Repeated build command cannot charge twice")
 	check.call(level.navigation.revision == revision + 1 and not level.navigation.walkable(farm.position), "Construction rebuilds navigation and invalidates its path cache")
 	await settle(tree)
-	check.call(player.test_move(Transform2D(0, farm.position + Vector2(0, 100)), Vector2(0, -100)), "Newly built building blocks the real player body")
+	check.call(not player.test_move(Transform2D(0, farm.position + Vector2(0, 100)), Vector2(0, -100)), "Daytime buildings allow the real player body through")
+	service.set_phase(ConstructionService.Phase.NIGHT)
+	check.call(player.test_move(Transform2D(0, farm.position + Vector2(0, 100)), Vector2(0, -100)), "Night restores building collision for the player")
+	service.set_phase(ConstructionService.Phase.DAY)
 	check.call(TargetRegistry.eligible(farm.health) and farm.get_node("Hitbox").collision_layer == 32, "New construction becomes a registered damage target")
 	farm.health.receive(DamageEvent.new(10, HealthComponent.Team.ENEMY))
 	check.call(farm.health.state.health == 140 and free.health.state.health == 150, "Damage to a built slot does not affect another slot of the same type")
@@ -179,34 +182,70 @@ static func ui_checks(tree: SceneTree, level: Node2D, farm: BuildingSlot, check:
 	var player: PlayerController = level.player
 	var service: ConstructionService = level.construction
 	player.position = farm.position + Vector2(0, 100)
-	player.camera.reset_smoothing()
-	player.camera.force_update_scroll()
-	await settle(tree)
-	var screen_point: Vector2 = level.map.get_canvas_transform() * farm.global_position
 	Input.action_press("move_right")
 	level.joystick.begin(0, Vector2(200, 900))
-	check.call(ui.world_press(screen_point) and ui.is_open(), "A nearby daytime slot opens the lower construction panel")
-	check.call(not player.input_enabled and not level.joystick.enabled and level.joystick.active_pointer == -1 and not Input.is_action_pressed("move_right"), "Opening construction resets keyboard and joystick and stops player input")
+	level.joystick.update_pointer(Vector2(260, 900))
+	await settle(tree)
+	check.call(ui.is_open() and ui.selected == farm, "Entering an unlocked zone automatically opens its construction menu")
+	check.call(player.input_enabled and level.joystick.enabled and level.joystick.active_pointer == 0 and Input.is_action_pressed("move_right"), "Automatic opening preserves keyboard and continuous joystick input")
+	check.call(ui.get_node_or_null("Backdrop") == null and ui.get_node_or_null("Panel/Content/Actions/Close") == null, "Construction has neither a closing backdrop nor a close button")
+	player.reset_input()
 	check.call(ui.action.text.contains("80") and not ui.action.disabled, "Purchase panel uses the fixed slot type and real price")
 	ui.action.pressed.emit()
 	var balance: int = service.wallet.balance
 	ui.action.pressed.emit()
-	check.call(farm.is_built() and service.wallet.balance == balance, "Rapid second UI tap cannot turn a purchase into a sale")
-	ui.close()
-	check.call(player.input_enabled and level.joystick.enabled and level.joystick.active_pointer == -1, "Closing construction restores movement without replaying the opening gesture")
-	ui.world_press(screen_point)
+	check.call(farm.is_built() and service.wallet.balance == balance and ui.is_open(), "Rapid second UI tap cannot sell a purchase, and the menu stays open")
+	var edge: float = farm.building.footprint.y / 2
+	player.position = farm.position + Vector2(0, edge + service.map.data.building_interaction_distance + 1)
+	await settle(tree)
+	check.call(ui.is_open() and service.sell_error(farm).is_empty(), "Close margin retains the menu and command admission just outside the opening radius")
+	player.position.y += service.map.data.building_interaction_close_margin
+	await settle(tree)
+	check.call(not ui.is_open(), "Leaving the close margin automatically hides construction")
+	player.position.y -= service.map.data.building_interaction_close_margin
+	await settle(tree)
+	check.call(not ui.is_open(), "The hysteresis band does not reopen a dismissed menu")
+	player.position = farm.position + Vector2(0, 100)
+	await settle(tree)
 	service.set_phase(ConstructionService.Phase.NIGHT)
-	check.call(not ui.is_open() and not ui.world_press(screen_point), "Changing to night closes the panel and rejects world-slot taps")
+	check.call(not ui.is_open(), "Changing to night immediately closes construction")
 	service.set_phase(ConstructionService.Phase.DAY)
-	ui.world_press(screen_point)
+	await settle(tree)
+	check.call(ui.is_open(), "Beginning day inside a zone automatically restores construction")
 	level.pause_controller.set_reason(&"pause", true)
-	check.call(not ui.is_open() and not player.input_enabled, "Manual pause closes construction without restoring movement underneath the modal")
+	check.call(not ui.is_open() and not player.input_enabled, "Manual pause closes construction and disables movement")
 	level.pause_controller.reset()
-	ui.world_press(screen_point)
+	await settle(tree)
+	check.call(ui.is_open() and player.input_enabled, "Resuming inside a zone automatically restores construction and movement")
+	level.progression_ui_enabled = true
+	level.experience.add_experience(10)
+	await settle(tree)
+	check.call(tree.paused and not ui.is_open(), "Level Up hides construction")
+	while level.experience.pending_levelups > 0:
+		level.choices.skip()
+	await settle(tree)
+	check.call(ui.is_open(), "Completing Level Up restores the menu inside its zone")
 	player.health.invulnerability_remaining = 0
 	player.health.receive(DamageEvent.new(10000, HealthComponent.Team.ENEMY))
-	check.call(not ui.is_open() and player.input_enabled, "Entering Ghost closes construction and permits ghost movement")
+	check.call(not ui.is_open() and player.input_enabled, "Entering Ghost hides construction and permits ghost movement")
 	player.try_revive()
+	await settle(tree)
+	check.call(ui.is_open(), "Reviving inside the zone automatically restores construction")
+	farm.unlock_wave = service.wave + 1
+	await settle(tree)
+	check.call(not farm.visible and not ui.is_open() and farm.interaction_radius == 0, "Future slots hide the platform, zone and menu")
+	service.set_wave(farm.unlock_wave)
+	await settle(tree)
+	check.call(farm.visible and ui.is_open(), "Unlocking the current zone automatically reveals its menu")
+	var hq := level.get_node("Map/Objects/Hq") as BuildingSlot
+	var old_data := hq.building
+	hq.building = old_data.duplicate() as BuildingData
+	hq.building.upgrades = load("res://data/buildings/armory_tree.tres") as UpgradeTree
+	player.position = hq.position
+	await settle(tree)
+	check.call(ui.is_open() and ui.selected == hq, "HQ with configured upgrades is eligible for proximity UI")
+	hq.building = old_data
+
 
 
 static func validation_checks(tree: SceneTree, check: Callable) -> void:

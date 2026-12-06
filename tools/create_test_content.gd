@@ -155,7 +155,7 @@ func _create_map(level: LevelData, buildings: Array[BuildingData], tile_set: Til
 	objects.name = "Objects"
 	objects.y_sort_enabled = true
 	map.add_child(objects)
-	var positions: Array[Vector2] = [Vector2(1280, 1200), Vector2(1050, 1400), Vector2(1500, 1400), Vector2(1280, 990), Vector2(1500, 1130)]
+	var positions: Array[Vector2] = [Vector2(1280, 1200), Vector2(920, 1460), Vector2(1640, 1460), Vector2(1280, 830), Vector2(1640, 1100)]
 	for index: int in buildings.size():
 		var slot := BuildingSlot.new()
 		slot.name = String(buildings[index].id).capitalize()

@@ -55,14 +55,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 
-[node name="Backdrop" type="Control" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 0
-
 [node name="Panel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
@@ -70,35 +62,35 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -590.0
+offset_top = -370.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("PanelStyle")
 
 [node name="Content" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Panel/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 32
 autowrap_mode = 3
 
 [node name="Description" type="Label" parent="Panel/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 
 [node name="Details" type="Label" parent="Panel/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 
 [node name="Reason" type="Label" parent="Panel/Content"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.94, 0.83, 0.57, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 
 [node name="Actions" type="HBoxContainer" parent="Panel/Content"]
@@ -106,13 +98,7 @@ layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="Action" type="Button" parent="Panel/Content/Actions"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 32
-
-[node name="Close" type="Button" parent="Panel/Content/Actions"]
-custom_minimum_size = Vector2(240, 104)
-layout_mode = 2
-theme_override_font_sizes/font_size = 30
-text = "BUILD_CLOSE"

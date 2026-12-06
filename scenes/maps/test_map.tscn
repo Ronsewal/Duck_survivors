@@ -71,7 +71,7 @@ text = "HQ"
 horizontal_alignment = 1
 
 [node name="Farm" type="Node2D" parent="Objects" unique_id=2106164057]
-position = Vector2(1050, 1400)
+position = Vector2(920, 1460)
 script = ExtResource("4_q2e4k")
 slot_id = &"slot_farm"
 building = ExtResource("6_qnp3f")
@@ -87,7 +87,7 @@ text = "FARM"
 horizontal_alignment = 1
 
 [node name="Turret" type="Node2D" parent="Objects" unique_id=1788821505]
-position = Vector2(1500, 1400)
+position = Vector2(1640, 1460)
 script = ExtResource("4_q2e4k")
 slot_id = &"slot_turret"
 building = ExtResource("7_r6tr0")
@@ -103,7 +103,7 @@ text = "TURRET"
 horizontal_alignment = 1
 
 [node name="Barricade" type="Node2D" parent="Objects" unique_id=243767336]
-position = Vector2(1280, 990)
+position = Vector2(1280, 830)
 script = ExtResource("4_q2e4k")
 slot_id = &"slot_barricade"
 building = ExtResource("8_b8mke")
@@ -119,7 +119,7 @@ text = "BARRICADE"
 horizontal_alignment = 1
 
 [node name="Armory" type="Node2D" parent="Objects" unique_id=639070716]
-position = Vector2(1500, 1130)
+position = Vector2(1640, 1100)
 script = ExtResource("4_q2e4k")
 slot_id = &"slot_armory"
 building = ExtResource("9_rxdrk")

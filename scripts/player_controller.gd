@@ -18,6 +18,7 @@ var life_state: LifeState = LifeState.ALIVE
 var ghost_remaining: float = 0.0
 var world_bounds: Rect2
 var debug_view: bool = false
+var day_building_passage: bool = false
 var _ghost_label: Label
 var _health_bar: WorldHealthBar
 var _search_origin := Vector2.INF
@@ -156,7 +157,7 @@ func position_is_free(point: Vector2) -> bool:
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = $CollisionShape2D.shape
 	query.transform = Transform2D(0, point)
-	query.collision_mask = 67
+	query.collision_mask = 65 if day_building_passage else 67
 	query.exclude = [get_rid()]
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
@@ -195,7 +196,7 @@ func try_revive() -> bool:
 	health.damage_enabled = true
 	health.invulnerability_remaining = data.revive_invulnerability
 	collision_layer = 4
-	collision_mask = 67
+	update_building_collision()
 	$Hitbox.collision_layer = 8
 	visual.modulate = Color.WHITE
 	weapon_pivot.visible = true
@@ -203,3 +204,12 @@ func try_revive() -> bool:
 	_ghost_label.visible = false
 	life_state_changed.emit(false)
 	return true
+
+
+func set_day_building_passage(value: bool) -> void:
+	day_building_passage = value
+	update_building_collision()
+
+
+func update_building_collision() -> void:
+	collision_mask = 1 if life_state == LifeState.GHOST else (65 if day_building_passage else 67)

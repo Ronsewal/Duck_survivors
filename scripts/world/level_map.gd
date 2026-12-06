@@ -18,6 +18,9 @@ func validate_layout() -> PackedStringArray:
 	var ids: Array[StringName] = []
 	var groups: Array[StringName] = []
 	var occupied: Array[Rect2] = []
+	var zone_slots: Array[BuildingSlot] = []
+	for slot: BuildingSlot in find_children("*", "BuildingSlot", true, false):
+		slot.zone_conflict = false
 	for slot: BuildingSlot in find_children("*", "BuildingSlot", true, false):
 		for issue: String in slot.validate_configuration():
 			errors.append("Slot %s: %s" % [slot.slot_id, issue])
@@ -28,6 +31,13 @@ func validate_layout() -> PackedStringArray:
 			errors.append("Slot %s has no building type" % slot.slot_id)
 			continue
 		referenced_data.append(slot.building)
+		var separation: float = 2 * (data.building_interaction_distance + data.building_interaction_close_margin)
+		for other: BuildingSlot in zone_slots:
+			if slot.footprint_distance(other) <= separation:
+				errors.append("Interaction zones overlap: %s and %s (including close margin)" % [other.slot_id, slot.slot_id])
+				slot.zone_conflict = true
+				other.zone_conflict = true
+		zone_slots.append(slot)
 		if slot.building.is_headquarters():
 			headquarters_count += 1
 			if slot.initial_state != BuildingSlot.InitialState.BUILT:
@@ -62,3 +72,8 @@ func validate_layout() -> PackedStringArray:
 
 func _get_configuration_warnings() -> PackedStringArray:
 	return validate_layout()
+
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		validate_layout()

@@ -52,7 +52,7 @@ BUILD_PREPARATION,Preparation,Подготовка
 BUILD_COMBAT_TEST,Combat test,Проверка боя
 BUILD_TO_DAY,Prepare base,Подготовка
 BUILD_TO_COMBAT,Test combat,Проверить бой
-BUILD_HELP_DAY,Approach and tap a slot to build or sell.,Подойди и нажми на слот для постройки или продажи.
+BUILD_HELP_DAY,Approach a building to build or sell. Keep moving freely.,Подойди к зданию для постройки или продажи. Движение свободно.
 BUILD_HELP_NIGHT,Use Prepare base after clearing enemies to build.,Для строительства после зачистки нажми «Подготовка».
 BUILD_CLEAR_ENEMIES,Clear all enemies and projectiles first.,Сначала уничтожь врагов и дождись исчезновения снарядов.
 BUILD_STATE_EMPTY,Empty slot,Пустой слот

@@ -1,17 +1,13 @@
 class_name ConstructionPanel
 extends Control
 
-signal input_lock_changed
-
 var service: ConstructionService
 var can_prepare: Callable
 var selected: BuildingSlot
 var _displayed_revision: int = 0
-var _refresh_timer: float = 0.0
 var _action_ready_at: int = 0
 var _hint_ready_at: int = 0
 @onready var panel: PanelContainer = $Panel
-@onready var backdrop: Control = $Backdrop
 @onready var title: Label = $Panel/Content/Title
 @onready var description: Label = $Panel/Content/Description
 @onready var details: Label = $Panel/Content/Details
@@ -20,17 +16,14 @@ var _hint_ready_at: int = 0
 @onready var hint: Label = $Status/Content/Hint
 
 
-func setup(construction: ConstructionService, joystick: FloatingJoystick, preparation_check: Callable) -> void:
+func setup(construction: ConstructionService, _joystick: FloatingJoystick, preparation_check: Callable) -> void:
 	service = construction
 	can_prepare = preparation_check
 	service.changed.connect(_service_changed)
 	service.wallet.changed.connect(refresh)
 	for slot: BuildingSlot in service.slots:
 		slot.changed.connect(_slot_changed)
-	joystick.world_press_handler = world_press
 	action.pressed.connect(_act)
-	$Panel/Content/Actions/Close.pressed.connect(close)
-	backdrop.gui_input.connect(_outside_input)
 	$Status/Content/Row/PhaseToggle.pressed.connect(_toggle_phase)
 	$Status/Content/Row/PhaseToggle.visible = OS.is_debug_build()
 	refresh()
@@ -40,37 +33,35 @@ func is_open() -> bool:
 	return is_instance_valid(selected)
 
 
-func world_press(screen_point: Vector2) -> bool:
-	if service == null or service.phase != ConstructionService.Phase.DAY:
-		return false
-	var world_point: Vector2 = service.map.get_canvas_transform().affine_inverse() * screen_point
-	for slot: BuildingSlot in service.slots:
-		if slot.contains_point(world_point):
-			var error: StringName = service.interaction_error(slot)
-			if error not in [&"", &"BUILD_LOCKED"]:
-				_show_hint(error)
-				return true
-			selected = slot
-			service.player.reset_input()
-			panel.show()
-			backdrop.show()
-			input_lock_changed.emit()
-			refresh()
-			return true
-	return false
-
-
 func close() -> void:
 	selected = null
 	panel.hide()
-	backdrop.hide()
-	input_lock_changed.emit()
+	if service != null:
+		for slot: BuildingSlot in service.slots:
+			if slot.preview_selected:
+				slot.preview_selected = false
+				slot.queue_redraw()
 
 
-func _outside_input(event: InputEvent) -> void:
-	if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-		backdrop.accept_event()
-		close()
+func _eligible(slot: BuildingSlot) -> bool:
+	return slot.building != null and (not slot.building.is_headquarters() or slot.building.upgrades != null)
+
+
+func _update_proximity() -> void:
+	if service == null:
+		return
+	# Retain the current object through the closing margin, without consuming input.
+	if is_open() and _eligible(selected) and service.interaction_error(selected, service.map.data.building_interaction_close_margin).is_empty():
+		return
+	var previous: BuildingSlot = selected
+	selected = null
+	for slot: BuildingSlot in service.slots:
+		if _eligible(slot) and service.interaction_error(slot).is_empty():
+			selected = slot
+			break
+	panel.visible = is_open()
+	if selected != previous:
+		refresh()
 
 
 func _act() -> void:
@@ -123,13 +114,18 @@ func refresh() -> void:
 	if Time.get_ticks_msec() >= _hint_ready_at:
 		hint.text = tr("BUILD_HELP_DAY" if day else "BUILD_HELP_NIGHT")
 	for slot: BuildingSlot in service.slots:
+		slot.visible = service.wave >= slot.unlock_wave
+		var radius: float = service.map.data.building_interaction_distance if day and slot.visible and _eligible(slot) else 0.0
+		var preview: bool = day and slot == selected and slot.runtime_state == BuildingSlot.InitialState.EMPTY
 		var color := Color.TRANSPARENT
-		if day:
-			color = Color("718375") if service.wave < slot.unlock_wave else Color("f2d38a")
+		if radius > 0:
+			color = Color("f2d38a")
 			if slot.runtime_state == BuildingSlot.InitialState.EMPTY and not service.wallet.can_afford(slot.building.construction_cost):
 				color = Color("718375")
-		if slot.highlight != color:
+		if slot.highlight != color or slot.interaction_radius != radius or slot.preview_selected != preview:
 			slot.highlight = color
+			slot.interaction_radius = radius
+			slot.preview_selected = preview
 			slot.queue_redraw()
 	if not is_open():
 		return
@@ -149,12 +145,10 @@ func refresh() -> void:
 		reason.text = tr("BUILD_UNLOCK_WAVE") % selected.unlock_wave
 
 
-func _process(delta: float) -> void:
-	_refresh_timer -= delta
-	if _refresh_timer <= 0:
-		_refresh_timer = 0.15
-		# Recheck HP, distance and paused admission while this Always UI is visible.
-		refresh()
+func _process(_delta: float) -> void:
+	_update_proximity()
+	# Availability, unlocks and previews follow admission in the same frame.
+	refresh()
 
 
 func _notification(what: int) -> void:

@@ -24,6 +24,9 @@ var runtime_destroyed: bool:
 	get:
 		return runtime_state == InitialState.DESTROYED
 var highlight: Color = Color.TRANSPARENT
+var interaction_radius: float = 0.0
+var preview_selected: bool = false
+var zone_conflict: bool = false
 var _hitbox: HitboxComponent
 var _bar: WorldHealthBar
 var _sprite: Sprite2D
@@ -83,6 +86,29 @@ func distance_to(world_point: Vector2) -> float:
 	var local := to_local(world_point)
 	var closest := local.clamp(-half, half)
 	return world_point.distance_to(to_global(closest))
+
+
+func footprint_polygon() -> PackedVector2Array:
+	return NightPlacement.rectangle_polygon(global_transform, building.footprint)
+
+
+func footprint_distance(other: BuildingSlot) -> float:
+	var first := footprint_polygon()
+	var second := other.footprint_polygon()
+	if Geometry2D.is_point_in_polygon(first[0], second) or Geometry2D.is_point_in_polygon(second[0], first):
+		return 0.0
+	var result := INF
+	for i: int in first.size():
+		for j: int in second.size():
+			var a := first[i]
+			var b := first[(i + 1) % first.size()]
+			var c := second[j]
+			var d := second[(j + 1) % second.size()]
+			if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+				return 0.0
+			result = minf(result, a.distance_to(Geometry2D.get_closest_point_to_segment(a, c, d)))
+			result = minf(result, c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)))
+	return result
 
 
 func _construct(paid_coins: int) -> void:
@@ -178,12 +204,33 @@ func _draw() -> void:
 		return
 	var state: InitialState = initial_state if Engine.is_editor_hint() else runtime_state
 	var rect := Rect2(-building.footprint / 2, building.footprint)
+	var zone_radius: float = interaction_radius
+	if Engine.is_editor_hint():
+		var level := get_parent()
+		while level != null and not level is LevelMap:
+			level = level.get_parent()
+		if level != null and level.data != null:
+			zone_radius = level.data.building_interaction_distance + level.data.building_interaction_close_margin
+	if zone_radius > 0:
+		for polygon: PackedVector2Array in Geometry2D.offset_polygon(footprint_polygon(), zone_radius, Geometry2D.JOIN_ROUND):
+			var local := global_transform.affine_inverse() * polygon
+			local.append(local[0])
+			draw_polyline(local, Color("ef7067") if zone_conflict else Color(0.95, 0.83, 0.54, 0.6), 1.5, true)
+	if zone_conflict:
+		draw_rect(rect.grow(6), Color("ef7067"), false, 4)
 	if highlight.a > 0:
 		draw_rect(rect.grow(8), highlight, false, 3)
 	if state == InitialState.DESTROYED:
 		draw_rect(rect, Color("42514a"))
 		return
 	if state == InitialState.EMPTY:
+		if preview_selected:
+			if building.texture != null:
+				draw_set_transform(building.visual_offset, 0, building.visual_scale)
+				draw_texture(building.texture, -building.texture.get_size() / 2, Color(1, 1, 1, 0.3))
+				draw_set_transform(Vector2.ZERO)
+			else:
+				draw_rect(rect, Color(building.preview_color, 0.3))
 		draw_rect(rect, Color(0.8, 0.83, 0.62, 0.07))
 		draw_rect(rect, Color(0.8, 0.83, 0.62, 0.55), false, 2)
 		draw_line(Vector2(-10, 0), Vector2(10, 0), Color("b4c598"), 2)

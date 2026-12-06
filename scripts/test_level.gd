@@ -144,9 +144,8 @@ func _ready() -> void:
 	add_child(construction)
 	construction.configure(map, player)
 	# Preserve the M1/M2 combat sandbox; the debug switch opens preparation.
-	construction.phase = ConstructionService.Phase.NIGHT
+	construction.set_phase(ConstructionService.Phase.NIGHT)
 	construction.changed.connect(_construction_phase_changed)
-	construction_ui.input_lock_changed.connect(_update_player_input)
 	construction_ui.setup(construction, joystick, can_prepare_base)
 
 
@@ -349,7 +348,8 @@ func _pause_changed(paused: bool) -> void:
 func _debug_spawn(index: int) -> void:
 	if not OS.is_debug_build() or defeated:
 		return
-	construction.set_phase(ConstructionService.Phase.NIGHT)
+	if not construction.set_phase(ConstructionService.Phase.NIGHT):
+		return
 	player.reset_input()
 	for attempt: int in 8:
 		var angle: float = PI / 4 + (index + attempt) * PI / 2
@@ -397,7 +397,7 @@ func _set_debug_view(value: bool) -> void:
 
 
 func _update_player_input() -> void:
-	var enabled: bool = not get_tree().paused and not defeated and not construction_ui.is_open()
+	var enabled: bool = not get_tree().paused and not defeated
 	player.input_enabled = enabled
 	joystick.enabled = enabled
 	player.reset_input()

@@ -8,6 +8,8 @@ var registry: TargetRegistry
 var navigation: WorldNavigation
 var projectile_parent: Node2D
 var attack_controller: EnemyAttack
+var visual: EnemyVisual
+var look_direction := Vector2.UP
 var health: HealthComponent
 var stats: StatBlock
 var anchor: HealthComponent
@@ -51,6 +53,9 @@ func _ready() -> void:
 	attack_controller = EnemyAttack.new()
 	attack_controller.actor = self
 	add_child(attack_controller)
+	visual = EnemyVisual.new()
+	visual.actor = self
+	add_child(visual)
 	queue_redraw()
 
 
@@ -66,7 +71,7 @@ func refresh_target(reconsider_anchor: bool = true) -> void:
 				best_distance = distance
 		if not alive_anchor or (nearest != null and best_distance + data.target_switch_margin < global_position.distance_to(anchor.global_position)):
 			anchor = nearest
-	var previous: HealthComponent = target
+	var previous: HealthComponent = target if is_instance_valid(target) else null
 	target = anchor if data.can_attack_buildings else null
 	var player: HealthComponent = registry.player
 	# Track physical entry even while Ghost or outside the building leash.
@@ -131,6 +136,16 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func desired_look_direction() -> Vector2:
+	if attack_controller.busy():
+		return attack_controller.attack_direction
+	if TargetRegistry.eligible(target):
+		var offset := target.global_position - global_position
+		if not offset.is_zero_approx():
+			return offset.normalized()
+	return look_direction
+
+
 func _on_died(event: DamageEvent) -> void:
 	defeated.emit(self, event)
 	queue_free()
@@ -140,11 +155,6 @@ func _draw() -> void:
 	if data == null:
 		return
 	var radius: float = data.collision_radius
-	draw_circle(Vector2(3, 6), radius, Color(0.07, 0.13, 0.1, 0.35))
-	draw_circle(Vector2.ZERO, radius, Color("263e33"))
-	draw_circle(Vector2(0, -3), radius - 3, data.preview_color)
-	draw_circle(Vector2(-5, -6), 3, Color("263e33"))
-	draw_circle(Vector2(5, -6), 3, Color("263e33"))
 	if debug_view and health != null:
 		draw_rect(Rect2(-22, -radius - 15, 44, 5), Color("243b32"))
 		draw_rect(Rect2(-22, -radius - 15, 44 * health.state.health / health.state.max_health, 5), Color("d8a67e"))

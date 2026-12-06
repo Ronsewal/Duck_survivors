@@ -2,16 +2,37 @@ class_name EnemyAttack
 extends Node
 ## A normal enemy has exactly one active attack state machine.
 
+enum Phase { IDLE, WINDUP, RECOVERY }
+
 var actor: EnemyController
 var cooldown_remaining: float = 0.0
 var recovery_remaining: float = 0.0
 var windup_remaining: float = -1.0
+var attack_direction := Vector2.UP
 var _pending_target: HealthComponent
+var _cancelled: bool = false
 var _contact_remaining: float = 0.0
 
 
 func busy() -> bool:
 	return windup_remaining >= 0 or recovery_remaining > 0
+
+
+func phase() -> Phase:
+	if windup_remaining >= 0:
+		return Phase.WINDUP
+	return Phase.RECOVERY if recovery_remaining > 0 else Phase.IDLE
+
+
+func saved_target() -> HealthComponent:
+	return _pending_target if is_instance_valid(_pending_target) else null
+
+
+func _track_attack_target() -> void:
+	if TargetRegistry.eligible(_pending_target):
+		var offset := _pending_target.global_position - actor.global_position
+		if not offset.is_zero_approx():
+			attack_direction = offset.normalized()
 
 
 func can_reach(target: HealthComponent) -> bool:
@@ -31,15 +52,22 @@ func _physics_process(delta: float) -> void:
 	_contact_remaining = maxf(0, _contact_remaining - delta)
 	_apply_contact()
 	if windup_remaining >= 0:
+		_track_attack_target()
+		# Losing a target cancels this attack, even if it returns before impact.
+		_cancelled = _cancelled or not can_reach(saved_target())
 		windup_remaining -= delta
 		if windup_remaining <= 0:
 			windup_remaining = -1
-			if can_reach(_pending_target):
+			if not _cancelled:
 				_execute(_pending_target)
-				recovery_remaining = actor.data.attack.recovery
+			# Failed attacks still complete recovery before following the AI target.
+			recovery_remaining = actor.data.attack.recovery
 		return
-	if cooldown_remaining <= 0 and recovery_remaining <= 0 and can_reach(actor.target):
+	if cooldown_remaining <= 0 and recovery_remaining <= 0 and can_reach(actor.target if is_instance_valid(actor.target) else null):
 		_pending_target = actor.target
+		_cancelled = false
+		attack_direction = actor.look_direction
+		_track_attack_target()
 		windup_remaining = actor.data.attack.windup
 		# Cooldown is measured between attack starts; recovery can extend it.
 		cooldown_remaining = actor.stats.value(&"cooldown", actor.data.attack.cooldown)
@@ -50,7 +78,7 @@ func _execute(target: HealthComponent) -> void:
 	if actor.data.attack.kind == AttackData.Kind.RANGED:
 		var projectile := Projectile.new()
 		projectile.event = event
-		projectile.direction = actor.global_position.direction_to(target.global_position)
+		projectile.direction = attack_direction
 		projectile.speed = actor.data.attack.projectile_speed
 		projectile.remaining_lifetime = actor.data.attack.projectile_lifetime
 		projectile.color = Color("e99172")

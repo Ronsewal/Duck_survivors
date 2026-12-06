@@ -27,6 +27,10 @@ extends GameData
 @export var contact_interval: float = 0.8
 @export_group("Presentation")
 @export var preview_color: Color = Color("a0ac77")
+## Maximum angular speed in radians per game second.
+@export_range(0.1, 60.0, 0.1) var look_turn_speed: float = 18.0
+## Distance from the body center to the eye line, in world units.
+@export_range(0.0, 64.0, 0.5) var face_offset: float = 7.0
 @export_group("References")
 @export var attack: AttackData
 @export var loot: LootTable
@@ -48,4 +52,8 @@ func validate() -> PackedStringArray:
 		errors.append("AI update intervals must be positive and switch margin nonnegative")
 	if contact_damage < 0 or contact_interval <= 0:
 		errors.append("Invalid contact damage or interval")
+	if not is_finite(look_turn_speed) or look_turn_speed <= 0:
+		errors.append("Look turn speed must be finite and positive (radians/second)")
+	if not is_finite(face_offset) or face_offset < 0:
+		errors.append("Face offset must be finite and nonnegative")
 	return errors

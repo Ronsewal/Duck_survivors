@@ -49,6 +49,18 @@ func validate_layout() -> PackedStringArray:
 			if other.intersects(rect):
 				errors.append("Slot %s overlaps another slot" % slot.slot_id)
 		occupied.append(rect)
+	var building_ids: Array[StringName] = []
+	for slot: BuildingSlot in zone_slots:
+		building_ids.append(slot.building.id)
+	for slot: BuildingSlot in zone_slots:
+		if slot.building.upgrades == null:
+			continue
+		for node: UpgradeNodeData in slot.building.upgrades.nodes:
+			if node == null:
+				continue
+			for required: StringName in node.required_buildings:
+				if required not in building_ids:
+					errors.append("Slot %s upgrade %s requires missing building %s" % [slot.slot_id, node.id, required])
 	if headquarters_count != 1:
 		errors.append("Exactly one headquarters is required")
 	for region: SpawnRegion in find_children("*", "SpawnRegion", true, false):

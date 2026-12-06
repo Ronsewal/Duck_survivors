@@ -1,7 +1,7 @@
 # Battle Duck Survivors
 
 Локальный проект Godot 4.7.2 standard (типизированный GDScript, Compatibility).
-Реализованы M0, M1, M2, C08 и M3/B01–B02: карта, движение, HQ, враги с плавным направлением взгляда, Ghost, XP/бонусы, Pistol/Blade Orbit/Fireball, пять слотов, выбор улучшений, пауза, строительство, продажа, оборона и восстановление зданий. Улучшения, перки, доход и полноценные волны — следующие пункты.
+Реализованы M0, M1, M2, C08 и M3/B01–B03: карта, движение, HQ, враги с плавным направлением взгляда, Ghost, XP/бонусы, Pistol/Blade Orbit/Fireball, пять слотов, выбор улучшений, пауза, строительство, продажа, оборона и восстановление зданий. Графы улучшений и точные возвраты подключены; перки, доход и полноценные волны — следующие пункты.
 
 Требования: [design.md](design.md). План и критерии: [tasks.md](tasks.md).
 Актуальный прогресс: [docs/implementation_status.md](docs/implementation_status.md).
@@ -27,9 +27,9 @@ XP выпадает из врагов и подбирается при приб�
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_tests.ps1 -VerifyFailurePath
 ```
 
-Скрипт проверяет импорт, настройки, локализацию и игровые системы M1/M2/C08/B01/B01a/B02 (534 проверки), затем ненулевой код намеренно падающего теста и обычный запуск. Ошибки Godot считаются провалом даже при коде выхода 0.
+Скрипт проверяет импорт, настройки, локализацию и игровые системы M1/M2/C08/B01/B01a/B02/B03 (593 проверки), затем ненулевой код намеренно падающего теста и обычный запуск. Ошибки Godot считаются провалом даже при коде выхода 0.
 
-Строительство настраивается через BuildingSlot в сцене карты: `building`, `unlock_wave`, `initial_state`, `initial_upgrades`, `initial_paid_coins` (по умолчанию 0; бесплатные предустановки не создают монет). Дистанция до края footprint — `LevelData.building_interaction_distance` (100), запас закрытия — `building_interaction_close_margin` (12). Зоны с учетом запаса не должны пересекаться, включая будущие слоты; валидатор выделяет оба конфликтующих объекта. Начальные улучшения пока сохраняются как данные; их эффекты подключатся в B03. `BuildingData` разделяет footprint, hitbox и параметры графики. Визуальный прогон с реальными кликами: `tools/run_godot_script.ps1 -Script res://tools/capture_construction.gd -Rendered -Resolution 540x960` (или `540x1200`).
+Строительство настраивается через BuildingSlot в сцене карты: `building`, `unlock_wave`, `initial_state`, `initial_upgrades`, `initial_paid_coins` (по умолчанию 0; бесплатные предустановки не создают монет). Дистанция до края footprint — `LevelData.building_interaction_distance` (100), запас закрытия — `building_interaction_close_margin` (12). Зоны с учетом запаса не должны пересекаться, включая будущие слоты; валидатор выделяет оба конфликтующих объекта. Начальные улучшения применяются бесплатно при старте, включая повторы до лимита узла. `BuildingData` разделяет footprint, hitbox и параметры графики. Визуальный прогон с реальными кликами: `tools/run_godot_script.ps1 -Script res://tools/capture_construction.gd -Rendered -Resolution 540x960` (или `540x1200`).
 
 Направление взгляда всех четырех врагов настраивается в `EnemyData` / Presentation: `look_turn_speed` (радианы/сек.) и `face_offset` (единицы карты). Лицо следует текущей цели, при замахе — сохраненной цели атаки, при восстановлении — направлению исполненного удара/выстрела. Для повторения визуальной проверки используйте `tools/run_godot_script.ps1 -Script res://tools/capture_enemy_look.gd -Rendered -Resolution 540x960` (или `540x1200`).
 
@@ -40,3 +40,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_tests.ps1 -VerifyF
 Переводы редактируются в `ui/localization/strings.csv`; Godot генерирует соседние `.translation`. Эти два небольших ресурса также входят в исходники, чтобы самый первый запуск не ссылался на отсутствующие переводы до импорта CSV.
 
 Оборона настраивается в `BuildingData.defenses`: каждый `DefenseData` — отдельная способность/уровень, muzzle, дальность, сектор, поворот, LOS, фильтры наземных/летающих целей и лимит целей. Демо — `data/buildings/turret_defense.tres` и `turret_shot.tres`; поддерживается Projectile с общими эффектами попадания. `BuildingModules.is_active()` / `activation_changed` — общий интерфейс активности модулей. Графический smoke: `tools/run_godot_script.ps1 -Script res://tools/capture_building_modules.gd -Rendered -Resolution 540x960`.
+
+Улучшения B03: днем подойдите к построенному зданию. В прокручиваемом списке нажмите «Улучшить»; «Сбросить +N» возвращает уплаченную стоимость всех покупок узла и зависимых улучшений. Независимые направления сохраняются. HQ имеет линейное дерево `hq_tree.tres`, оружейная — ветви `armory_tree.tres`, ферма — независимые повторяемые узлы `farm_tree.tres`. Цены, требования, лимиты, изменения статов/модулей/перков/визуала редактируются в Inspector. Рост Max HP не лечит текущее HP. Производство пока лишь пересчитывается: выплаты подключатся в B05, боевые эффекты перков — в B04. Графический smoke: `tools/run_godot_script.ps1 -Script res://tools/capture_upgrades.gd -Rendered -Resolution 540x960` (также `540x1200`).

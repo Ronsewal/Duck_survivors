@@ -3,7 +3,10 @@
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_eiynk"]
 [ext_resource type="Script" path="res://data/types/building_data.gd" id="2_nk5mi"]
 
+[ext_resource type="Resource" path="res://data/buildings/hq_tree.tres" id="upgrade_tree"]
+
 [resource]
+upgrades = ExtResource("upgrade_tree")
 script = ExtResource("2_nk5mi")
 footprint = Vector2(144, 112)
 preview_color = Color(0.60784316, 0.5921569, 0.4509804, 1)

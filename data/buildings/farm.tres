@@ -3,7 +3,10 @@
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_15jll"]
 [ext_resource type="Script" path="res://data/types/building_data.gd" id="2_tigsq"]
 
+[ext_resource type="Resource" path="res://data/buildings/farm_tree.tres" id="upgrade_tree"]
+
 [resource]
+upgrades = ExtResource("upgrade_tree")
 script = ExtResource("2_tigsq")
 modules = Array[int]([2])
 construction_cost = 80

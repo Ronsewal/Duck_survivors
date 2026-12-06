@@ -81,14 +81,7 @@ func _create() -> void:
 	perk.id = &"damage_training"
 	perk.display_name = "Damage Training"
 	save_resource(perk, "res://data/perks/damage_training.tres")
-	var upgrade := UpgradeNodeData.new()
-	upgrade.id = &"armory_training_1"
-	upgrade.cost = 50
-	upgrade.perks.append(perk)
-	var tree := UpgradeTree.new()
-	tree.id = &"armory_tree"
-	tree.nodes.append(upgrade)
-	save_resource(tree, "res://data/buildings/armory_tree.tres")
+	var tree := load("res://data/buildings/armory_tree.tres") as UpgradeTree
 	var buildings: Array[BuildingData] = []
 	for index: int in 5:
 		var building := BuildingData.new()
@@ -112,6 +105,8 @@ func _create() -> void:
 			building.modules.append(BuildingData.Module.PERK)
 			building.upgrades = tree
 			building.perks.append(perk)
+		if index in [0, 1]:
+			building.upgrades = load("res://data/buildings/%s_tree.tres" % building.id) as UpgradeTree
 		save_resource(building, "res://data/buildings/%s.tres" % building.id)
 		buildings.append(building)
 	var level := LevelData.new()

@@ -139,3 +139,94 @@ func placement_is_free(slot: BuildingSlot) -> bool:
 	query.collision_mask = 1 | 2 | 64
 	query.exclude = [slot.physics_body.get_rid()]
 	return map.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func upgrade_error(slot: BuildingSlot, node_id: StringName) -> StringName:
+	var error := interaction_error(slot, map.data.building_interaction_close_margin)
+	if not error.is_empty():
+		return error
+	if not slot.is_built():
+		return &"UPGRADE_DESTROYED"
+	var tree: UpgradeTree = slot.building.upgrades
+	if tree == null or not tree.validate().is_empty():
+		return &"UPGRADE_INVALID"
+	var node := tree.get_node_data(node_id)
+	if node == null:
+		return &"UPGRADE_INVALID"
+	var selected := slot.health.state.purchased_upgrades
+	if selected.count(node_id) >= node.max_purchases:
+		return &"UPGRADE_MAX"
+	if wave < node.required_wave:
+		return &"UPGRADE_REQUIREMENTS"
+	for prerequisite: StringName in node.prerequisites:
+		if prerequisite not in selected:
+			return &"UPGRADE_REQUIREMENTS"
+	for required: StringName in node.required_buildings:
+		var found: bool = false
+		for other: BuildingSlot in slots:
+			if other.is_built() and other.building.id == required:
+				found = true
+		if not found:
+			return &"UPGRADE_REQUIREMENTS"
+	for bought: StringName in selected:
+		var previous := tree.get_node_data(bought)
+		if previous == null:
+			return &"UPGRADE_INVALID"
+		if bought != node_id and not node.exclusive_group.is_empty() and node.exclusive_group == previous.exclusive_group:
+			return &"UPGRADE_EXCLUSIVE"
+	var proposed: Array[StringName] = selected.duplicate()
+	proposed.append(node_id)
+	if not slot.upgrade_configuration(proposed).validate().is_empty():
+		return &"UPGRADE_INVALID"
+	if not wallet.can_afford(node.cost):
+		return &"BUILD_NO_COINS"
+	return &""
+
+
+func purchase_upgrade(slot: BuildingSlot, node_id: StringName, expected_revision: int) -> StringName:
+	if is_instance_valid(slot) and slot in slots and slot.transaction_revision != expected_revision:
+		return &"BUILD_STALE"
+	var error := upgrade_error(slot, node_id)
+	if not error.is_empty():
+		return error
+	if slot.transaction_revision != expected_revision:
+		return &"BUILD_STALE"
+	_busy = true
+	var paid: int = slot.building.upgrades.get_node_data(node_id).cost
+	var committed := wallet.exchange(-paid, slot._purchase_upgrade.bind(node_id, paid))
+	_busy = false
+	changed.emit()
+	return &"" if committed else &"BUILD_BUSY"
+
+
+func reset_error(slot: BuildingSlot, node_id: StringName) -> StringName:
+	var error := interaction_error(slot, map.data.building_interaction_close_margin)
+	if not error.is_empty():
+		return error
+	if slot.building.upgrades == null or not slot.building.upgrades.validate().is_empty():
+		return &"UPGRADE_INVALID"
+	if node_id not in slot.health.state.purchased_upgrades:
+		return &"UPGRADE_NOT_BOUGHT"
+	var remaining: Array[StringName] = []
+	var removed := slot.reset_ids(node_id)
+	for purchased: StringName in slot.health.state.purchased_upgrades:
+		if purchased not in removed:
+			remaining.append(purchased)
+	if not slot.upgrade_configuration(remaining).validate().is_empty():
+		return &"UPGRADE_INVALID"
+	return &""
+
+
+func reset_upgrade(slot: BuildingSlot, node_id: StringName, expected_revision: int) -> StringName:
+	var error := reset_error(slot, node_id)
+	if not error.is_empty():
+		return error
+	if slot.transaction_revision != expected_revision:
+		return &"BUILD_STALE"
+	var removed := slot.reset_ids(node_id)
+	var refund := slot.reset_refund(removed)
+	_busy = true
+	var committed := wallet.exchange(refund, slot._reset_upgrade.bind(removed, refund))
+	_busy = false
+	changed.emit()
+	return &"" if committed else &"BUILD_BUSY"

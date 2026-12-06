@@ -57,4 +57,6 @@ func validate() -> PackedStringArray:
 			errors.append("Missing defense mount")
 		else:
 			errors.append_array(defense.validate())
+	if upgrades != null:
+		errors.append_array(upgrades.validate())
 	return errors

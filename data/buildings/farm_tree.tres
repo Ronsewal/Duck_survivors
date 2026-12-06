@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+
+[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_node"]
+[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+
+[sub_resource type="Resource" id="Node_0"]
+script = ExtResource("1_node")
+id = &"farm_output"
+cost = 35
+display_name = "UPGRADE_OUTPUT"
+max_purchases = 3
+stat_changes = {&"production_per_night": 15.0}
+
+[sub_resource type="Resource" id="Node_1"]
+script = ExtResource("1_node")
+id = &"farm_walls"
+cost = 25
+display_name = "UPGRADE_WALLS"
+max_purchases = 2
+stat_changes = {&"max_health": 75.0}
+
+[resource]
+script = ExtResource("2_tree")
+id = &"farm_tree"
+nodes = Array[ExtResource("1_node")]([SubResource("Node_0"), SubResource("Node_1")])

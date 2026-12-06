@@ -7,13 +7,28 @@ signal activation_changed(kind: BuildingData.Module, active: bool)
 var slot: BuildingSlot
 var combat_enabled: bool = false
 var weapons: Array[DefenseWeapon] = []
+var _registry: TargetRegistry
+var _projectiles: Node2D
+var _effects: EffectSystem
 var _active: Dictionary[int, bool] = {}
 
 
 func configure(source: BuildingSlot, registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem) -> void:
 	slot = source
-	if BuildingData.Module.DEFENSE in slot.building.modules:
-		for config: DefenseData in slot.building.defenses:
+	_registry = registry
+	_projectiles = projectiles
+	_effects = effects
+	rebuild()
+
+
+func rebuild() -> void:
+	for weapon: DefenseWeapon in weapons:
+		weapon.enabled = false
+		weapon.pivot.queue_free()
+		weapon.queue_free()
+	weapons.clear()
+	if BuildingData.Module.DEFENSE in slot.effective_building.modules:
+		for config: DefenseData in slot.effective_building.defenses:
 			var pivot := Node2D.new()
 			pivot.rotation = deg_to_rad(config.facing_degrees)
 			slot.add_child(pivot)
@@ -28,9 +43,9 @@ func configure(source: BuildingSlot, registry: TargetRegistry, projectiles: Node
 			weapon.ability_level = config.ability_level
 			weapon.owner_health = slot.health
 			weapon.owner_stats = StatBlock.new()
-			weapon.registry = registry
-			weapon.projectile_parent = projectiles
-			weapon.effects_system = effects
+			weapon.registry = _registry
+			weapon.projectile_parent = _projectiles
+			weapon.effects_system = _effects
 			weapon.muzzle = muzzle
 			weapon.enabled = false
 			add_child(weapon)
@@ -43,7 +58,7 @@ func is_active(kind: BuildingData.Module) -> bool:
 
 
 func production_amount() -> int:
-	return slot.building.production_per_night if is_active(BuildingData.Module.PRODUCTION) else 0
+	return slot.effective_building.production_per_night if is_active(BuildingData.Module.PRODUCTION) else 0
 
 
 func set_combat_enabled(value: bool) -> void:
@@ -53,7 +68,7 @@ func set_combat_enabled(value: bool) -> void:
 
 func sync() -> void:
 	for kind: int in BuildingData.Module.values():
-		var active: bool = slot.is_built() and slot.health.is_alive() and kind in slot.building.modules
+		var active: bool = slot.is_built() and slot.health.is_alive() and kind in slot.effective_building.modules
 		if kind == BuildingData.Module.DEFENSE:
 			active = active and combat_enabled
 		var previous := is_active(kind)

@@ -15,6 +15,9 @@ signal changed(slot: BuildingSlot)
 @export var initial_upgrades: Array[StringName] = []
 @export_range(0, 1000000000) var initial_paid_coins: int = 0
 
+var effective_building: BuildingData
+var upgrade_payments: Array[Dictionary] = []
+
 var health: HealthComponent
 var module_host: BuildingModules
 var physics_body: StaticBody2D
@@ -71,6 +74,9 @@ func _ready() -> void:
 	_sprite.scale = building.visual_scale
 	_sprite.position = building.visual_offset
 	add_child(_sprite)
+	for upgrade_id: StringName in initial_upgrades:
+		upgrade_payments.append({"id": upgrade_id, "paid": 0})
+	_recalculate_upgrades()
 	_sync_state(false)
 
 
@@ -138,7 +144,9 @@ func _construct(paid_coins: int) -> void:
 	transaction_revision += 1
 	invested_coins = paid_coins
 	runtime_state = InitialState.BUILT
+	upgrade_payments.clear()
 	health.state.purchased_upgrades.clear()
+	_recalculate_upgrades()
 	health.state.level = 1
 	health.restore_full()
 	_sync_state()
@@ -149,7 +157,9 @@ func _sell() -> void:
 	transaction_revision += 1
 	invested_coins = 0
 	runtime_state = InitialState.EMPTY
+	upgrade_payments.clear()
 	health.state.purchased_upgrades.clear()
+	_recalculate_upgrades()
 	health.state.level = 0
 	_sync_state()
 	changed.emit(self)
@@ -170,7 +180,8 @@ func _sync_state(deferred: bool = true) -> void:
 		physics_body.collision_layer = movement_layer
 		_hitbox.collision_layer = damage_layer
 	_bar.visible = built
-	_sprite.texture = building.destroyed_texture if runtime_destroyed else building.texture
+	var presentation: BuildingData = effective_building if effective_building != null else building
+	_sprite.texture = presentation.destroyed_texture if runtime_destroyed else presentation.texture
 	_sprite.visible = runtime_state != InitialState.EMPTY and _sprite.texture != null
 	if module_host != null:
 		module_host.sync()
@@ -195,28 +206,13 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("An empty slot cannot have investments or upgrades")
 	if building.is_headquarters() and initial_state != InitialState.BUILT:
 		errors.append("HQ must start built")
-	var known: Array[StringName] = []
 	if building.upgrades != null:
-		for upgrade: UpgradeNodeData in building.upgrades.nodes:
-			if upgrade != null:
-				known.append(upgrade.id)
-	var selected: Array[StringName] = []
-	var exclusive: Array[StringName] = []
-	for upgrade_id: StringName in initial_upgrades:
-		if upgrade_id not in known or upgrade_id in selected:
-			errors.append("Unknown or duplicate initial upgrade: %s" % upgrade_id)
-		selected.append(upgrade_id)
-	if building.upgrades != null:
-		for upgrade: UpgradeNodeData in building.upgrades.nodes:
-			if upgrade == null or upgrade.id not in initial_upgrades:
-				continue
-			for prerequisite: StringName in upgrade.prerequisites:
-				if prerequisite not in initial_upgrades:
-					errors.append("Missing initial prerequisite: %s" % prerequisite)
-			if not upgrade.exclusive_group.is_empty():
-				if upgrade.exclusive_group in exclusive:
-					errors.append("Exclusive initial upgrades: %s" % upgrade.exclusive_group)
-				exclusive.append(upgrade.exclusive_group)
+		errors.append_array(building.upgrades.validate())
+		errors.append_array(building.upgrades.selection_errors(initial_upgrades))
+		if building.upgrades.validate().is_empty() and building.upgrades.selection_errors(initial_upgrades).is_empty():
+			errors.append_array(upgrade_configuration(initial_upgrades).validate())
+	elif not initial_upgrades.is_empty():
+		errors.append("Initial upgrades require an upgrade tree")
 	return errors
 
 
@@ -261,12 +257,13 @@ func _draw() -> void:
 		draw_line(Vector2(-10, 0), Vector2(10, 0), Color("b4c598"), 2)
 		draw_line(Vector2(0, -10), Vector2(0, 10), Color("b4c598"), 2)
 		return
-	if building.texture != null:
+	if _sprite != null and _sprite.texture != null:
 		return
 	draw_rect(Rect2(rect.position + Vector2(8, 12), rect.size), Color(0.06, 0.14, 0.12, 0.35))
 	draw_rect(rect.grow(4), Color("1d342f"))
-	draw_rect(rect, building.preview_color)
-	draw_rect(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.55)), building.preview_color.lightened(0.13))
+	var paint: Color = effective_building.preview_color if effective_building != null else building.preview_color
+	draw_rect(rect, paint)
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.55)), paint.lightened(0.13))
 	if building.is_headquarters():
 		draw_rect(Rect2(-15, 5, 30, rect.size.y / 2 - 5), Color("233f37"))
 		draw_line(Vector2(-28, -25), Vector2(28, -25), Color("f2d38a"), 8)
@@ -282,3 +279,98 @@ func _on_destroyed(event: DamageEvent) -> void:
 	_sync_state()
 	changed.emit(self)
 	destroyed.emit(self, event)
+
+
+func upgrade_configuration(selected: Array[StringName]) -> BuildingData:
+	var result := building.duplicate(false) as BuildingData
+	result.modules = building.modules.duplicate()
+	result.defenses = building.defenses.duplicate()
+	result.perks = building.perks.duplicate()
+	# Runtime configuration has no graph: validation must not recurse into itself.
+	result.upgrades = null
+	if building.upgrades == null:
+		return result
+	for node_id: StringName in selected:
+		var node := building.upgrades.get_node_data(node_id)
+		if node == null:
+			continue
+		for stat: StringName in node.stat_changes:
+			result.set(stat, float(result.get(stat)) + node.stat_changes[stat])
+		for kind: BuildingData.Module in node.remove_modules:
+			result.modules.erase(kind)
+			if kind == BuildingData.Module.DEFENSE:
+				result.defenses.clear()
+		for kind: BuildingData.Module in node.add_modules:
+			if kind not in result.modules:
+				result.modules.append(kind)
+		result.defenses.append_array(node.add_defenses)
+		for perk_id: StringName in node.remove_perks:
+			for i: int in range(result.perks.size() - 1, -1, -1):
+				if result.perks[i].id == perk_id:
+					result.perks.remove_at(i)
+		result.perks.append_array(node.perks)
+		if node.texture != null:
+			result.texture = node.texture
+		if node.preview_color.a > 0:
+			result.preview_color = node.preview_color
+	return result
+
+
+func _recalculate_upgrades() -> void:
+	effective_building = upgrade_configuration(health.state.purchased_upgrades)
+	var modifiers: Array[StatModifier] = [
+		StatModifier.new(&"max_health", effective_building.max_health - building.max_health),
+		StatModifier.new(&"armor", effective_building.armor - building.armor),
+	]
+	health.stats.set_source(&"building_upgrades", modifiers)
+	if module_host != null:
+		module_host.rebuild()
+
+
+func _purchase_upgrade(node_id: StringName, paid: int) -> void:
+	transaction_revision += 1
+	upgrade_payments.append({"id": node_id, "paid": paid})
+	invested_coins += paid
+	health.state.purchased_upgrades.append(node_id)
+	_recalculate_upgrades()
+	_sync_state()
+	changed.emit(self)
+
+
+func reset_ids(node_id: StringName) -> Array[StringName]:
+	var removed: Array[StringName] = [node_id]
+	var pending: bool = true
+	while pending:
+		pending = false
+		for purchased: StringName in health.state.purchased_upgrades:
+			var node := building.upgrades.get_node_data(purchased)
+			if purchased in removed or node == null:
+				continue
+			for required: StringName in node.prerequisites:
+				if required in removed:
+					removed.append(purchased)
+					pending = true
+					break
+	return removed
+
+
+func reset_refund(removed: Array[StringName]) -> int:
+	var total: int = 0
+	for payment: Dictionary in upgrade_payments:
+		if payment.id in removed:
+			total += int(payment.paid)
+	return total
+
+
+func _reset_upgrade(removed: Array[StringName], refund: int) -> void:
+	transaction_revision += 1
+	for i: int in range(upgrade_payments.size() - 1, -1, -1):
+		if upgrade_payments[i].id in removed:
+			upgrade_payments.remove_at(i)
+	for i: int in range(health.state.purchased_upgrades.size() - 1, -1, -1):
+		if health.state.purchased_upgrades[i] in removed:
+			health.state.purchased_upgrades.remove_at(i)
+	invested_coins -= refund
+	_recalculate_upgrades()
+	_sync_state()
+	changed.emit(self)

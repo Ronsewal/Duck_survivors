@@ -77,3 +77,19 @@ BUILD_BLOCKED,Move away from the building footprint.,Освободи место
 BUILD_HQ_NO_SELL,Headquarters cannot be sold.,Штаб нельзя продать.
 BUILD_EMPTY,There is no building to sell.,На слоте нет здания для продажи.
 BUILD_STALE,The building state changed. Open the panel again.,Состояние здания изменилось. Открой панель снова.
+UPGRADE_ROW,%s | %d/%d | %d coins,%s | %d/%d | %d монет
+UPGRADE_BUY,Upgrade,Улучшить
+UPGRADE_RESET,Reset,Сбросить
+UPGRADE_RESET_CASCADE,Refund all purchases of this node and its dependent upgrades.,Вернуть стоимость всех покупок этого узла и зависимых улучшений.
+UPGRADE_INVALID,Unknown upgrade.,Неизвестное улучшение.
+UPGRADE_REQUIREMENTS,Required upgrades or buildings are missing or the wave is locked.,Не выполнены требования к улучшениям или зданиям либо не открыта волна.
+UPGRADE_EXCLUSIVE,Another branch has already been chosen.,Уже выбрана другая ветка.
+UPGRADE_MAX,Maximum purchases reached.,Достигнут предел покупок.
+UPGRADE_NOT_BOUGHT,This upgrade has not been purchased.,Это улучшение ещё не куплено.
+UPGRADE_DESTROYED,Destroyed buildings cannot be upgraded.,Разрушенное здание нельзя улучшить.
+UPGRADE_TRAINING,Training,Подготовка
+UPGRADE_HEAVY,Heavy specialization,Тяжелая специализация
+UPGRADE_LIGHT,Light specialization,Легкая специализация
+UPGRADE_OUTPUT,Production +15 per night,Доход +15 за ночь
+UPGRADE_WALLS,Reinforced walls,Укрепленные стены
+UPGRADE_HQ_SECOND,Second wall tier,Второй ярус стен

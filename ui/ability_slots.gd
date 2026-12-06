@@ -1,13 +1,23 @@
 class_name AbilitySlots
 extends VBoxContainer
 
+class SlotButton extends Button:
+	func _make_custom_tooltip(for_text: String) -> Object:
+		var label := Label.new()
+		label.text = for_text
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = minf(640, get_viewport_rect().size.x - 48)
+		label.add_theme_font_size_override("font_size", 28)
+		return label
+
+
 var buttons: Array[Button] = []
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
 	for index: int in 5:
-		var button := Button.new()
+		var button := SlotButton.new()
 		button.custom_minimum_size = Vector2(170, 108)
 		button.add_theme_constant_override("icon_max_width", 52)
 		button.expand_icon = true

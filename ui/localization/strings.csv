@@ -109,3 +109,7 @@ PERK_TARGET_3,Specific ability,Выбранная способность
 PERK_TARGET_4,Ability tag,Тег способности
 PERK_TARGET_5,Defense,Оборона
 ECONOMY_FORECAST,Next night without losses: +%d production / +%d reward,Следующая ночь без потерь: +%d производство / +%d награда
+EVOLUTION_FROM,Evolution of %s,Эволюция: %s
+EVOLUTION_REPLACEMENT,Replaces the original slot,Замена в прежнем слоте
+TWIN_PISTOL,Twin Pistol,Спаренный пистолет
+TWIN_PISTOL_DESCRIPTION,Armory research evolves the pistol into a piercing triple volley,Исследование оружейной превращает пистолет в пробивающий тройной залп

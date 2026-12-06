@@ -13,7 +13,7 @@ value = 1.0
 [resource]
 script = ExtResource("3_o3i5g")
 max_health = 200.0
-modules = Array[int]([3])
+modules = Array[int]([3, 5])
 construction_cost = 120
 upgrades = ExtResource("4_2cvp5")
 perk_assignments = Array[ExtResource("1_q0h5h")]([SubResource("Assignment_damage")])

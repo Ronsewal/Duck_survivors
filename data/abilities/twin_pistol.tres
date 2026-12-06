@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="1"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/pistol.tres" id="3"]
+[ext_resource type="Script" path="res://data/types/research_requirement.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/abilities/pistol_icon.svg" id="5"]
+
+[sub_resource type="Resource" id="Research"]
+script = ExtResource("4")
+building_id = &"armory"
+upgrade_id = &"armory_training_1"
+
+[sub_resource type="Resource" id="Level"]
+script = ExtResource("2")
+damage = 28.0
+cooldown = 0.65
+amount = 3
+pierce = 2
+spread_degrees = 12.0
+
+[resource]
+script = ExtResource("1")
+id = &"TwinPistol"
+display_name = "TWIN_PISTOL"
+description = "TWIN_PISTOL_DESCRIPTION"
+levels = Array[ExtResource("2")]([SubResource("Level")])
+evolution_from = ExtResource("3")
+research_requirements = Array[ExtResource("4")]([SubResource("Research")])
+icon = ExtResource("5")
+projectile_color = Color(0.8, 0.95, 1, 1)

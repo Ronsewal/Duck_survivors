@@ -57,7 +57,7 @@ func choose(ability_id: StringName) -> bool:
 
 
 func choose_fallback() -> bool:
-	if progress.pending_levelups <= 0 or not fallback_available:
+	if progress.pending_levelups <= 0 or not fallback_available or not loadout.available(progress.level).is_empty():
 		return false
 	loadout.fallback_bonus += loadout.data.fallback_damage_bonus
 	loadout.changed.emit()

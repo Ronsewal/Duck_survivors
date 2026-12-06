@@ -5,6 +5,7 @@ extends Node2D
 @export var progression_ui_enabled: bool = true
 @export var sandbox_enemies: Array[EnemyData] = []
 @export var sandbox_abilities: Array[AbilityData] = []
+@export var research_abilities: Array[AbilityData] = []
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 var player: PlayerController
@@ -23,6 +24,7 @@ var choices: LevelUpChoices
 var pause_controller: PauseController
 var construction: ConstructionService
 var perks: PerkSystem
+var research: ResearchSystem
 var _perk_label: Label
 var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
@@ -41,6 +43,8 @@ func _ready() -> void:
 	for enemy: EnemyData in sandbox_enemies:
 		sandbox_roots.append(enemy)
 	for ability: AbilityData in sandbox_abilities:
+		sandbox_roots.append(ability)
+	for ability: AbilityData in research_abilities:
 		sandbox_roots.append(ability)
 	errors.append_array(DataCatalog.validate(sandbox_roots))
 	if not errors.is_empty():
@@ -112,6 +116,7 @@ func _ready() -> void:
 	_update_experience()
 	var library: Array[AbilityData] = [player.data.starting_ability]
 	library.append_array(sandbox_abilities)
+	library.append_array(research_abilities)
 	loadout = AbilityLoadout.new(player.data, library)
 	choices = LevelUpChoices.new(loadout, experience, 20261206)
 	pause_controller = PauseController.new()
@@ -142,12 +147,17 @@ func _ready() -> void:
 		debug_panel.get_node("Tools/Geometry").toggled.connect(_set_debug_view)
 		debug_panel.get_node("Tools/XP").pressed.connect(_debug_experience)
 		debug_panel.get_node("Tools/Coins").pressed.connect(_debug_coins)
-		debug_panel.get_node("Abilities/Pistol").toggled.connect(_toggle_ability.bind(player.data.starting_ability.id))
+		debug_panel.get_node("Abilities/Pistol").toggled.connect(_toggle_starting_ability)
 		for ability: AbilityData in sandbox_abilities:
 			debug_panel.get_node("Abilities/%s" % ability.id).toggled.connect(_toggle_ability.bind(ability.id))
 	construction = ConstructionService.new()
 	add_child(construction)
 	construction.configure(map, player)
+	research = ResearchSystem.new()
+	add_child(research)
+	loadout.research = research
+	research.configure(construction.slots)
+	research.changed.connect(choices.roll)
 	perks = PerkSystem.new()
 	add_child(perks)
 	perks.configure(player, construction.slots, weapons, loadout.starting_id)
@@ -277,6 +287,10 @@ func _debug_coins() -> void:
 		construction.wallet.exchange(100)
 
 
+func _toggle_starting_ability(value: bool) -> void:
+	_toggle_ability(value, loadout.starting_id)
+
+
 func _toggle_ability(value: bool, ability_id: StringName) -> void:
 	if OS.is_debug_build() and not defeated and weapons.has(ability_id):
 		if value:
@@ -290,6 +304,14 @@ func _toggle_ability(value: bool, ability_id: StringName) -> void:
 
 func _sync_loadout() -> void:
 	player.state.ability_levels = loadout.levels.duplicate()
+	for ability_id: StringName in weapons.keys():
+		if ability_id in loadout.retired_ids:
+			var previous: AutoWeapon = weapons[ability_id]
+			previous.enabled = false
+			if previous.orbit != null:
+				previous.orbit.queue_free()
+			previous.queue_free()
+			weapons.erase(ability_id)
 	for ability_id: StringName in loadout.levels:
 		if not weapons.has(ability_id):
 			var extra := AutoWeapon.new()
@@ -309,6 +331,10 @@ func _sync_loadout() -> void:
 		var toggle := get_node_or_null("HUD/Layout/Footer/Content/Debug/Abilities/%s" % control_name) as BaseButton
 		if toggle != null:
 			toggle.set_pressed_no_signal(weapons[ability_id].enabled)
+	weapon = weapons[loadout.starting_id]
+	if perks != null:
+		perks.starting_id = loadout.starting_id
+		perks.refresh()
 	if loadout.fallback_bonus > 0:
 		var modifiers: Array[StatModifier] = [StatModifier.new(&"damage", loadout.fallback_bonus)]
 		player.stats.set_source(&"level_up_fallback", modifiers)
@@ -345,7 +371,10 @@ func _update_level_up() -> void:
 		card.visible = index < choices.offers.size() or (index == 0 and choices.fallback_available)
 		if index < choices.offers.size():
 			var ability: AbilityData = choices.offers[index]
-			card.text = AbilityDescriptions.preview(ability, loadout.levels.get(ability.id, 0), perks.ability_stats(ability) if perks != null else player.stats)
+			var replaces_starting: bool = ability.evolution_from != null and ability.evolution_from.id == loadout.starting_id
+			card.text = AbilityDescriptions.preview(ability, loadout.levels.get(ability.id, 0), perks.ability_stats(ability, replaces_starting) if perks != null else player.stats)
+			if ability.evolution_from != null and not loadout.levels.has(ability.id):
+				card.text = tr("EVOLUTION_FROM") % tr(ability.evolution_from.display_name) + "\n" + card.text
 		elif index == 0 and choices.fallback_available:
 			card.text = tr("FALLBACK_DAMAGE") % player.data.fallback_damage_bonus
 	content.get_node("Actions/Reroll").text = tr("REROLL_BUTTON") % choices.rerolls_remaining

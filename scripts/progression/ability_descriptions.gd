@@ -7,6 +7,8 @@ static func preview(ability: AbilityData, current_level: int, stats: StatBlock) 
 	var previous: AbilityLevelData = ability.levels[maxi(0, current_level - 1)]
 	var title: String = TranslationServer.translate(ability.display_name)
 	var rank: String = TranslationServer.translate("NEW_ABILITY") if current_level == 0 else TranslationServer.translate("ABILITY_RANK") % [current_level + 1, ability.level_cap()]
+	if current_level == 0 and ability.evolution_from != null:
+		rank = TranslationServer.translate("EVOLUTION_REPLACEMENT")
 	var damage: float = stats.resolve(&"damage", next.damage)
 	var old_damage: float = stats.resolve(&"damage", previous.damage)
 	var damage_text: String = TranslationServer.translate("DAMAGE_VALUE") % damage

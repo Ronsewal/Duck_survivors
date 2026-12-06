@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/maps/test_map.tscn" id="2"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://ui/pause_panel.tscn" id="14"]
 [ext_resource type="Script" path="res://ui/ability_slots.gd" id="15"]
 [ext_resource type="PackedScene" path="res://ui/construction_panel.tscn" id="16"]
+[ext_resource type="Resource" path="res://data/abilities/twin_pistol.tres" id="17"]
 
 [sub_resource type="StyleBoxFlat" id="HeaderStyle"]
 bg_color = Color(0.06, 0.12, 0.105, 0.94)
@@ -30,6 +31,7 @@ content_margin_bottom = 28.0
 script = ExtResource("1")
 sandbox_enemies = Array[ExtResource("9")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
 sandbox_abilities = Array[ExtResource("12")]([ExtResource("10"), ExtResource("11")])
+research_abilities = Array[ExtResource("12")]([ExtResource("17")])
 
 [node name="Map" parent="." instance=ExtResource("2")]
 

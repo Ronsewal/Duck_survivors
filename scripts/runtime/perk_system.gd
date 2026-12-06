@@ -82,7 +82,7 @@ func _record(slot: BuildingSlot, perk: PerkData, value: float) -> void:
 	sources.append({"slot": slot, "perk": perk, "value": value, "active": active, "reason": reason, "in_range": in_range})
 
 
-func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot) -> Array[StatModifier]:
+func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot, replaces_starting: bool = false) -> Array[StatModifier]:
 	var result: Array[StatModifier] = []
 	for source: Dictionary in sources:
 		var perk: PerkData = source.perk
@@ -99,7 +99,7 @@ func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot) -> 
 				PerkData.Target.ALL_ABILITIES:
 					applies = true
 				PerkData.Target.STARTING_ABILITY:
-					applies = ability.id == starting_id
+					applies = ability.id == starting_id or replaces_starting
 				PerkData.Target.ABILITY:
 					applies = ability.id == perk.ability_id
 				PerkData.Target.TAG:
@@ -122,9 +122,9 @@ func _apply(stats: StatBlock, point: Vector2, ability: AbilityData, defense: Bui
 	return true
 
 
-func ability_stats(ability: AbilityData) -> StatBlock:
+func ability_stats(ability: AbilityData, replaces_starting: bool = false) -> StatBlock:
 	var result := player.stats.scoped()
-	result.set_source(&"building_perks", _modifiers(player.global_position, ability, null))
+	result.set_source(&"building_perks", _modifiers(player.global_position, ability, null, replaces_starting))
 	return result
 
 

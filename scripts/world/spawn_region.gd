@@ -36,6 +36,15 @@ func sample_position(rng: RandomNumberGenerator) -> Vector2:
 	return to_global(point)
 
 
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	if region_id.is_empty() or spawn_group.is_empty():
+		errors.append("Spawn region ID and group are required")
+	if not size.is_finite() or size.x <= 0 or size.y <= 0:
+		errors.append("Spawn region size must be finite and positive")
+	return errors
+
+
 func _draw() -> void:
 	if not Engine.is_editor_hint():
 		return

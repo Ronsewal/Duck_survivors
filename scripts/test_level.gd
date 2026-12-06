@@ -1,5 +1,5 @@
 extends Node2D
-## Combat sandbox with an opt-in full-session controller (scheduler arrives in W02).
+## Combat sandbox with an opt-in full session and spawn scheduler.
 
 @export var combat_enabled: bool = true
 @export var progression_ui_enabled: bool = true
@@ -27,6 +27,8 @@ var construction: ConstructionService
 var perks: PerkSystem
 var research: ResearchSystem
 var session: SessionController
+var scheduler: SpawnScheduler
+var spawn_placement: SpawnPlacement
 var _perk_label: Label
 var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
@@ -192,6 +194,15 @@ func enable_session() -> void:
 	session.phase_changed.connect(_session_phase_changed)
 	session.ended.connect(_stop_simulation)
 	session.configure(construction, registry)
+	spawn_placement = SpawnPlacement.new()
+	spawn_placement.map = map
+	spawn_placement.navigation = navigation
+	spawn_placement.visible_rect = func() -> Rect2:
+		var viewport := get_viewport()
+		return viewport.get_canvas_transform().affine_inverse() * viewport.get_visible_rect()
+	scheduler = SpawnScheduler.new()
+	add_child(scheduler)
+	scheduler.configure(session, spawn_enemy, spawn_placement.choose)
 	construction_ui.get_node("Status/Content/Row/PhaseToggle").hide()
 
 
@@ -285,6 +296,8 @@ func _physics_process(delta: float) -> void:
 
 func _update_metrics() -> void:
 	$HUD/Layout/Footer/Content/Metrics.text = tr("SANDBOX_METRICS") % [registry.targets(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY).size(), projectiles.get_child_count(), kills]
+	if scheduler != null and not scheduler.last_error.is_empty():
+		$HUD/Layout/Footer/Content/Metrics.text += "\n" + scheduler.last_error
 
 
 func _notification(what: int) -> void:

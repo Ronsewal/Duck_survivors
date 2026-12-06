@@ -17,6 +17,7 @@ var target: HealthComponent
 var simulation_enabled: bool = true
 var debug_view: bool = false
 var random_seed: int = 1
+var spawn_source: Dictionary = {}
 var current_distraction_chance: float = 1.0
 var _target_rng := RandomNumberGenerator.new()
 var _player_in_detection_radius: bool = false

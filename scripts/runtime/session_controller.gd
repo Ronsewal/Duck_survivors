@@ -17,6 +17,8 @@ var registry: TargetRegistry
 var sequence: WaveSequenceData
 ## Returns {events_complete: bool, queue_empty: bool}. Missing data blocks completion.
 var scheduler_status: Callable
+## Optional scheduler/map validation. An invalid wave must remain in preparation.
+var wave_validation: Callable
 var _transitioning: bool = false
 var _completion_queued: bool = false
 var _paid: bool = false
@@ -42,6 +44,8 @@ func start_wave() -> bool:
 	if sequence == null or wave > sequence.waves.size() or not _hq_alive():
 		return false
 	if construction.player.life_state != PlayerController.LifeState.ALIVE:
+		return false
+	if wave_validation.is_valid() and not wave_validation.call(sequence.waves[wave - 1]):
 		return false
 	_transitioning = true
 	var started := construction.set_phase(ConstructionService.Phase.NIGHT)

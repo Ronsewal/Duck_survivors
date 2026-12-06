@@ -64,6 +64,8 @@ func validate_layout() -> PackedStringArray:
 	if headquarters_count != 1:
 		errors.append("Exactly one headquarters is required")
 	for region: SpawnRegion in find_children("*", "SpawnRegion", true, false):
+		for issue: String in region.validate():
+			errors.append("Spawn %s: %s" % [region.region_id, issue])
 		if region.region_id.is_empty() or region.region_id in ids or region.spawn_group.is_empty():
 			errors.append("Invalid spawn region ID or group")
 		ids.append(region.region_id)

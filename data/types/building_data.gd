@@ -1,3 +1,4 @@
+@tool
 class_name BuildingData
 extends GameData
 
@@ -25,6 +26,7 @@ enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, 
 @export var perks: Array[PerkData] = []
 @export var perk_assignments: Array[PerkAssignment] = []
 @export var defenses: Array[DefenseData] = []
+@export var healing: HealingData
 
 
 func is_headquarters() -> bool:
@@ -49,6 +51,14 @@ func validate() -> PackedStringArray:
 		errors.append("Building costs and production cannot be negative")
 	if production_per_night > 0 and Module.PRODUCTION not in modules:
 		errors.append("Production requires the production module")
+	for kind: Module in modules:
+		if modules.count(kind) > 1:
+			errors.append("Duplicate entry in modules: %s" % kind)
+			break
+	if (Module.HEALING in modules) != (healing != null):
+		errors.append("Healing module requires a healing configuration and vice versa")
+	if healing != null:
+		errors.append_array(healing.validate())
 	if Module.DEFENSE in modules and defenses.is_empty():
 		errors.append("Defense module requires at least one weapon mount")
 	if not defenses.is_empty() and Module.DEFENSE not in modules:

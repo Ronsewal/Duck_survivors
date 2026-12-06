@@ -224,7 +224,7 @@ func effect_snapshots(values: AbilityLevelData) -> Array[EffectSnapshot]:
 		snapshot.radius = owner_stats.resolve(&"area", snapshot.radius)
 		snapshot.duration = owner_stats.resolve(&"duration", snapshot.duration)
 		snapshot.interval = maxf(0.01, owner_stats.resolve(&"hit_interval", snapshot.interval))
-		if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.BURNING, EffectData.Kind.POISON]:
+		if effect.kind in [EffectData.Kind.DAMAGE, EffectData.Kind.BURNING, EffectData.Kind.POISON] or snapshot.overrides_attack_damage:
 			snapshot.amount = owner_stats.resolve(&"damage", snapshot.amount)
 		if effect.kind in [EffectData.Kind.BURNING, EffectData.Kind.POISON, EffectData.Kind.SLOW, EffectData.Kind.ARMOR_REDUCTION, EffectData.Kind.KNOCKBACK]:
 			snapshot.amount *= owner_stats.resolve(&"status_efficiency", 1.0)

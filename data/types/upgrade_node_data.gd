@@ -1,3 +1,4 @@
+@tool
 class_name UpgradeNodeData
 extends GameData
 
@@ -13,6 +14,8 @@ extends GameData
 @export var add_modules: Array[BuildingData.Module] = []
 @export var remove_modules: Array[BuildingData.Module] = []
 @export var add_defenses: Array[DefenseData] = []
+## Assign when enabling Healing, or to replace an existing module's parameters.
+@export var healing: HealingData
 @export var perks: Array[PerkData] = []
 @export var perk_assignments: Array[PerkAssignment] = []
 @export var remove_perks: Array[StringName] = []
@@ -32,6 +35,10 @@ func validate() -> PackedStringArray:
 	for kind: BuildingData.Module in add_modules:
 		if kind in remove_modules:
 			errors.append("Cannot both add and remove a module")
+	if healing != null:
+		errors.append_array(healing.validate())
+		if BuildingData.Module.HEALING in remove_modules:
+			errors.append("Cannot configure and remove Healing in the same upgrade")
 	for defense: DefenseData in add_defenses:
 		if defense == null:
 			errors.append("Missing upgrade defense")

@@ -10,19 +10,30 @@ var weapons: Array[DefenseWeapon] = []
 var _registry: TargetRegistry
 var _projectiles: Node2D
 var _effects: EffectSystem
+var _buildings: Array[BuildingSlot] = []
 var _active: Dictionary[int, bool] = {}
 
 
 func _physics_process(delta: float) -> void:
-	if slot != null and slot.is_built() and combat_enabled:
-		slot.health.heal(slot.health.stats.value(&"health_regeneration") * delta)
+	if slot == null or not slot.is_built() or not combat_enabled:
+		return
+	slot.health.heal(slot.health.stats.value(&"health_regeneration") * delta)
+	if not is_active(BuildingData.Module.HEALING):
+		return
+	var config := slot.effective_building.healing
+	for target: BuildingSlot in _buildings:
+		if not is_instance_valid(target) or target == slot or not target.is_built():
+			continue
+		if target.health.state.health < target.health.state.max_health and slot.global_position.distance_squared_to(target.global_position) <= config.radius * config.radius:
+			target.health.heal(config.health_per_second * delta)
 
 
-func configure(source: BuildingSlot, registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem) -> void:
+func configure(source: BuildingSlot, registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem, buildings: Array[BuildingSlot]) -> void:
 	slot = source
 	_registry = registry
 	_projectiles = projectiles
 	_effects = effects
+	_buildings = buildings
 	rebuild()
 
 
@@ -74,7 +85,7 @@ func set_combat_enabled(value: bool) -> void:
 func sync() -> void:
 	for kind: int in BuildingData.Module.values():
 		var active: bool = slot.is_built() and slot.health.is_alive() and kind in slot.effective_building.modules
-		if kind == BuildingData.Module.DEFENSE:
+		if kind in [BuildingData.Module.DEFENSE, BuildingData.Module.HEALING]:
 			active = active and combat_enabled
 		var previous := is_active(kind)
 		_active[kind] = active

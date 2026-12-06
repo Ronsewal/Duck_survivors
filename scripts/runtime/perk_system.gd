@@ -78,8 +78,24 @@ func _record(slot: BuildingSlot, perk: PerkData, value: float) -> void:
 	if not perk.validate().is_empty() or not is_finite(value) or (perk.operation == PerkData.Operation.MULTIPLIER and value < 0):
 		active = false
 		reason = "PERK_INVALID"
-	var in_range: bool = perk.local_radius <= 0 or slot.global_position.distance_to(player.global_position) <= perk.local_radius
+	var in_range := _has_recipient_in_range(slot, perk)
 	sources.append({"slot": slot, "perk": perk, "value": value, "active": active, "reason": reason, "in_range": in_range})
+
+
+func _has_recipient_in_range(source: BuildingSlot, perk: PerkData) -> bool:
+	if perk.local_radius <= 0:
+		return true
+	if perk.target != PerkData.Target.DEFENSE:
+		return source.global_position.distance_to(player.global_position) <= perk.local_radius
+	for recipient: BuildingSlot in slots:
+		if recipient.is_built() and _matches_defense(recipient, perk) and source.global_position.distance_to(recipient.global_position) <= perk.local_radius:
+			return true
+	return false
+
+
+func _matches_defense(defense: BuildingSlot, perk: PerkData) -> bool:
+	return (perk.target == PerkData.Target.DEFENSE and defense.building.id in perk.defense_building_ids
+		and BuildingData.Module.DEFENSE in defense.effective_building.modules)
 
 
 func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot, replaces_starting: bool = false) -> Array[StatModifier]:
@@ -90,7 +106,7 @@ func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot, rep
 			continue
 		var applies: bool = false
 		if defense != null:
-			applies = perk.target == PerkData.Target.DEFENSE and defense.building.id in perk.defense_building_ids and BuildingData.Module.DEFENSE in defense.effective_building.modules
+			applies = _matches_defense(defense, perk)
 			applies = applies and ((ability == null and perk.stat in PerkData.DEFENSE_STATS) or (ability != null and perk.stat in PerkData.ABILITY_STATS))
 		elif ability == null:
 			applies = perk.target == PerkData.Target.PLAYER
@@ -133,7 +149,7 @@ func source_text() -> String:
 	for source: Dictionary in sources:
 		var perk: PerkData = source.perk
 		var reason: String = source.reason
-		if source.active and not source.in_range and perk.target != PerkData.Target.DEFENSE:
+		if source.active and not source.in_range:
 			reason = "PERK_OUT_OF_RANGE"
 		var target: String = TranslationServer.translate("PERK_TARGET_%d" % perk.target)
 		if perk.target == PerkData.Target.DEFENSE:

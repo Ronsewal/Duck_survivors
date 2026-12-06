@@ -127,6 +127,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.queue_free()
 	await settle(tree)
 	await effect_checks(tree, check)
+	await preload("res://tests/fixtures/x03/example_suite.gd").run(tree, check)
 
 
 static func graph_checks(check: Callable) -> void:

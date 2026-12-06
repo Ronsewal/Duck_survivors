@@ -35,7 +35,7 @@ func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], 
 		for target: HealthComponent in registry.nearby(point, explosion.radius + registry.maximum_radius, event.allowed_categories, team):
 			if target.global_position.distance_to(point) <= explosion.radius + target.target_radius:
 				var blast := event.snapshot()
-				if explosion.amount > 0:
+				if explosion.overrides_attack_damage:
 					blast.damage = explosion.amount
 				blast.damage *= 1 - target.resistance(EffectData.Kind.EXPLOSION)
 				_apply_once(target, blast, effects, point, hit_ids)
@@ -89,6 +89,13 @@ func _applies(effect: EffectSnapshot) -> bool:
 
 
 func _add_status(target: HealthComponent, source: DamageEvent, effect: EffectSnapshot, factor: float) -> void:
+	var snapshot := effect.copy()
+	if effect.kind == EffectData.Kind.STUN:
+		snapshot.duration *= factor
+	else:
+		snapshot.amount *= factor
+	if snapshot.duration <= 0 or (effect.kind != EffectData.Kind.STUN and snapshot.amount <= 0):
+		return
 	var id := target.get_instance_id()
 	var active: TargetEffects = _targets.get(id)
 	if active == null:
@@ -99,11 +106,6 @@ func _add_status(target: HealthComponent, source: DamageEvent, effect: EffectSna
 	var key := str(effect.kind)
 	if effect.kind not in [EffectData.Kind.POISON, EffectData.Kind.STUN]:
 		key += "/%d/%s" % [source.source_instance_id, source.source_id]
-	var snapshot := effect.copy()
-	if effect.kind == EffectData.Kind.STUN:
-		snapshot.duration *= factor
-	else:
-		snapshot.amount *= factor
 	var status: Status = active.statuses.get(key)
 	if status == null:
 		status = Status.new()

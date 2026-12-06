@@ -42,8 +42,11 @@ var _damage_numbers: Node2D
 @onready var _damage_number_toggle: CheckButton = $HUD/Layout/Pause/Center/Panel/Content/DamageNumbers
 
 
-func _ready() -> void:
+func _enter_tree() -> void:
 	LocaleSettings.initialize(get_tree())
+
+
+func _ready() -> void:
 	var errors := map.validate_layout()
 	var sandbox_roots: Array[GameData] = []
 	for enemy: EnemyData in sandbox_enemies:
@@ -67,7 +70,9 @@ func _ready() -> void:
 	registry = TargetRegistry.new()
 	add_child(registry)
 	registry.register(player.health)
-	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
+	var buildings: Array[BuildingSlot] = []
+	buildings.assign(map.find_children("*", "BuildingSlot", true, false))
+	for slot: BuildingSlot in buildings:
 		if slot.health != null:
 			registry.register(slot.health)
 		if slot.building != null and slot.building.is_headquarters():
@@ -87,8 +92,8 @@ func _ready() -> void:
 	effects.registry = registry
 	effects.rng.seed = 20261206
 	add_child(effects)
-	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
-		slot.configure_modules(registry, projectiles, effects)
+	for slot: BuildingSlot in buildings:
+		slot.configure_modules(registry, projectiles, effects, buildings)
 	weapon = AutoWeapon.new()
 	weapon.ability = player.data.starting_ability
 	weapon.owner_health = player.health

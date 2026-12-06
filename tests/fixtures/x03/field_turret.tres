@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://data/types/building_data.gd" id="1_building"]
+[ext_resource type="Script" path="res://data/types/defense_data.gd" id="2_defense"]
+[ext_resource type="Script" path="res://data/types/perk_assignment.gd" id="3_assignment"]
+[ext_resource type="Resource" path="res://data/buildings/turret_defense.tres" id="4_weapon"]
+[ext_resource type="Resource" path="res://tests/fixtures/x03/local_defense_training.tres" id="5_training"]
+[ext_resource type="Resource" path="res://tests/fixtures/x03/field_turret_tree.tres" id="6_upgrades"]
+
+[sub_resource type="Resource" id="Assignment_training"]
+script = ExtResource("3_assignment")
+perk = ExtResource("5_training")
+value = 4.0
+
+[resource]
+script = ExtResource("1_building")
+id = &"field_turret"
+display_name = "Field turret"
+preview_color = Color(0.48, 0.66, 0.51, 1)
+max_health = 300.0
+modules = Array[int]([1, 3])
+construction_cost = 100
+upgrades = ExtResource("6_upgrades")
+defenses = Array[ExtResource("2_defense")]([ExtResource("4_weapon")])
+perk_assignments = Array[ExtResource("3_assignment")]([SubResource("Assignment_training")])

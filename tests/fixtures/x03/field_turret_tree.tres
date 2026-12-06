@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+
+[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_node"]
+[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" path="res://data/types/healing_data.gd" id="3_healing"]
+
+[sub_resource type="Resource" id="Healing_field_repair"]
+script = ExtResource("3_healing")
+radius = 360.0
+health_per_second = 12.0
+
+[sub_resource type="Resource" id="Node_field_repair"]
+script = ExtResource("1_node")
+id = &"field_repair"
+display_name = "Field repairs"
+cost = 20
+add_modules = Array[int]([6])
+healing = SubResource("Healing_field_repair")
+
+[sub_resource type="Resource" id="Node_defense_specialization"]
+script = ExtResource("1_node")
+id = &"defense_specialization"
+display_name = "Defense specialization"
+cost = 10
+prerequisites = Array[StringName]([&"field_repair"])
+stat_changes = {&"armor": 0.15}
+remove_modules = Array[int]([6])
+remove_perks = Array[StringName]([&"local_defense_training"])
+
+[resource]
+script = ExtResource("2_tree")
+id = &"field_turret_tree"
+nodes = Array[ExtResource("1_node")]([SubResource("Node_field_repair"), SubResource("Node_defense_specialization")])

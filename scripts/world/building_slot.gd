@@ -85,12 +85,12 @@ func is_built() -> bool:
 	return runtime_state == InitialState.BUILT
 
 
-func configure_modules(registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem) -> void:
+func configure_modules(registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem, buildings: Array[BuildingSlot]) -> void:
 	if module_host != null:
 		return
 	module_host = BuildingModules.new()
 	add_child(module_host)
-	module_host.configure(self, registry, projectiles, effects)
+	module_host.configure(self, registry, projectiles, effects, buildings)
 
 
 func restore() -> bool:
@@ -306,10 +306,16 @@ func upgrade_configuration(selected: Array[StringName]) -> BuildingData:
 			result.modules.erase(kind)
 			if kind == BuildingData.Module.DEFENSE:
 				result.defenses.clear()
+			elif kind == BuildingData.Module.HEALING:
+				result.healing = null
+			elif kind == BuildingData.Module.PRODUCTION:
+				result.production_per_night = 0
 		for kind: BuildingData.Module in node.add_modules:
 			if kind not in result.modules:
 				result.modules.append(kind)
 		result.defenses.append_array(node.add_defenses)
+		if node.healing != null:
+			result.healing = node.healing
 		for perk_id: StringName in node.remove_perks:
 			for i: int in range(result.perk_assignments.size() - 1, -1, -1):
 				if result.perk_assignments[i].perk.id == perk_id:

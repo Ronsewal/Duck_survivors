@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkData" format=3]
+
+[ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"local_defense_training"
+display_name = "Local defense training"
+target = 5
+defense_building_ids = Array[StringName]([&"field_turret", &"turret"])
+local_radius = 400.0

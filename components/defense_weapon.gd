@@ -52,23 +52,28 @@ func select_aims(delta: float, values: AbilityLevelData) -> Array[Dictionary]:
 		_pending = find_aims(mode, values, config.maximum_targets)
 	tracked_targets.clear()
 	var valid: Array[Dictionary] = []
+	var origin := owner_health.global_position
+	var range_squared := search_range(values) ** 2
 	for aim: Dictionary in _pending:
 		if aim.target != null:
 			if not TargetRegistry.eligible(aim.target) or not accepts(aim.target):
 				continue
-			if owner_health.global_position.distance_to(aim.target.global_position) > search_range(values):
+			if origin.distance_squared_to(aim.target.global_position) > range_squared:
 				continue
 			aim.position = aim.target.global_position
 			tracked_targets.append(aim.target)
-		elif mode != AbilityData.Targeting.SELF and not within_sector(aim.position):
-			continue
+		elif mode != AbilityData.Targeting.SELF:
+			var distance_squared := origin.distance_squared_to(aim.position)
+			if not within_sector(aim.position) or (distance_squared > range_squared and not is_equal_approx(distance_squared, range_squared)):
+				continue
+			if needs_sight() and not AbilityTargeting.has_sight(muzzle, aim.position, sight_exclusions()):
+				continue
 		valid.append(aim)
 	if valid.is_empty():
 		_pending.clear()
 		return []
 	if mode == AbilityData.Targeting.SELF:
 		return valid
-	var origin := owner_health.global_position
 	var desired := origin.direction_to(valid[0].position).angle() - slot.global_rotation
 	pivot.rotation = rotate_toward(pivot.rotation, desired, config.turn_speed * delta)
 	slot.queue_redraw()

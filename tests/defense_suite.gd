@@ -85,8 +85,18 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.map.get_node("Objects").add_child(obstacle)
 	await settle(tree)
 	check.call(not gun.accepts(enemy.health), "Defense LOS rejects an environmental blocker")
+	gun.ability = gun.ability.duplicate() as AbilityData
+	var targeting := gun.ability.targeting
+	gun.ability.targeting = AbilityData.Targeting.RANDOM_POSITION
+	gun._pending = [{"position": point, "target": null}]
+	check.call(gun.select_aims(1, gun.current_values()).is_empty() and gun._pending.is_empty(), "A stored random aim is discarded when its sight line becomes blocked")
 	config.requires_line_of_sight = false
 	check.call(gun.accepts(enemy.health), "Defense LOS can be explicitly disabled")
+	gun._pending = [{"position": point, "target": null}]
+	config.maximum_range = 150
+	check.call(gun.select_aims(1, gun.current_values()).is_empty() and gun._pending.is_empty(), "A stored random aim is discarded when its range shrinks")
+	config.maximum_range = 0
+	gun.ability.targeting = targeting
 	config.requires_line_of_sight = true
 	obstacle.queue_free()
 	await settle(tree)

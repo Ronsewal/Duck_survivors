@@ -114,3 +114,24 @@ EVOLUTION_REPLACEMENT,Replaces the original slot,Замена в прежнем 
 TWIN_PISTOL,Twin Pistol,Спаренный пистолет
 SESSION_VICTORY,Victory!,Победа!
 TWIN_PISTOL_DESCRIPTION,Armory research evolves the pistol into a piercing triple volley,Исследование оружейной превращает пистолет в пробивающий тройной залп
+CORE_MAP,Outpost,Застава
+CORE_MENU_STATUS,Defend the outpost · 10 waves,Защита заставы · 10 волн
+CORE_MENU_DESCRIPTION,Prepare your base by day. Defend HQ at night. Move with WASD / arrows or drag the ground. Attacks are automatic.,Строй базу днём и защищай штаб ночью. WASD / стрелки или джойстик движением по земле. Атаки автоматические.
+CORE_PLAY,Play,Играть
+START_WAVE,To battle!,В бой!
+SESSION_DAY,Preparation,Подготовка
+SESSION_NIGHT,Night,Ночь
+SESSION_CLEANUP,Cleanup,Зачистка
+SESSION_COMPLETE,Wave complete,Волна завершена
+SESSION_STATUS,Wave %d/%d · %s · %ds,Волна %d/%d · %s · %dс
+SESSION_HEALTH,HP %d/%d · HQ %d/%d · Coins %d,HP %d/%d · Штаб %d/%d · Монеты %d
+SESSION_PREPARE,Approach a building slot to build or upgrade. No time limit.,Подойди к месту здания для постройки или улучшения. Время не ограничено.
+SESSION_REMAINING,Enemies: %d · Queued: %d,Враги: %d · В очереди: %d
+SESSION_REPORT,Wave %d/%d\nKills: %d · Level: %d\nCoins: %d,Волна %d/%d\nУбито: %d · Уровень: %d\nМонеты: %d
+SESSION_BOSS_WARNING,Boss incoming!,Приближается босс!
+SESSION_DIRECTION,Attack direction: %s,Направление атаки: %s
+DEBUG_SELECT_WAVE,Debug: select wave (day),Debug: выбрать волну (днём)
+DIRECTION_NORTH,north,север
+DIRECTION_SOUTH,south,юг
+DIRECTION_EAST,east,восток
+DIRECTION_WEST,west,запад

@@ -1,4 +1,16 @@
-# Android — отчеты сборки M0–M2
+# Android — отчеты сборки M0–M4
+
+## M4 / W05 — Core Prototype
+
+Собрано 6 декабря 2026 г.: `builds/battle_duck_core_debug.apk`, **28 737 051 байт** (27,41 MiB). SHA-256: `65D8B2E5D08026E281EE89112816B5807E61C8D3DC7791E486F0F314BBC121E1`.
+
+Команда использует существующий `tools/build_android.ps1` с `-OutputPath builds/battle_duck_core_debug.apk` и путями из игнорируемого `.local/environment.json`. Godot 4.7.2.stable.steam.ed1daf0bf, Compatibility; Temurin JDK 17.0.13, существующие APK-шаблоны; экспортер выбрал установленные Build Tools 36.0.0-rc1. Системные установки и настройки не менялись.
+
+Независимые проверки: apksigner 35.0.0 — подписи **v2/v3 verified**, один подписант; aapt — `com.example.battleduck`, versionName 0.0.1 / code 1, arm64-v8a, portrait, minSdk 24 / targetSdk 36. Разрешение INTERNET отсутствует. Проверка ZIP: сцены CoreLevel/CoreMap, последовательность и десять волн присутствуют; каталоги tests/tools/docs/addons исключены.
+
+ПК: **1048 проверок, 0 ошибок**, контроль 1049/1 с exit 1, headless smoke и реальные клики/touch в 540×960/540×1200. Сборка содержит полный цикл Day/Night/Cleanup, базу, три механики способностей, десять волн и финального босса, результат и повтор. Debug-команды находятся в паузе. Это промежуточный Core Prototype с заглушками; редакторы M5 и финальная демо еще не готовы.
+
+`adb devices -l` вернул пустой список. **Физическая установка, автономный запуск на POCO, сворачивание и реальные мобильные касания не проверены.** Q03 остается открытой; Gate G4 подтвержден на ПК со статически проверенным APK.
 
 ## M2 — бой и прогрессия
 

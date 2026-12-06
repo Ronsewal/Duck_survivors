@@ -11,11 +11,13 @@ func _ready() -> void:
 	quit_button.pressed.connect(_quit)
 	$Margin/Content/Play.pressed.connect(_play)
 	quit_button.visible = not OS.has_feature("mobile")
+	$Margin/Content/MapSelect.add_item(tr("CORE_MAP"))
 
 
 func _toggle_language() -> void:
 	var next_locale: String = "en" if TranslationServer.get_locale().begins_with("ru") else "ru"
 	TranslationServer.set_locale(next_locale)
+	$Margin/Content/MapSelect.set_item_text(0, tr("CORE_MAP"))
 
 
 func _quit() -> void:
@@ -23,4 +25,4 @@ func _quit() -> void:
 
 
 func _play() -> void:
-	get_tree().change_scene_to_file("res://scenes/test_level.tscn")
+	get_tree().change_scene_to_file("res://scenes/core_level.tscn")

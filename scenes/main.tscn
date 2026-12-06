@@ -40,13 +40,13 @@ horizontal_alignment = 1
 
 [node name="Status" type="Label" parent="Margin/Content" unique_id=1847356681]
 layout_mode = 2
-text = "BOOTSTRAP_STATUS"
+text = "CORE_MENU_STATUS"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Description" type="Label" parent="Margin/Content" unique_id=1652297852]
 layout_mode = 2
-text = "BOOTSTRAP_DESCRIPTION"
+text = "CORE_MENU_DESCRIPTION"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -55,10 +55,14 @@ custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 text = "LANGUAGE_BUTTON"
 
+[node name="MapSelect" type="OptionButton" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+
 [node name="Play" type="Button" parent="Margin/Content" unique_id=2087906770]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
-text = "PLAY_TEST_LEVEL"
+text = "CORE_PLAY"
 
 [node name="Quit" type="Button" parent="Margin/Content" unique_id=1377286162]
 custom_minimum_size = Vector2(0, 104)

@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="1"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/shooter.tres" id="5"]
+[ext_resource type="Resource" path="res://data/enemies/tank.tres" id="6"]
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"wave_09_walker"
+enemy = ExtResource("3")
+kind = 0
+spawn_group = &"west"
+start_time = 0.0
+end_time = 56.0
+interval = 4.0
+count = 2
+max_total_count = 30
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"wave_09_runner"
+enemy = ExtResource("4")
+kind = 0
+spawn_group = &"east"
+start_time = 5.0
+end_time = 55.0
+interval = 5.0
+count = 1
+max_total_count = 11
+
+[sub_resource type="Resource" id="Event_3"]
+script = ExtResource("2")
+id = &"wave_09_shooter"
+enemy = ExtResource("5")
+kind = 0
+spawn_group = &"south"
+start_time = 10.0
+end_time = 58.0
+interval = 8.0
+count = 1
+max_total_count = 7
+
+[sub_resource type="Resource" id="Event_4"]
+script = ExtResource("2")
+id = &"wave_09_tank"
+enemy = ExtResource("6")
+kind = 0
+spawn_group = &"north"
+start_time = 10.0
+end_time = 58.0
+interval = 8.0
+count = 1
+max_total_count = 7
+
+[resource]
+script = ExtResource("1")
+id = &"core_wave_09"
+display_name = "Last Stand"
+spawn_duration = 60.0
+max_alive_enemies = 60
+seed = 109
+health_multiplier = 1.0
+damage_multiplier = 1.0
+speed_multiplier = 1.0
+xp_multiplier = 1.0
+events = Array[ExtResource("2")]([SubResource("Event_1"), SubResource("Event_2"), SubResource("Event_3"), SubResource("Event_4")])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://data/types/level_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/player/default_player.tres" id="2"]
+[ext_resource type="Script" path="res://data/types/economy_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/waves/core_sequence.tres" id="4"]
+
+[sub_resource type="Resource" id="Economy"]
+script = ExtResource("3")
+id = &"core_economy"
+display_name = "Outpost Economy"
+starting_coins = 400
+wave_reward = 0
+
+[resource]
+script = ExtResource("1")
+id = &"core_outpost"
+display_name = "Duck Outpost"
+player = ExtResource("2")
+economy = SubResource("Economy")
+wave_sequence = ExtResource("4")

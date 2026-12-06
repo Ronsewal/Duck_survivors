@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="1"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="4"]
+
+[sub_resource type="Resource" id="Event_1"]
+script = ExtResource("2")
+id = &"wave_02_walker"
+enemy = ExtResource("3")
+kind = 0
+spawn_group = &"south"
+start_time = 0.0
+end_time = 55.0
+interval = 5.0
+count = 2
+max_total_count = 24
+
+[sub_resource type="Resource" id="Event_2"]
+script = ExtResource("2")
+id = &"wave_02_runner"
+enemy = ExtResource("4")
+kind = 0
+spawn_group = &"east"
+start_time = 20.0
+end_time = 50.0
+interval = 10.0
+count = 1
+max_total_count = 4
+
+[resource]
+script = ExtResource("1")
+id = &"core_wave_02"
+display_name = "Southern Tracks"
+spawn_duration = 60.0
+max_alive_enemies = 60
+seed = 102
+health_multiplier = 1.0
+damage_multiplier = 1.0
+speed_multiplier = 1.0
+xp_multiplier = 1.0
+events = Array[ExtResource("2")]([SubResource("Event_1"), SubResource("Event_2")])

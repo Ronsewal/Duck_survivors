@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://data/types/boss_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/boss_melee.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/boss_ranged.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/boss_loot.tres" id="4"]
+[resource]
+script = ExtResource("1")
+id = &"boss"
+display_name = "Outpost Breaker"
+max_health = 2500.0
+movement_speed = 50.0
+collision_radius = 36.0
+hitbox_radius = 34.0
+preview_color = Color(0.71, 0.32, 0.30, 1)
+face_offset = 12.0
+phase_health_ratio = 0.5
+attack = ExtResource("2")
+second_attack = ExtResource("3")
+loot = ExtResource("4")

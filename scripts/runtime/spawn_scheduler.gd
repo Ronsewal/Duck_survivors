@@ -4,6 +4,8 @@ extends Node
 
 signal spawned(enemy: EnemyController, source: Dictionary)
 signal blocked(reason: String)
+## UI can subscribe without making boss death a session completion condition.
+signal warning(kind: StringName, details: Dictionary)
 
 var session: SessionController
 var spawn_actor: Callable
@@ -57,6 +59,7 @@ func begin_wave(_number: int, config: WaveData) -> void:
 	rng.seed = config.seed
 	for event: SpawnEvent in config.events:
 		_states.append({"event": event, "tick": 0, "scheduled": 0})
+		warning.emit(&"direction", {"event_id": event.id, "group": event.spawn_group, "boss": event.enemy is BossData})
 
 
 func status() -> Dictionary:
@@ -111,6 +114,8 @@ func _physics_process(delta: float) -> void:
 		var source := {"wave_id": wave_data.id, "event_id": event.id, "group": event.spawn_group, "enemy_id": event.enemy.id, "ordinal": entry.ordinal, "scheduled_time": entry.due, "spawn_time": _clock, "position": point, "xp": data.loot.experience_amount}
 		enemy.spawn_source = source.duplicate()
 		records.append(source)
+		if data is BossData:
+			warning.emit(&"boss_arrived", source.duplicate())
 		spawned.emit(enemy, source.duplicate())
 	if queue.is_empty() and status().events_complete:
 		last_error = ""
@@ -124,6 +129,10 @@ func runtime_data(event: SpawnEvent) -> EnemyData:
 	data.max_health = event.health_override if event.health_override >= 0 else data.max_health * wave_data.health_multiplier
 	data.movement_speed = event.speed_override if event.speed_override >= 0 else data.movement_speed * wave_data.speed_multiplier
 	data.attack.damage = event.damage_override if event.damage_override >= 0 else data.attack.damage * wave_data.damage_multiplier
+	if data is BossData:
+		var boss := data as BossData
+		boss.second_attack = (event.enemy as BossData).second_attack.duplicate(true) as AttackData
+		boss.second_attack.damage = event.damage_override if event.damage_override >= 0 else boss.second_attack.damage * wave_data.damage_multiplier
 	data.contact_damage = event.damage_override if event.damage_override >= 0 else data.contact_damage * wave_data.damage_multiplier
 	data.loot.experience_amount = int(floor(event.xp_override if event.xp_override >= 0 else data.loot.experience_amount * wave_data.xp_multiplier))
 	return data

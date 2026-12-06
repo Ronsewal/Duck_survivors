@@ -2,6 +2,7 @@ class_name EnemyController
 extends CharacterBody2D
 
 signal defeated(enemy: EnemyController, event: DamageEvent)
+signal boss_phase_changed(phase: int)
 
 @export var data: EnemyData
 var registry: TargetRegistry
@@ -18,6 +19,7 @@ var simulation_enabled: bool = true
 var debug_view: bool = false
 var random_seed: int = 1
 var spawn_source: Dictionary = {}
+var boss_phase: int = 1
 var current_distraction_chance: float = 1.0
 var _target_rng := RandomNumberGenerator.new()
 var _player_in_detection_radius: bool = false
@@ -44,6 +46,7 @@ func _ready() -> void:
 	health.target_radius = data.collision_radius
 	health.knocked_back.connect(func(impulse: Vector2) -> void: _knockback += impulse)
 	health.died.connect(_on_died)
+	health.health_changed.connect(_health_changed)
 	add_child(health)
 	var hit_shape := CircleShape2D.new()
 	hit_shape.radius = data.hitbox_radius
@@ -104,14 +107,15 @@ func _physics_process(delta: float) -> void:
 		return
 	var direction := Vector2.ZERO
 	var distance: float = global_position.distance_to(target.global_position)
-	var reach: float = data.attack.attack_range + data.collision_radius + target.target_radius
-	var clear_line: bool = not data.attack.requires_line_of_sight or navigation.has_line_of_sight(global_position, target)
+	var attack := attack_controller.attack_data()
+	var reach: float = attack.attack_range + data.collision_radius + target.target_radius
+	var clear_line: bool = not attack.requires_line_of_sight or navigation.has_line_of_sight(global_position, target)
 	if (distance > reach or not clear_line) and not attack_controller.busy():
 		if data.flying:
 			direction = global_position.direction_to(target.global_position)
 		else:
 			if _path_timer <= 0:
-				var approach_range: float = data.attack.attack_range if clear_line else minf(40, data.attack.attack_range)
+				var approach_range: float = attack.attack_range if clear_line else minf(40, attack.attack_range)
 				_path = navigation.path_to_target(global_position, target, approach_range)
 				_path_index = 1 if _path.size() > 1 else 0
 				_path_timer = data.path_update_interval
@@ -152,11 +156,18 @@ func _on_died(event: DamageEvent) -> void:
 	queue_free()
 
 
+func _health_changed(current: float, maximum: float) -> void:
+	if data is BossData and current > 0 and boss_phase == 1 and current / maximum <= (data as BossData).phase_health_ratio:
+		boss_phase = 2
+		boss_phase_changed.emit(boss_phase)
+	queue_redraw()
+
+
 func _draw() -> void:
 	if data == null:
 		return
 	var radius: float = data.collision_radius
-	if debug_view and health != null:
+	if (debug_view or data is BossData) and health != null:
 		draw_rect(Rect2(-22, -radius - 15, 44, 5), Color("243b32"))
 		draw_rect(Rect2(-22, -radius - 15, 44 * health.state.health / health.state.max_health, 5), Color("d8a67e"))
 	if debug_view and TargetRegistry.eligible(target):

@@ -23,6 +23,7 @@ enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, 
 @export var production_per_night: int = 0
 @export var upgrades: UpgradeTree
 @export var perks: Array[PerkData] = []
+@export var defenses: Array[DefenseData] = []
 
 
 func is_headquarters() -> bool:
@@ -47,4 +48,13 @@ func validate() -> PackedStringArray:
 		errors.append("Building costs and production cannot be negative")
 	if production_per_night > 0 and Module.PRODUCTION not in modules:
 		errors.append("Production requires the production module")
+	if Module.DEFENSE in modules and defenses.is_empty():
+		errors.append("Defense module requires at least one weapon mount")
+	if not defenses.is_empty() and Module.DEFENSE not in modules:
+		errors.append("Weapon mounts require the defense module")
+	for defense: DefenseData in defenses:
+		if defense == null:
+			errors.append("Missing defense mount")
+		else:
+			errors.append_array(defense.validate())
 	return errors

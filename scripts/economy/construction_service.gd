@@ -34,7 +34,10 @@ func set_phase(value: Phase) -> bool:
 		if not point.is_equal_approx(player.global_position):
 			player.global_position = point
 			player.camera.reset_smoothing()
+	var entering_day: bool = value == Phase.DAY and phase != Phase.DAY
 	phase = value
+	if entering_day:
+		restore_buildings()
 	player.set_day_building_passage(phase == Phase.DAY)
 	changed.emit()
 	return true
@@ -43,6 +46,14 @@ func set_phase(value: Phase) -> bool:
 func set_wave(value: int) -> void:
 	wave = maxi(1, value)
 	changed.emit()
+
+
+func restore_buildings() -> void:
+	# Wave completion will call this after income settlement in W01/B05.
+	if phase == Phase.ENDED:
+		return
+	for slot: BuildingSlot in slots:
+		slot.restore()
 
 
 func interaction_error(slot: BuildingSlot, distance_margin: float = 0.0) -> StringName:

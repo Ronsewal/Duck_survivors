@@ -71,6 +71,8 @@ func _ready() -> void:
 	effects.registry = registry
 	effects.rng.seed = 20261206
 	add_child(effects)
+	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
+		slot.configure_modules(registry, projectiles, effects)
 	weapon = AutoWeapon.new()
 	weapon.ability = player.data.starting_ability
 	weapon.owner_health = player.health
@@ -147,6 +149,7 @@ func _ready() -> void:
 	construction.set_phase(ConstructionService.Phase.NIGHT)
 	construction.changed.connect(_construction_phase_changed)
 	construction_ui.setup(construction, joystick, can_prepare_base)
+	_construction_phase_changed()
 
 
 func configure_camera() -> void:
@@ -413,3 +416,6 @@ func can_prepare_base() -> bool:
 
 func _construction_phase_changed() -> void:
 	_sync_loadout()
+	for slot: BuildingSlot in construction.slots:
+		if slot.module_host != null:
+			slot.module_host.set_combat_enabled(_combat_active())

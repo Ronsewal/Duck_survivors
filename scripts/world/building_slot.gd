@@ -16,6 +16,7 @@ signal changed(slot: BuildingSlot)
 @export_range(0, 1000000000) var initial_paid_coins: int = 0
 
 var health: HealthComponent
+var module_host: BuildingModules
 var physics_body: StaticBody2D
 var runtime_state: InitialState = InitialState.EMPTY
 var invested_coins: int = 0
@@ -75,6 +76,28 @@ func _ready() -> void:
 
 func is_built() -> bool:
 	return runtime_state == InitialState.BUILT
+
+
+func configure_modules(registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem) -> void:
+	if module_host != null:
+		return
+	module_host = BuildingModules.new()
+	add_child(module_host)
+	module_host.configure(self, registry, projectiles, effects)
+
+
+func restore() -> bool:
+	# HQ damage is permanent; empty (sold) slots must never be resurrected.
+	if building.is_headquarters() or runtime_state == InitialState.EMPTY:
+		return false
+	if is_built() and is_equal_approx(health.state.health, health.state.max_health):
+		return false
+	transaction_revision += 1
+	runtime_state = InitialState.BUILT
+	health.restore_full()
+	_sync_state()
+	changed.emit(self)
+	return true
 
 
 func contains_point(world_point: Vector2) -> bool:
@@ -149,6 +172,8 @@ func _sync_state(deferred: bool = true) -> void:
 	_bar.visible = built
 	_sprite.texture = building.destroyed_texture if runtime_destroyed else building.texture
 	_sprite.visible = runtime_state != InitialState.EMPTY and _sprite.texture != null
+	if module_host != null:
+		module_host.sync()
 	queue_redraw()
 
 
@@ -246,6 +271,9 @@ func _draw() -> void:
 		draw_rect(Rect2(-15, 5, 30, rect.size.y / 2 - 5), Color("233f37"))
 		draw_line(Vector2(-28, -25), Vector2(28, -25), Color("f2d38a"), 8)
 		draw_line(Vector2(0, -45), Vector2(0, -5), Color("f2d38a"), 8)
+	if module_host != null:
+		for weapon: DefenseWeapon in module_host.weapons:
+			draw_line(Vector2.ZERO, weapon.pivot.transform * weapon.muzzle.position, Color("f2d38a"), 8, true)
 
 
 func _on_destroyed(event: DamageEvent) -> void:

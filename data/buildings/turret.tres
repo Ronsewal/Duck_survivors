@@ -2,11 +2,14 @@
 
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_kg67j"]
 [ext_resource type="Script" path="res://data/types/building_data.gd" id="2_lpyx0"]
+[ext_resource type="Script" path="res://data/types/defense_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/buildings/turret_defense.tres" id="4"]
 
 [resource]
 script = ExtResource("2_lpyx0")
 max_health = 300.0
 modules = Array[int]([1])
 construction_cost = 100
+defenses = Array[ExtResource("3")]([ExtResource("4")])
 id = &"turret"
 display_name = "TURRET"

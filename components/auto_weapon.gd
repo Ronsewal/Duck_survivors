@@ -1,6 +1,6 @@
 class_name AutoWeapon
 extends Node
-## Shared weapon source contract for player and future defense modules.
+## Shared weapon source contract for player and building defense mounts.
 
 signal aim_changed(direction: Vector2)
 signal fired(projectile: Projectile)
@@ -30,9 +30,24 @@ func _physics_process(delta: float) -> void:
 			orbit.weapon = self
 			owner_health.add_child(orbit)
 		return
-	var target := registry.nearest(owner_health.global_position, owner_stats.resolve(&"range", values.attack_range), HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
-	if target == null:
+	var targets := select_targets(delta, values)
+	if targets.is_empty():
 		return
+	for target: HealthComponent in targets:
+		fire_at(target, values)
+	if cooldown_remaining <= 0:
+		cooldown_remaining = owner_stats.resolve(&"cooldown", values.cooldown)
+
+
+func select_targets(_delta: float, values: AbilityLevelData) -> Array[HealthComponent]:
+	var target := registry.nearest(owner_health.global_position, owner_stats.resolve(&"range", values.attack_range), HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
+	var result: Array[HealthComponent] = []
+	if target != null:
+		result.append(target)
+	return result
+
+
+func fire_at(target: HealthComponent, values: AbilityLevelData) -> void:
 	var direction := owner_health.global_position.direction_to(target.global_position)
 	aim_changed.emit(direction)
 	if cooldown_remaining > 0:
@@ -59,7 +74,6 @@ func _physics_process(delta: float) -> void:
 		projectile_parent.add_child(projectile)
 		shot_count += 1
 		fired.emit(projectile)
-	cooldown_remaining = owner_stats.resolve(&"cooldown", values.cooldown)
 
 
 func current_values() -> AbilityLevelData:

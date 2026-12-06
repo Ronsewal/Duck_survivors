@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="1"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2"]
+
+[sub_resource type="Resource" id="Level"]
+script = ExtResource("2")
+damage = 15.0
+cooldown = 0.8
+attack_range = 350.0
+
+[resource]
+script = ExtResource("1")
+id = &"turret_shot"
+display_name = "TURRET"
+levels = Array[ExtResource("2")]([SubResource("Level")])

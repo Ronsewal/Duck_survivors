@@ -1,6 +1,94 @@
 [gd_resource type="Theme" format=3]
 
+[sub_resource type="StyleBoxFlat" id="Battle"]
+bg_color = Color(0.97, 0.65, 0.19, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 3
+border_color = Color(1, 0.82, 0.43, 1)
+
+[sub_resource type="StyleBoxFlat" id="BattleHover"]
+bg_color = Color(1, 0.74, 0.29, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 3
+border_color = Color(1, 0.87, 0.55, 1)
+
+[sub_resource type="StyleBoxFlat" id="BattleDown"]
+bg_color = Color(0.88, 0.51, 0.13, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 3
+border_color = Color(1, 0.77, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="Info"]
+bg_color = Color(0.085, 0.15, 0.13, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+content_margin_left = 24.0
+content_margin_right = 24.0
+content_margin_top = 14.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.18, 0.25, 0.23, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="XP"]
+bg_color = Color(0.91, 0.73, 0.36, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Health"]
+bg_color = Color(0.46, 0.82, 0.58, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
 [resource]
 default_font_size = 40
 Button/colors/font_color = Color(1, 0.84, 0.5, 1)
 Label/colors/font_color = Color(0.9, 0.93, 0.95, 1)
+
+BattleButton/base_type = &"Button"
+BattleButton/font_sizes/font_size = 48
+BattleButton/styles/normal = SubResource("Battle")
+BattleButton/styles/hover = SubResource("BattleHover")
+BattleButton/styles/pressed = SubResource("BattleDown")
+BattleButton/styles/hover_pressed = SubResource("BattleDown")
+BattleButton/colors/font_color = Color(0.12, 0.09, 0.04, 1)
+BattleButton/colors/font_hover_color = Color(0.12, 0.09, 0.04, 1)
+BattleButton/colors/font_focus_color = Color(0.12, 0.09, 0.04, 1)
+BattleButton/colors/font_pressed_color = Color(0.12, 0.09, 0.04, 1)
+BattleButton/colors/font_hover_pressed_color = Color(0.12, 0.09, 0.04, 1)
+HudPanel/base_type = &"PanelContainer"
+HudPanel/styles/panel = SubResource("Info")
+ExperienceMeter/base_type = &"ProgressBar"
+ExperienceMeter/styles/background = SubResource("Track")
+ExperienceMeter/styles/fill = SubResource("XP")
+IntegrityMeter/base_type = &"ProgressBar"
+IntegrityMeter/styles/background = SubResource("Track")
+IntegrityMeter/styles/fill = SubResource("Health")

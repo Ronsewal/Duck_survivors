@@ -7,16 +7,29 @@ const SandboxPanel = preload("res://ui/sandbox_panel.gd")
 @export var sandbox_enabled: bool = false
 @export var sandbox_options: Dictionary = {}
 
-var session_status: Label
-var health_status: Label
-var warning_status: Label
-var forecast_status: Label
-var start_button: Button
+const HudSafeArea = preload("res://ui/hud_safe_area.gd")
+const WavePreview = preload("res://scripts/runtime/wave_preview.gd")
+const PHASE_KEYS := ["SESSION_DAY", "SESSION_NIGHT", "SESSION_CLEANUP", "SESSION_COMPLETE", "SESSION_VICTORY", "HQ_DESTROYED"]
+
+@onready var session_status: Label = $HUD/Layout/Info/Readouts/Phase
+@onready var health_status: Label = $HUD/Layout/Info/Readouts/Headquarters
+@onready var integrity: ProgressBar = $HUD/Layout/Info/Readouts/Integrity
+@onready var warning_status: Label = $HUD/Layout/Info/Readouts/Warning
+@onready var forecast_status: Label = $HUD/Layout/Info/Readouts/Forecast
+@onready var preview_status: Label = $HUD/Layout/Info/Readouts/Preview
+@onready var coins_button: Button = $HUD/Layout/Header/Row/Coins
+@onready var start_button: Button = $HUD/Layout/StartWave
+@onready var threats = $HUD/Layout/Threats
+var _headquarters: BuildingSlot
+var _spawn_regions: Array[SpawnRegion] = []
+var _warning_seconds := 0.0
+var _boss_warning := false
+var _warning_groups: Array[StringName] = []
+var _hit_tween: Tween
 var result_panel: ColorRect
 var result_title: Label
 var result_summary: Label
 var debug_wave: SpinBox
-var _warning_until: float = 0.0
 var sandbox: SandboxRuntime
 var _music: AudioStreamPlayer
 
@@ -67,6 +80,10 @@ func _restart() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _headquarters != null:
+		_refresh_session_ui()
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready() and _headquarters != null:
+		_apply_safe_area.call_deferred()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and sandbox != null:
 		sandbox.report.write_session("exit")
 
@@ -86,6 +103,11 @@ func _ready() -> void:
 	_set_music(map.data.music)
 	_build_session_ui()
 	session.phase_changed.connect(func(phase: SessionController.Phase) -> void:
+		_warning_groups.clear()
+		_boss_warning = false
+		_warning_seconds = 0
+		threats.clear()
+		coins_button.set_pressed_no_signal(false)
 		if phase == SessionController.Phase.DAY:
 			_set_music(map.data.music)
 		_refresh_session_ui())
@@ -93,6 +115,8 @@ func _ready() -> void:
 		_set_music(config.music if config.music != null else map.data.music))
 	session.ended.connect(_show_result)
 	scheduler.warning.connect(_show_warning)
+	scheduler.spawned.connect(_mark_spawn)
+	construction.wallet.changed.connect(_refresh_wallet)
 	_refresh_session_ui()
 	if sandbox != null:
 		sandbox.spawn_initial.call_deferred()
@@ -118,49 +142,25 @@ func _button(label: String, callback: Callable) -> Button:
 func _build_session_ui() -> void:
 	var layout: Control = $HUD/Layout
 	$HUD/Layout/Footer.hide()
-	$HUD/Layout/Header/Row/Restart.hide()
 	if sandbox != null:
-		$HUD/Layout/Header/Row/Title.text = "Sandbox"
+		%Title.text = "Sandbox"
 	elif map_scene == null:
-		$HUD/Layout/Header/Row/Title.text = "CORE_MAP"
+		%Title.text = "CORE_MAP"
 	else:
-		$HUD/Layout/Header/Row/Title.text = map.data.display_name if not map.data.display_name.is_empty() else String(map.data.id)
-	$HUD/Layout/Slots.offset_top = 550
+		%Title.text = map.data.display_name if not map.data.display_name.is_empty() else String(map.data.id)
 	construction_ui.get_node("Status").hide()
-	# Leave a separate row for the start action beneath the proximity panel.
-	construction_ui.panel.offset_bottom = -150
-	construction_ui.panel.offset_top = -700
-	var info := PanelContainer.new()
-	info.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	info.offset_top = 258
-	info.offset_bottom = 460
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 8)
-	info.add_child(rows)
-	session_status = Label.new()
-	health_status = Label.new()
-	warning_status = Label.new()
-	forecast_status = Label.new()
-	for label: Label in [session_status, health_status, warning_status, forecast_status]:
-		label.add_theme_font_size_override("font_size", 28)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rows.add_child(label)
-	forecast_status.add_theme_font_size_override("font_size", 24)
-	layout.add_child(info)
-	start_button = _button("START_WAVE", _start_wave)
-	start_button.name = "StartWave"
-	start_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	start_button.offset_left = -440
-	start_button.offset_right = -24
-	start_button.offset_top = -132
-	start_button.offset_bottom = -24
-	start_button.add_theme_color_override("font_color", Color(1, 0.83, 0.35))
-	start_button.add_theme_font_size_override("font_size", 44)
-	layout.add_child(start_button)
-	# Modals must receive input before the world and the start action.
-	layout.move_child($HUD/Layout/LevelUp, -1)
-	layout.move_child($HUD/Layout/Pause, -1)
+	_spawn_regions.assign(map.find_children("*", "SpawnRegion", true, false))
+	for slot: BuildingSlot in construction.slots:
+		if slot.building.is_headquarters():
+			_headquarters = slot
+			break
+	_headquarters.health.health_changed.connect(_update_integrity)
+	_headquarters.health.damaged.connect(_flash_integrity)
+	start_button.pressed.connect(_start_wave)
+	coins_button.toggled.connect(func(_open: bool) -> void: _refresh_wallet())
+	var pulse := start_button.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(start_button, "self_modulate", Color(1, 0.91, 0.80), 1.2)
+	pulse.tween_property(start_button, "self_modulate", Color.WHITE, 1.2)
 	_build_result(layout)
 	if sandbox != null:
 		var panel := SandboxPanel.new()
@@ -169,6 +169,48 @@ func _build_session_ui() -> void:
 		$HUD/Layout/Header/Row.add_child(_button("Debug", panel.toggle))
 	elif OS.is_debug_build():
 		_build_debug()
+	get_window().size_changed.connect(_apply_safe_area)
+	$HUD/Layout/Header.resized.connect(_position_readouts)
+	$HUD/Layout/Info.minimum_size_changed.connect(_position_readouts)
+	$HUD/Layout/Info.resized.connect(_position_field_controls)
+	_apply_safe_area()
+
+
+func _apply_safe_area() -> void:
+	_layout_hud(HudSafeArea.get_safe_rect(get_window()), HudSafeArea.get_minimum_touch_size(get_window()))
+
+
+func _layout_hud(safe: Rect2, minimum: Vector2) -> void:
+	var layout: Control = $HUD/Layout
+	var viewport_rect := get_window().get_visible_rect()
+	layout.offset_left = safe.position.x - viewport_rect.position.x
+	layout.offset_top = safe.position.y - viewport_rect.position.y
+	layout.offset_right = safe.end.x - viewport_rect.end.x
+	layout.offset_bottom = safe.end.y - viewport_rect.end.y
+	for button: BaseButton in layout.find_children("*", "BaseButton", true, false):
+		if not button.has_meta(&"hud_base_minimum"):
+			button.set_meta(&"hud_base_minimum", button.custom_minimum_size)
+		var base: Vector2 = button.get_meta(&"hud_base_minimum")
+		button.custom_minimum_size = base.max(minimum)
+	construction_ui.minimum_touch_size = minimum
+	# The panel's own bottom anchor now leaves the start action a separate row.
+	construction_ui.offset_bottom = -maxf(152.0, minimum.y + 48.0)
+	_position_readouts()
+
+
+func _position_readouts() -> void:
+	var header: Control = $HUD/Layout/Header
+	var info: Control = $HUD/Layout/Info
+	info.offset_top = header.size.y + 8
+	info.offset_bottom = info.offset_top
+	_position_field_controls()
+
+
+func _position_field_controls() -> void:
+	var info: Control = $HUD/Layout/Info
+	var top := info.position.y + info.size.y + 8
+	threats.offset_top = top
+	$HUD/Layout/Slots.offset_top = maxf(432, top + 12)
 
 
 func _build_result(layout: Control) -> void:
@@ -234,53 +276,142 @@ func _debug_select_wave() -> void:
 
 
 func _start_wave() -> void:
-	if session.start_wave():
-		_refresh_session_ui()
-	elif not scheduler.last_error.is_empty():
+	if session.phase == SessionController.Phase.DAY and not session.start_wave() and not scheduler.last_error.is_empty():
 		warning_status.text = scheduler.last_error
+		warning_status.show()
 
 
-func _process(_delta: float) -> void:
-	if session_status != null:
-		_refresh_session_ui()
+func _process(delta: float) -> void:
+	if _headquarters == null:
+		return
+	_warning_seconds = maxf(0, _warning_seconds - delta)
+	if session.phase != SessionController.Phase.DAY and _warning_seconds <= 0 and (not _warning_groups.is_empty() or _boss_warning):
+		_warning_groups.clear()
+		_boss_warning = false
+		_refresh_warning()
+
+
+func _update_metrics() -> void:
+	super._update_metrics()
+	if _headquarters != null:
+		_refresh_clock()
+		if session.phase in [SessionController.Phase.NIGHT, SessionController.Phase.CLEANUP]:
+			_refresh_warning()
+
+
+func _update_experience() -> void:
+	player.state.level = experience.level
+	%Experience.text = tr("HUD_XP") % [experience.level, String.num(experience.current_xp, 1).trim_suffix(".0"), experience.next_threshold()]
+	%ExperienceBar.max_value = experience.next_threshold()
+	%ExperienceBar.value = experience.current_xp
+
+
+func _refresh_clock() -> void:
+	var phase_text := tr(PHASE_KEYS[session.phase])
+	if session.phase == SessionController.Phase.NIGHT:
+		var remaining := maxi(0, ceili(session.sequence.waves[session.wave - 1].spawn_duration - session.elapsed))
+		@warning_ignore("integer_division")
+		phase_text += "  %d:%02d" % [remaining / 60, remaining % 60]
+	session_status.text = tr("HUD_WAVE") % [session.wave, session.sequence.waves.size(), phase_text]
+
+
+func _update_integrity(current: float, maximum: float) -> void:
+	health_status.text = tr("HUD_HEADQUARTERS") % [ceili(current), ceili(maximum)]
+	integrity.max_value = maximum
+	integrity.value = current
+
+
+func _flash_integrity(_event: DamageEvent, amount: float, _critical: bool) -> void:
+	if amount <= 0:
+		return
+	if _hit_tween != null:
+		_hit_tween.kill()
+	integrity.modulate = Color(1, 0.27, 0.21)
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(integrity, "modulate", Color.WHITE, 0.55)
+
+
+func _refresh_wallet() -> void:
+	coins_button.text = tr("COINS_BALANCE") % construction.wallet.balance
+	forecast_status.visible = coins_button.button_pressed
+	if forecast_status.visible:
+		forecast_status.text = tr("ECONOMY_FORECAST") % [construction.economy.forecast(), construction.economy.forecast_reward()]
+
+
+func _refresh_preview() -> void:
+	var wave: WaveData = session.sequence.waves[session.wave - 1]
+	var summary := WavePreview.summarize(wave)
+	var entries := PackedStringArray()
+	var has_boss := false
+	for row: Dictionary in summary.rows:
+		var count: Vector2i = row.count
+		var enemy: EnemyData = row.enemy
+		var number := str(count.x) if count.x == count.y else "%d–%d" % [count.x, count.y]
+		var title := enemy.display_name if not enemy.display_name.is_empty() else String(enemy.id)
+		entries.append("%s ×%s" % [tr(title), number])
+		has_boss = has_boss or enemy is BossData
+	preview_status.text = tr("HUD_ENEMIES") % " · ".join(entries)
+	preview_status.visible = not entries.is_empty() and session.phase == SessionController.Phase.DAY
+	if session.phase == SessionController.Phase.DAY:
+		_boss_warning = has_boss
+		_warning_groups.clear()
+		threats.clear()
+		for event: SpawnEvent in wave.events:
+			if event.spawn_group not in _warning_groups:
+				_warning_groups.append(event.spawn_group)
+		for region: SpawnRegion in _spawn_regions:
+			if region.spawn_group in _warning_groups:
+				threats.warn(region.region_id, region.global_position, INF)
 
 
 func _refresh_session_ui() -> void:
-	if session_status == null:
+	if _headquarters == null:
 		return
-	var phase_keys := ["SESSION_DAY", "SESSION_NIGHT", "SESSION_CLEANUP", "SESSION_COMPLETE", "SESSION_VICTORY", "HQ_DESTROYED"]
-	var seconds := maxi(0, ceili(session.sequence.waves[session.wave - 1].spawn_duration - session.elapsed))
-	session_status.text = tr("SESSION_STATUS") % [session.wave, session.sequence.waves.size(), tr(phase_keys[session.phase]), seconds]
-	var headquarters: BuildingSlot
-	for slot: BuildingSlot in construction.slots:
-		if slot.building.is_headquarters():
-			headquarters = slot
-	health_status.text = tr("SESSION_HEALTH") % [ceili(player.state.health), ceili(player.state.max_health), ceili(headquarters.health.state.health), ceili(headquarters.health.state.max_health), construction.wallet.balance]
+	_refresh_clock()
+	_update_integrity(_headquarters.health.state.health, _headquarters.health.state.max_health)
+	_refresh_wallet()
 	start_button.visible = session.phase == SessionController.Phase.DAY
-	start_button.disabled = get_tree().paused or player.life_state != PlayerController.LifeState.ALIVE
-	forecast_status.visible = session.phase == SessionController.Phase.DAY
-	forecast_status.text = tr("ECONOMY_FORECAST") % [construction.economy.forecast(), construction.economy.forecast_reward()]
-	if session.phase == SessionController.Phase.DAY:
-		var directions: Array[String] = []
-		var boss_incoming := false
-		for event: SpawnEvent in session.sequence.waves[session.wave - 1].events:
-			var direction := _direction_name(event.spawn_group)
-			if direction not in directions:
-				directions.append(direction)
-			boss_incoming = boss_incoming or event.templates().any(func(template: EnemyData) -> bool: return template is BossData)
-		warning_status.text = tr("SESSION_PREPARE") + "\n" + tr("SESSION_DIRECTION") % ", ".join(directions)
-		if boss_incoming:
-			warning_status.text += " · " + tr("SESSION_BOSS_WARNING")
-	elif Time.get_ticks_msec() / 1000.0 > _warning_until:
-		warning_status.text = tr("SESSION_REMAINING") % [registry.living_count(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY), scheduler.queue.size()]
+	_sync_start_availability()
+	if start_button.visible:
+		_refresh_preview()
+	else:
+		preview_status.hide()
+	_refresh_warning()
 	if result_panel.visible:
 		result_title.text = tr("SESSION_VICTORY" if session.phase == SessionController.Phase.VICTORY else "HQ_DESTROYED")
 		result_summary.text = tr("SESSION_REPORT") % [session.wave, session.sequence.waves.size(), kills, experience.level, construction.wallet.balance]
 
 
 func _show_warning(kind: StringName, details: Dictionary) -> void:
-	_warning_until = Time.get_ticks_msec() / 1000.0 + 5
-	warning_status.text = tr("SESSION_BOSS_WARNING") if kind == &"boss_arrived" or details.get("boss", false) else tr("SESSION_DIRECTION") % _direction_name(details.get("group", &""))
+	var group: StringName = details.get("group", &"")
+	if not group.is_empty() and group not in _warning_groups:
+		_warning_groups.append(group)
+	if kind == &"direction":
+		for region: SpawnRegion in _spawn_regions:
+			if region.spawn_group == group:
+				threats.warn(region.region_id, region.global_position)
+	_boss_warning = _boss_warning or kind == &"boss_arrived" or details.get("boss", false)
+	_warning_seconds = 5.0
+	_refresh_warning()
+
+
+func _mark_spawn(enemy: EnemyController, source: Dictionary) -> void:
+	threats.warn(source.group, enemy.global_position)
+
+
+func _refresh_warning() -> void:
+	var directions := PackedStringArray()
+	for group: StringName in _warning_groups:
+		directions.append(_direction_name(group))
+	if _boss_warning:
+		warning_status.text = tr("SESSION_BOSS_WARNING")
+	elif not directions.is_empty():
+		warning_status.text = tr("SESSION_DIRECTION") % ", ".join(directions)
+	elif session.phase in [SessionController.Phase.NIGHT, SessionController.Phase.CLEANUP]:
+		warning_status.text = tr("SESSION_REMAINING") % [registry.living_count(HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY), scheduler.queue.size()]
+	else:
+		warning_status.text = ""
+	warning_status.visible = not warning_status.text.is_empty()
 
 
 func _direction_name(group: StringName) -> String:
@@ -301,7 +432,17 @@ func _request_pause() -> void:
 		super._request_pause()
 
 
+func _sync_start_availability() -> void:
+	start_button.disabled = get_tree().paused or player.life_state != PlayerController.LifeState.ALIVE
+
+
+func _player_life_changed(ghost: bool) -> void:
+	super._player_life_changed(ghost)
+	_sync_start_availability()
+
+
 func _pause_changed(paused: bool) -> void:
 	super._pause_changed(paused)
+	_sync_start_availability()
 	if _session_ended():
 		$HUD/Layout/Pause.hide()

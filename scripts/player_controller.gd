@@ -20,7 +20,6 @@ var ghost_remaining: float = 0.0
 var world_bounds: Rect2
 var debug_view: bool = false
 var day_building_passage: bool = false
-var _ghost_label: Label
 var _health_bar: WorldHealthBar
 var _animated_visual: AnimatedSprite2D
 var _search_origin := Vector2.INF
@@ -30,6 +29,8 @@ var _search_index: int = 0
 @onready var visual: Sprite2D = $Visual
 @onready var weapon_pivot: Node2D = $WeaponPivot
 @onready var camera: Camera2D = $Camera2D
+@onready var _status_indicator: Node2D = $StatusIndicator
+@onready var _ghost_label: Label = $StatusIndicator/GhostTimer
 
 
 func _ready() -> void:
@@ -52,11 +53,6 @@ func _ready() -> void:
 	var hit_shape := CircleShape2D.new()
 	hit_shape.radius = data.hitbox_radius
 	add_child(HitboxComponent.create(health, hit_shape, 8))
-	var bar := WorldHealthBar.new()
-	_health_bar = bar
-	bar.health = health
-	bar.position = Vector2(0, -62)
-	add_child(bar)
 	var circle := CircleShape2D.new()
 	circle.radius = data.collision_radius
 	$CollisionShape2D.shape = circle
@@ -70,13 +66,26 @@ func _ready() -> void:
 		add_child(_animated_visual)
 		_sync_animation()
 	weapon_pivot.position = data.weapon_offset
-	_ghost_label = Label.new()
-	_ghost_label.position = Vector2(-60, -90)
-	_ghost_label.size = Vector2(120, 40)
-	_ghost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ghost_label.add_theme_font_size_override("font_size", 22)
-	_ghost_label.visible = false
-	add_child(_ghost_label)
+	_setup_status_indicator()
+
+
+func _setup_status_indicator() -> void:
+	var top := minf(-data.hitbox_radius, visual.position.y + visual.get_rect().position.y * visual.scale.y)
+	if data.sprite_frames != null:
+		for animation: StringName in [&"idle", &"walk", &"ghost"]:
+			if not data.sprite_frames.has_animation(animation):
+				continue
+			for frame: int in data.sprite_frames.get_frame_count(animation):
+				var texture := data.sprite_frames.get_frame_texture(animation, frame)
+				if texture != null:
+					top = minf(top, visual.position.y - texture.get_height() * visual.scale.y / 2.0)
+	_status_indicator.position = Vector2(visual.position.x, top - 18)
+	_health_bar = WorldHealthBar.new()
+	_health_bar.name = "HealthBar"
+	_health_bar.health = health
+	_health_bar.width = 64
+	_health_bar.position.y = -2
+	_status_indicator.add_child(_health_bar)
 
 
 func _physics_process(delta: float) -> void:

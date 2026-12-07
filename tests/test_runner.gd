@@ -86,6 +86,8 @@ func _run() -> void:
 	await preload("res://tests/spawn_variation_suite.gd").run(self, check)
 	await preload("res://tests/conditional_spawn_suite.gd").run(self, check)
 	await preload("res://tests/combat_presentation_suite.gd").run(self, check)
+	await preload("res://tests/floating_joystick_suite.gd").run(self, check)
+	preload("res://tests/hud_safe_area_suite.gd").new().run(self, check)
 	await preload("res://tests/core_session_suite.gd").run(self, check)
 	await preload("res://tests/resource_library_suite.gd").run(self, check)
 	await preload("res://tests/map_copy_suite.gd").run(self, check)

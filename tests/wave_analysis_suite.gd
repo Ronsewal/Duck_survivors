@@ -2,6 +2,7 @@ extends RefCounted
 
 const Analysis = preload("res://addons/designer_toolkit/wave_analysis.gd")
 const Copies = preload("res://addons/designer_toolkit/wave_copy.gd")
+const Preview = preload("res://scripts/runtime/wave_preview.gd")
 
 
 static func run(_tree: SceneTree, check: Callable) -> void:
@@ -64,3 +65,56 @@ static func run(_tree: SceneTree, check: Callable) -> void:
 	check.call(copy.waves[0].events[0].enemy == enemy and dependency.enemy_variants.size() == 1, "E04 wave copies share enemy resources but isolate variation arrays")
 	check.call(sequence.final_wave_from() == 1 and sequence.final_wave_from(2) == 2, "E04 resolves a campaign final flag relative to the session start")
 	map.free()
+	_check_preview(check)
+
+
+static func _check_preview(check: Callable) -> void:
+	var walker := load("res://data/enemies/walker.tres") as EnemyData
+	var runner := load("res://data/enemies/runner.tres") as EnemyData
+	var tank := load("res://data/enemies/tank.tres") as EnemyData
+	var interval := SpawnEvent.new()
+	interval.id = &"preview_interval"
+	interval.enemy = walker
+	interval.end_time = 10.0
+	interval.count = 3
+	interval.max_total_count = 4
+	var progressive := SpawnEvent.new()
+	progressive.id = &"preview_progressive"
+	progressive.enemy = walker
+	progressive.kind = SpawnEvent.Kind.PROGRESSIVE
+	progressive.end_time = 10.0
+	progressive.progressive_batches = 3
+	progressive.max_total_count = 4
+	progressive.enemy_variants = [runner, runner]
+	progressive.elite_chance = 0.5
+	progressive.elite_enemy = tank
+	progressive.random_delay = 20.0
+	var conditional := SpawnEvent.new()
+	conditional.id = &"preview_conditional"
+	conditional.kind = SpawnEvent.Kind.CONDITIONAL
+	conditional.condition = SpawnEvent.Condition.GROUP_DESTROYED
+	conditional.condition_event_id = interval.id
+	conditional.enemy = runner
+	conditional.end_time = 10.0
+	conditional.count = 2
+	var too_early := conditional.duplicate() as SpawnEvent
+	too_early.id = &"preview_expired"
+	too_early.condition_event_id = progressive.id
+	too_early.end_time = 1.0
+	var wave := WaveData.new()
+	wave.id = &"preview_wave"
+	wave.spawn_duration = 10.0
+	wave.max_alive_enemies = 1
+	wave.events = [interval, progressive, conditional, too_early]
+	var preview := Preview.summarize(wave)
+	var counts: Dictionary = {}
+	for row: Dictionary in preview.rows:
+		counts[row.enemy.id] = row.count
+	check.call(preview.total == Vector2i(8, 10), "U01 preview counts capped batches and possible triggers independently of delay and the alive limit")
+	check.call(counts == {walker.id: Vector2i(4, 4), runner.id: Vector2i(0, 6), tank.id: Vector2i(0, 4)}, "U01 preview merges enemy types and bounds mutually exclusive variants")
+	progressive.elite_chance = 1.0
+	preview = Preview.summarize(wave)
+	counts.clear()
+	for row: Dictionary in preview.rows:
+		counts[row.enemy.id] = row.count
+	check.call(counts == {walker.id: Vector2i(4, 4), tank.id: Vector2i(4, 4), runner.id: Vector2i(0, 2)}, "U01 preview treats guaranteed elite replacements as the only template for their slots")

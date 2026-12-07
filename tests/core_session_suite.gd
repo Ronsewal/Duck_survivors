@@ -21,6 +21,27 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	await settle(tree)
 	check.call(level.map.validate_layout().is_empty() and level.session.sequence.waves.size() == 10, "Core map validates with ten authored waves")
 	check.call(level.session.phase == SessionController.Phase.DAY and level.start_button.visible and not level.weapon.enabled, "Core enters preparation with a visible start action and dormant weapons")
+	var coins: Button = level.coins_button
+	var hq_slot: BuildingSlot = level.get_node("Map/Objects/Hq")
+	check.call(not level.forecast_status.visible and level.start_button.icon == null and level.start_button.tr(level.start_button.text) == "В бой!", "U01 starts with a text-only battle action and a collapsed forecast")
+	coins.button_pressed = true
+	check.call(level.forecast_status.visible and level.forecast_status.text == level.tr("ECONOMY_FORECAST") % [level.construction.economy.forecast(), level.construction.economy.forecast_reward()], "U01 opens the live production and reward forecast")
+	coins.button_pressed = false
+	hq_slot.health.receive(DamageEvent.new(10.0, HealthComponent.Team.ENEMY))
+	check.call(level.integrity.value == hq_slot.health.state.health and level.integrity.modulate.g < 0.5, "U01 HQ bar reflects the actual hit and flashes immediately")
+	hq_slot.health.restore_full()
+	check.call(level.integrity.value == level.integrity.max_value, "U01 HQ bar reflects repair")
+	level._request_pause()
+	check.call(level.start_button.disabled and not level.session.start_wave(), "U01 battle cannot start under a modal")
+	level.pause_controller.resume_manual()
+	check.call(not level.start_button.disabled, "U01 battle action becomes available after resuming preparation")
+	var inset: Rect2 = tree.root.get_visible_rect().grow_individual(-16, -90, -24, -64)
+	level._layout_hud(inset, Vector2(144, 144))
+	await settle(tree)
+	var pause_button: Button = level.get_node("HUD/Layout/Header/Row/Pause")
+	for button: Button in [pause_button, coins, level.start_button, level.get_node("HUD/Layout/Slots").buttons[0]]:
+		check.call(inset.encloses(button.get_global_rect()) and button.size.x >= 144 and button.size.y >= 144, "U01 respects simulated cutouts and density for " + button.name)
+	level._apply_safe_area()
 	var initial: int = level.construction.wallet.balance
 	level.session._physics_process(99999)
 	check.call(level.construction.wallet.balance == initial, "Authored day never generates coins")
@@ -40,6 +61,8 @@ static func run(tree: SceneTree, check: Callable) -> void:
 		check.call(level.session.phase == SessionController.Phase.NIGHT and level.session.wave == number and not level.start_button.visible, "Start button begins authored wave %d" % number)
 		if level.session.phase != SessionController.Phase.NIGHT:
 			break
+		check.call(not level.session.start_wave(), "Repeated start cannot advance wave %d" % number)
+		check.call(not level.threats._sources.is_empty(), "Wave %d warns at the authored spawn edges" % number)
 		level.session.elapsed = 60
 		level.scheduler._physics_process(60)
 		if number == 10:
@@ -119,7 +142,7 @@ static func _run_custom_map(tree: SceneTree, check: Callable) -> void:
 				check.call(camera.zoom.is_equal_approx(Vector2(1.8, 1.8)) and camera.limit_left == 64 and camera.limit_bottom == 2416, "Play Level uses independent camera bounds and zoom")
 				var top_wall := level.map.get_node("WorldBoundary").get_child(0) as CollisionShape2D
 				check.call(top_wall.position.y + top_wall.shape.size.y / 2.0 == authored.bounds.position.y and not level.map.has_node("Boundary0"), "Play Level places wall collision at resized world bounds")
-				check.call(level.get_node("HUD/Layout/Header/Row/Title").text == authored.display_name and level.get_node("LevelMusic").playing, "Play Level presents the chosen title and music")
+				check.call(level.get_node("%Title").text == authored.display_name and level.get_node("LevelMusic").playing, "Play Level presents the chosen title and music")
 				level.construction.wallet.exchange(1)
 				level._restart()
 				await tree.scene_changed

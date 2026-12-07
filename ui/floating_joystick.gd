@@ -2,6 +2,8 @@ class_name FloatingJoystick
 extends Control
 ## World gestures begin only after the GUI declines the press.
 
+const MOUSE_POINTER := -2
+
 var radius: float = 120.0
 var dead_zone: float = 0.15
 var direction: Vector2 = Vector2.ZERO
@@ -17,30 +19,35 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not enabled:
+	if not enabled or active_pointer != -1 or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	var pressed: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed)
-	if pressed and active_pointer == -1 and world_press_handler.is_valid() and world_press_handler.call(event.position):
-		get_viewport().set_input_as_handled()
+	var pointer: int
+	if event is InputEventScreenTouch and event.pressed:
+		pointer = event.index
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		pointer = MOUSE_POINTER
+	else:
 		return
-	if event is InputEventScreenTouch:
-		if event.pressed and active_pointer == -1:
-			begin(event.index, event.position)
-		elif not event.pressed and event.index == active_pointer:
-			reset()
-		else:
-			return
-	elif event is InputEventScreenDrag and event.index == active_pointer:
-		update_pointer(event.position)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed and active_pointer == -1:
-			begin(-2, event.position)
-		elif not event.pressed and active_pointer == -2:
-			reset()
-		else:
-			return
-	elif event is InputEventMouseMotion and active_pointer == -2:
-		update_pointer(event.position)
+	var point: Vector2 = make_input_local(event).position
+	if not Rect2(Vector2.ZERO, size).has_point(point):
+		return
+	if not world_press_handler.is_valid() or not world_press_handler.call(event.position):
+		begin(pointer, point)
+	get_viewport().set_input_as_handled()
+
+
+func _input(event: InputEvent) -> void:
+	# Keep the captured gesture when the pointer moves over a GUI control.
+	if active_pointer == -1 or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventScreenDrag and event.index == active_pointer:
+		update_pointer(make_input_local(event).position)
+	elif event is InputEventMouseMotion and active_pointer == MOUSE_POINTER:
+		update_pointer(make_input_local(event).position)
+	elif event is InputEventScreenTouch and not event.pressed and event.index == active_pointer:
+		reset()
+	elif event is InputEventMouseButton and not event.pressed and active_pointer == MOUSE_POINTER and event.button_index == MOUSE_BUTTON_LEFT:
+		reset()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -74,14 +81,6 @@ func reset() -> void:
 	active_pointer = -1
 	direction = Vector2.ZERO
 	queue_redraw()
-
-
-func _input(event: InputEvent) -> void:
-	# Release must also work when a drag ends over a GUI button.
-	if event is InputEventScreenTouch and not event.pressed and event.index == active_pointer:
-		reset()
-	elif event is InputEventMouseButton and not event.pressed and active_pointer == -2 and event.button_index == MOUSE_BUTTON_LEFT:
-		reset()
 
 
 func _notification(what: int) -> void:

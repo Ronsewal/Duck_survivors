@@ -10,10 +10,16 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	var player: PlayerController = level.player
 	var hq := level.get_node("Map/Objects/Hq") as BuildingSlot
+	var indicator := player.get_node("StatusIndicator") as Node2D
+	var hp_bar := indicator.get_node("HealthBar") as WorldHealthBar
+	var timer := indicator.get_node("GhostTimer") as Label
+	check.call(hp_bar.is_visible_in_tree() and hp_bar.health == player.health and not timer.visible, "The living duck shows its own health bar above the character")
+	check.call(indicator.position.y < player.visual.position.y and indicator.z_index > player.visual.z_index and timer.mouse_filter == Control.MOUSE_FILTER_IGNORE, "The world status indicator stays above sprites and allows input through")
 	player.set_physics_process(false)
 	player.state.level = 8
 	player.health.receive(DamageEvent.new(1000, HealthComponent.Team.ENEMY))
 	check.call(player.life_state == PlayerController.LifeState.GHOST and player.ghost_remaining == 5, "Player death enters a five-second Ghost without ending the level")
+	check.call(not hp_bar.visible and timer.is_visible_in_tree() and timer.text == "5.0", "Ghost immediately replaces the health bar with the configured countdown at the same anchor")
 	check.call(not level.defeated and player.state.level == 8, "Ghost preserves progression and does not cause defeat")
 	check.call(player.collision_layer == 0 and player.collision_mask == 1 and not player.health.targetable and not player.health.damage_enabled and not player.can_pickup(), "Ghost keeps world collision but disables building/enemy collision, damage, targeting and pickup")
 	check.call(player.get_node("Hitbox").collision_layer == 0, "Ghost does not intercept independent enemy projectiles")
@@ -34,12 +40,16 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	player.step_movement(Vector2.RIGHT, 1)
 	check.call(player.velocity.length() == player.data.movement_speed, "Ghost retains full movement speed")
 	player.reset_input()
-	var before: float = player.ghost_remaining
 	player.set_physics_process(true)
+	for frame: int in 12:
+		await tree.physics_frame
+	check.call(timer.text != "5.0" and timer.text == "%.1f" % player.ghost_remaining, "The visible Ghost countdown follows gameplay time")
+	var before: float = player.ghost_remaining
+	var before_text := timer.text
 	tree.paused = true
 	for frame: int in 8:
 		await tree.process_frame
-	check.call(player.ghost_remaining == before, "Scene pause freezes the Ghost timer")
+	check.call(player.ghost_remaining == before and timer.text == before_text, "Scene pause freezes the Ghost timer and its display")
 	tree.paused = false
 	player.set_physics_process(false)
 	# End a Ghost inside HQ; restoration must happen outside all colliders.
@@ -53,6 +63,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 			break
 	check.call(revived and player.position_is_free(player.position), "Revival finds a safe position before re-enabling collision")
 	check.call(player.state.health == player.state.max_health and player.collision_layer == 4 and player.collision_mask == 67 and player.can_pickup(), "Revival restores full HP, normal collision and pickup eligibility")
+	check.call(hp_bar.is_visible_in_tree() and not timer.visible, "Revival replaces the countdown with the restored health bar")
 	check.call(player.health.invulnerability_remaining == 1 and player.health.receive(DamageEvent.new(1000, HealthComponent.Team.ENEMY)) == 0, "Revival grants the configured one-second invulnerability")
 	player.position = Vector2(1280, 1600)
 	crossing_enemy.position = player.position + Vector2(-120, 0)

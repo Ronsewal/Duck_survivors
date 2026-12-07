@@ -136,7 +136,7 @@ PERK_TARGET_2,Starting ability,Стартовая способность
 PERK_TARGET_3,Specific ability,Выбранная способность
 PERK_TARGET_4,Ability tag,Тег способности
 PERK_TARGET_5,Defense,Оборона
-ECONOMY_FORECAST,Next night without losses: +%d production / +%d reward,Следующая ночь без потерь: +%d производство / +%d награда
+ECONOMY_FORECAST,Next night without losses: +%d from buildings · +%d wave reward,За ночь без потерь: +%d от зданий · +%d за волну
 EVOLUTION_FROM,Evolution of %s,Эволюция: %s
 EVOLUTION_REPLACEMENT,Replaces the original slot,Замена в прежнем слоте
 TWIN_PISTOL,Twin Pistol,Спаренный пистолет
@@ -146,7 +146,7 @@ CORE_MAP,Outpost,Застава
 CORE_MENU_STATUS,Defend the outpost · 10 waves,Защита заставы · 10 волн
 CORE_MENU_DESCRIPTION,Prepare your base by day. Defend HQ at night. Move with WASD / arrows or drag the ground. Attacks are automatic.,Строй базу днём и защищай штаб ночью. WASD / стрелки или джойстик движением по земле. Атаки автоматические.
 CORE_PLAY,Play,Играть
-START_WAVE,To battle!,В бой!
+START_WAVE,Battle!,В бой!
 SESSION_DAY,Preparation,Подготовка
 SESSION_NIGHT,Night,Ночь
 SESSION_CLEANUP,Cleanup,Зачистка
@@ -163,3 +163,12 @@ DIRECTION_NORTH,north,север
 DIRECTION_SOUTH,south,юг
 DIRECTION_EAST,east,восток
 DIRECTION_WEST,west,запад
+HUD_XP,Level %d · XP %s/%d,Ур. %d · XP %s/%d
+HUD_WAVE,Wave %d/%d · %s,Волна %d/%d · %s
+HUD_HEADQUARTERS,HQ %d/%d,Штаб %d/%d
+HUD_ENEMIES,Incoming: %s,Состав волны: %s
+Walker,Walker,Ходок
+Runner,Runner,Бегун
+Tank,Tank,Танк
+Shooter,Shooter,Стрелок
+Outpost Breaker,Outpost Breaker,Разрушитель заставы

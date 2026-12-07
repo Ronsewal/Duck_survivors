@@ -1,6 +1,7 @@
 class_name ConstructionPanel
 extends Control
 
+var minimum_touch_size := Vector2.ZERO
 var service: ConstructionService
 var can_prepare: Callable
 var selected: BuildingSlot
@@ -233,7 +234,7 @@ func _refresh_upgrades() -> void:
 		var buy := Button.new()
 		buy.text = tr("UPGRADE_BUY")
 		buy.add_theme_font_size_override("font_size", 24)
-		buy.custom_minimum_size.y = 52
+		buy.custom_minimum_size = Vector2(0, 52).max(minimum_touch_size)
 		buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		buy.disabled = not purchase_error.is_empty()
 		buy.pressed.connect(_upgrade_action.bind(selected, node.id, selected.transaction_revision, false))
@@ -244,7 +245,7 @@ func _refresh_upgrades() -> void:
 			reset.text += " +%d" % selected.reset_refund(selected.reset_ids(node.id))
 		reset.tooltip_text = tr("UPGRADE_RESET_CASCADE")
 		reset.add_theme_font_size_override("font_size", 24)
-		reset.custom_minimum_size.y = 52
+		reset.custom_minimum_size = Vector2(0, 52).max(minimum_touch_size)
 		reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		reset.disabled = not service.reset_error(selected, node.id).is_empty()
 		reset.pressed.connect(_upgrade_action.bind(selected, node.id, selected.transaction_revision, true))

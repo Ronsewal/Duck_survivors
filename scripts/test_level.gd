@@ -384,7 +384,7 @@ func _stop_simulation(victory: bool) -> void:
 	loot.enabled = false
 	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
 		actor.simulation_enabled = false
-	$HUD/Layout/Header/Row/Title.text = "SESSION_VICTORY" if victory else "HQ_DESTROYED"
+	%Title.text = "SESSION_VICTORY" if victory else "HQ_DESTROYED"
 
 
 func _physics_process(delta: float) -> void:

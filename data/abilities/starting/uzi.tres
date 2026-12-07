@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/starting/uzi.png" id="icon"]
+
+[sub_resource type="Resource" id="rank_1"]
+script = ExtResource("level")
+damage = 3
+cooldown = 0.18
+attack_range = 300
+projectile_speed = 760
+lifetime = 0.6
+knockback = 32
+
+[sub_resource type="Resource" id="rank_2"]
+script = ExtResource("level")
+damage = 4
+cooldown = 0.172
+attack_range = 300
+projectile_speed = 760
+lifetime = 0.6
+knockback = 32
+
+[sub_resource type="Resource" id="rank_3"]
+script = ExtResource("level")
+damage = 5
+cooldown = 0.164
+attack_range = 300
+projectile_speed = 760
+lifetime = 0.6
+knockback = 32
+
+[sub_resource type="Resource" id="rank_4"]
+script = ExtResource("level")
+damage = 5
+cooldown = 0.164
+attack_range = 300
+projectile_speed = 760
+lifetime = 0.6
+knockback = 32
+amount = 2
+muzzle_spacing = 12
+spread_degrees = 3
+
+[resource]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("rank_1"), SubResource("rank_2"), SubResource("rank_3"), SubResource("rank_4")])
+requires_line_of_sight = true
+armory_affix = "UZI_AFFIX"
+armory_affix_description = "UZI_AFFIX_DESC"
+icon = ExtResource("icon")
+projectile_color = Color(0.66, 0.95, 0.63, 1)
+projectile_radius = 2.3
+id = &"starter_uzi"
+display_name = "START_UZI"
+description = "START_UZI_DESC"

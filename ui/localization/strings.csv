@@ -220,3 +220,30 @@ BUILD_VALUE_STAT_EXPERIENCE_MULTIPLIER,XP multiplier,Множитель опыт
 BUILD_VALUE_STAT_PICKUP_RADIUS,Pickup radius,Радиус подбора
 BUILD_VALUE_STAT_LUCK,Luck,Удача
 BUILD_VALUE_STAT_GHOST_DURATION,Ghost duration,Длительность призрака
+START_WEAPON_TITLE,Starting weapon,Стартовое оружие
+START_WEAPON_BACK,Back,Назад
+SIDEARM_DESC,Reliable single shots,Надёжные одиночные выстрелы
+START_UZI,Uzi,Узи
+START_UZI_DESC,Rapid fire pushes enemies back,Частые выстрелы слегка отталкивают врагов
+START_BAT,Baseball bat,Бейсбольная бита
+START_BAT_DESC,Wide swing knocks enemies far away,Широкий взмах сильно отбрасывает врагов
+START_BAZOOKA,Bazooka,Базука
+START_BAZOOKA_DESC,Slow rockets explode on impact,Редкие выстрелы с мощным взрывом
+START_SHOTGUN,Shotgun,Дробовик
+START_SHOTGUN_DESC,Pellets push back enemies up close,Веер дробин отбрасывает врагов вблизи
+START_SNIPER,Sniper rifle,Снайперская винтовка
+START_SNIPER_DESC,Heavy shots pierce through enemies,Мощные выстрелы пробивают врагов насквозь
+SIDEARM_AFFIX_DESC,Fires two shots per volley.,Делает два одновременных выстрела.
+UZI_AFFIX,Double Burst,Двойная очередь
+UZI_AFFIX_DESC,Adds a second stream of bullets.,Добавляет вторую струю пуль.
+BAT_AFFIX,Battering Swing,Таранный удар
+BAT_AFFIX_DESC,Enemies bounce off nearby enemies and pass on the knockback.,Отброшенные враги отскакивают от соседей и передают им толчок.
+BAZOOKA_AFFIX,Incendiary Charge,Зажигательный заряд
+BAZOOKA_AFFIX_DESC,Explosions leave a damaging fire zone.,На месте взрыва остаётся огненная зона.
+SHOTGUN_AFFIX,Ricochet Pellets,Рикошетная дробь
+SHOTGUN_AFFIX_DESC,Each pellet can ricochet to one nearby enemy.,Каждая дробина может рикошетить в одного врага поблизости.
+SNIPER_AFFIX,Chain Shot,Цепной выстрел
+SNIPER_AFFIX_DESC,After piercing enemies the shot can ricochet anywhere on the map.,После пробитий пуля рикошетит по целям на всей карте.
+ARMORY_WEAPON_TUNING,Weapon tuning,Настройка оружия
+ARMORY_WEAPON_AFFIX,Weapon enhancement,Усиление оружия
+ABILITY_DELIVERY_DESCRIPTION_7,An automatic melee swing.,Автоматический удар в ближнем бою.

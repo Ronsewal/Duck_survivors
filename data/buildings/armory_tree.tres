@@ -14,6 +14,7 @@ value = 2.0
 script = ExtResource("1_node")
 id = &"armory_training_1"
 cost = 50
+starting_weapon_rank = 2
 display_name = "UPGRADE_TRAINING"
 stat_changes = {&"max_health": 50.0}
 perk_assignments = Array[ExtResource("4_perk_script")]([SubResource("Assignment_damage")])
@@ -21,20 +22,20 @@ perk_assignments = Array[ExtResource("4_perk_script")]([SubResource("Assignment_
 [sub_resource type="Resource" id="Node_1"]
 script = ExtResource("1_node")
 id = &"armory_heavy"
-cost = 45
-display_name = "UPGRADE_HEAVY"
+cost = 70
+starting_weapon_rank = 3
+display_name = "ARMORY_WEAPON_TUNING"
 prerequisites = Array[StringName]([&"armory_training_1"])
-exclusive_group = &"specialization"
 stat_changes = {&"max_health": 100.0}
 preview_color = Color(0.62, 0.43, 0.29, 1)
 
 [sub_resource type="Resource" id="Node_2"]
 script = ExtResource("1_node")
 id = &"armory_light"
-cost = 35
-display_name = "UPGRADE_LIGHT"
-prerequisites = Array[StringName]([&"armory_training_1"])
-exclusive_group = &"specialization"
+cost = 95
+starting_weapon_rank = 4
+display_name = "ARMORY_WEAPON_AFFIX"
+prerequisites = Array[StringName]([&"armory_heavy"])
 stat_changes = {&"armor": 0.15}
 preview_color = Color(0.38, 0.63, 0.64, 1)
 

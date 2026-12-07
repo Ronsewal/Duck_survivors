@@ -124,10 +124,12 @@ func activate(point: Vector2, target: HealthComponent, values: AbilityLevelData)
 			if target != null:
 				_chain(target, values)
 				shot_count += 1
-		AbilityData.Delivery.AREA, AbilityData.Delivery.BEAM, AbilityData.Delivery.DEPLOYABLE:
+		AbilityData.Delivery.AREA, AbilityData.Delivery.BEAM, AbilityData.Delivery.DEPLOYABLE, AbilityData.Delivery.MELEE:
 			var field := AbilityField.new()
-			field.configure(self, values, shot_direction)
+			field.configure(self, values, direction if ability.delivery == AbilityData.Delivery.MELEE else shot_direction)
 			var origin := muzzle.global_position if ability.delivery == AbilityData.Delivery.BEAM else point
+			if ability.delivery == AbilityData.Delivery.MELEE:
+				origin = owner_health.global_position
 			field.position = projectile_parent.to_local(origin)
 			projectile_parent.add_child(field)
 			field.start()
@@ -138,9 +140,9 @@ func _fire_projectiles(direction: Vector2, target: HealthComponent, values: Abil
 	var amount := int(owner_stats.resolve(&"amount", values.amount))
 	var spread := deg_to_rad(owner_stats.resolve(&"spread", values.spread_degrees))
 	for index: int in amount:
-		var angle := 0.0 if amount == 1 else spread * (float(index) / (amount - 1) - 0.5)
+		var offset := 0.0 if amount == 1 else float(index) / (amount - 1) - 0.5
 		var projectile := Projectile.new()
-		projectile.direction = direction.rotated(angle)
+		projectile.direction = direction.rotated(spread * offset)
 		projectile.event = damage_snapshot(values)
 		projectile.event.knockback = projectile.direction * owner_stats.resolve(&"knockback", values.knockback)
 		projectile.effects_system = effects_system
@@ -149,14 +151,17 @@ func _fire_projectiles(direction: Vector2, target: HealthComponent, values: Abil
 		projectile.remaining_lifetime = owner_stats.resolve(&"duration", values.lifetime)
 		projectile.remaining_pierce = int(owner_stats.resolve(&"pierce", values.pierce))
 		projectile.remaining_bounces = int(owner_stats.resolve(&"bounce", values.bounce))
-		projectile.bounce_range = search_range(values)
+		projectile.bounce_range = values.bounce_range if values.bounce_range > 0 else search_range(values)
+		projectile.global_ricochet = values.global_ricochet
+		if values.impact_area_duration > 0:
+			projectile.impact_area = Vector4(values.impact_area_radius, values.impact_area_duration, values.impact_area_damage, values.impact_area_interval)
 		projectile.homing_strength = values.homing_strength
 		projectile.homing_target = target
 		projectile.target_filter = projectile.event.target_filter
 		projectile.registry = registry
 		projectile.color = ability.projectile_color
 		projectile.visual_radius = ability.projectile_radius
-		projectile.position = projectile_parent.to_local(muzzle.global_position)
+		projectile.position = projectile_parent.to_local(muzzle.global_position + direction.orthogonal() * values.muzzle_spacing * offset)
 		projectile_parent.add_child(projectile)
 		shot_count += 1
 		fired.emit(projectile)

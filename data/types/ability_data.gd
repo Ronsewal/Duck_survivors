@@ -2,7 +2,7 @@
 class_name AbilityData
 extends GameData
 
-enum Delivery { PROJECTILE, AREA, AURA, ORBIT, CHAIN, BEAM, DEPLOYABLE }
+enum Delivery { PROJECTILE, AREA, AURA, ORBIT, CHAIN, BEAM, DEPLOYABLE, MELEE }
 enum Targeting {
 	NEAREST, FARTHEST, RANDOM, HIGHEST_HEALTH, LOWEST_HEALTH,
 	MOVEMENT_DIRECTION, RANDOM_DIRECTION, SELF, RANDOM_POSITION, ENEMY_CLUSTER,
@@ -28,6 +28,10 @@ enum Targeting {
 @export_group("Research and Evolution")
 @export var evolution_from: AbilityData
 @export var research_requirements: Array[ResearchRequirement] = []
+@export_group("Starting Weapon")
+## A nonempty name reserves this ability for the starting slot and enables Armory progression.
+@export var armory_affix: String = ""
+@export_multiline var armory_affix_description: String = ""
 @export_group("Presentation")
 @export var icon: Texture2D
 @export var projectile_color: Color = Color("f6da82")

@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/starting/bazooka.png" id="icon"]
+[ext_resource type="Script" path="res://data/types/effect_data.gd" id="effect"]
+
+[sub_resource type="Resource" id="explosion"]
+script = ExtResource("effect")
+kind = 6
+amount = 0.0
+id = &"starter_rocket_blast"
+
+[sub_resource type="Resource" id="rank_1"]
+script = ExtResource("level")
+damage = 38
+cooldown = 2.65
+attack_range = 370
+projectile_speed = 470
+lifetime = 1.8
+area_radius = 92
+
+[sub_resource type="Resource" id="rank_2"]
+script = ExtResource("level")
+damage = 48
+cooldown = 2.65
+attack_range = 370
+projectile_speed = 470
+lifetime = 1.8
+area_radius = 99
+
+[sub_resource type="Resource" id="rank_3"]
+script = ExtResource("level")
+damage = 58
+cooldown = 2.65
+attack_range = 370
+projectile_speed = 470
+lifetime = 1.8
+area_radius = 106
+
+[sub_resource type="Resource" id="rank_4"]
+script = ExtResource("level")
+damage = 58
+cooldown = 2.65
+attack_range = 370
+projectile_speed = 470
+lifetime = 1.8
+area_radius = 106
+impact_area_duration = 3
+impact_area_radius = 82
+impact_area_damage = 5
+impact_area_interval = 0.5
+
+[resource]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("rank_1"), SubResource("rank_2"), SubResource("rank_3"), SubResource("rank_4")])
+effects = Array[ExtResource("effect")]([SubResource("explosion")])
+requires_line_of_sight = true
+armory_affix = "BAZOOKA_AFFIX"
+armory_affix_description = "BAZOOKA_AFFIX_DESC"
+icon = ExtResource("icon")
+projectile_color = Color(1, 0.46, 0.18, 1)
+projectile_radius = 6
+id = &"starter_bazooka"
+display_name = "START_BAZOOKA"
+description = "START_BAZOOKA_DESC"

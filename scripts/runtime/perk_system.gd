@@ -8,6 +8,7 @@ var player: PlayerController
 var slots: Array[BuildingSlot] = []
 var weapons: Dictionary[StringName, AutoWeapon] = {}
 var starting_id: StringName
+var additional_damage_bonus: float
 var sources: Array[Dictionary] = []
 var debug_perks: Array[PerkData] = []
 var _signatures: Dictionary[int, String] = {}
@@ -126,6 +127,8 @@ func _modifiers(point: Vector2, ability: AbilityData, defense: BuildingSlot, rep
 					applies = String(perk.ability_tag) in ability.tags
 		if applies:
 			result.append(StatModifier.new(StringName(perk.stat), source.value, perk.operation as StatModifier.Operation))
+	if defense == null and ability != null and ability.id != starting_id and not replaces_starting and additional_damage_bonus > 0:
+		result.append(StatModifier.new(&"damage", additional_damage_bonus))
 	return result
 
 

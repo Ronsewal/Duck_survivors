@@ -10,10 +10,10 @@ static func check_graphs(hq: BuildingData, farm: BuildingData, armory: BuildingD
 	var farm_output := independent.get_node_data(&"farm_output")
 	var farm_walls := independent.get_node_data(&"farm_walls")
 	check.call(farm.validate().is_empty() and farm_output != null and farm_walls != null and farm_output.prerequisites.is_empty() and farm_walls.prerequisites.is_empty() and farm_output.max_purchases > 1 and farm_walls.max_purchases > 1, "Authored farm graph supports independent repeatable improvements")
-	var branching := armory.upgrades
-	var heavy := branching.get_node_data(&"armory_heavy")
-	var light := branching.get_node_data(&"armory_light")
-	check.call(armory.validate().is_empty() and heavy != null and light != null and heavy.prerequisites == [&"armory_training_1"] and light.prerequisites == heavy.prerequisites and not heavy.exclusive_group.is_empty() and light.exclusive_group == heavy.exclusive_group, "Authored armory graph branches into mutually exclusive specializations")
+	var weapon_tree := armory.upgrades
+	var tuning := weapon_tree.get_node_data(&"armory_heavy")
+	var enhancement := weapon_tree.get_node_data(&"armory_light")
+	check.call(armory.validate().is_empty() and tuning != null and enhancement != null and tuning.prerequisites == [&"armory_training_1"] and enhancement.prerequisites == [&"armory_heavy"] and tuning.starting_weapon_rank == 3 and enhancement.starting_weapon_rank == 4, "Authored Armory graph progresses from training through tuning to the weapon enhancement")
 
 
 static func run(tree: SceneTree, check: Callable) -> void:

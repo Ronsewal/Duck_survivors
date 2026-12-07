@@ -13,6 +13,11 @@ enum DeployableKind { MINE, TRAP, TURRET }
 @export var lifetime: float = 2.0
 @export var pierce: int = 0
 @export var bounce: int = 0
+## Zero uses the normal attack range.
+@export var bounce_range: float = 0.0
+@export var global_ricochet: bool = false
+## Separation between the origins of the first and last projectiles.
+@export var muzzle_spacing: float = 0.0
 ## Maximum steering speed in radians per second. Zero keeps the initial heading.
 @export var homing_strength: float = 0.0
 @export_range(0.0, 10000.0) var knockback: float = 0.0
@@ -38,6 +43,14 @@ enum DeployableKind { MINE, TRAP, TURRET }
 @export var chain_damage_multiplier: float = 0.8
 @export_group("Deployable")
 @export var deployable_kind: DeployableKind = DeployableKind.MINE
+@export_group("Melee")
+@export_range(1.0, 360.0) var swing_degrees: float = 100.0
+@export_range(0, 10) var knockback_collisions: int = 0
+@export_group("Projectile Impact Area")
+@export var impact_area_duration: float = 0.0
+@export var impact_area_radius: float = 60.0
+@export var impact_area_damage: float = 3.0
+@export var impact_area_interval: float = 0.5
 @export_group("Effects")
 @export var effects: Array[EffectData] = []
 
@@ -57,6 +70,10 @@ func validate() -> PackedStringArray:
 		errors.append("Invalid total spread angle or critical parameters")
 	if bounce < 0 or homing_strength < 0 or knockback < 0 or duration < 0:
 		errors.append("Bounce, homing strength, knockback and duration must be nonnegative")
+	if bounce_range < 0 or muzzle_spacing < 0 or swing_degrees <= 0 or swing_degrees > 360 or knockback_collisions < 0 or knockback_collisions > 10:
+		errors.append("Invalid ricochet or melee geometry")
+	if impact_area_duration < 0 or impact_area_radius <= 0 or impact_area_damage < 0 or impact_area_interval <= 0:
+		errors.append("Invalid projectile impact area")
 	if beam_length <= 0 or beam_width <= 0 or chain_jump_range <= 0 or chain_damage_multiplier < 0:
 		errors.append("Invalid beam dimensions or chain parameters")
 	if deployable_kind not in DeployableKind.values():

@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/starting/shotgun.png" id="icon"]
+
+[sub_resource type="Resource" id="rank_1"]
+script = ExtResource("level")
+damage = 6
+cooldown = 1.32
+attack_range = 230
+projectile_speed = 900
+lifetime = 0.26
+amount = 6
+spread_degrees = 35
+knockback = 105
+
+[sub_resource type="Resource" id="rank_2"]
+script = ExtResource("level")
+damage = 7
+cooldown = 1.261
+attack_range = 230
+projectile_speed = 900
+lifetime = 0.26
+amount = 6
+spread_degrees = 35
+knockback = 105
+
+[sub_resource type="Resource" id="rank_3"]
+script = ExtResource("level")
+damage = 8
+cooldown = 1.201
+attack_range = 230
+projectile_speed = 900
+lifetime = 0.26
+amount = 6
+spread_degrees = 35
+knockback = 105
+
+[sub_resource type="Resource" id="rank_4"]
+script = ExtResource("level")
+damage = 8
+cooldown = 1.201
+attack_range = 230
+projectile_speed = 900
+lifetime = 0.5
+amount = 6
+spread_degrees = 35
+knockback = 105
+bounce = 1
+bounce_range = 125
+
+[resource]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("rank_1"), SubResource("rank_2"), SubResource("rank_3"), SubResource("rank_4")])
+requires_line_of_sight = true
+armory_affix = "SHOTGUN_AFFIX"
+armory_affix_description = "SHOTGUN_AFFIX_DESC"
+icon = ExtResource("icon")
+projectile_color = Color(0.98, 0.67, 0.43, 1)
+projectile_radius = 2.4
+id = &"starter_shotgun"
+display_name = "START_SHOTGUN"
+description = "START_SHOTGUN_DESC"

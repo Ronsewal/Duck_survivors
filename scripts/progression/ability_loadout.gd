@@ -7,6 +7,7 @@ var data: PlayerData
 var library: Array[AbilityData] = []
 var levels: Dictionary[StringName, int] = {}
 var starting_id: StringName
+var uses_armory: bool
 var fallback_bonus: float = 0.0
 var research: ResearchSystem
 var retired_ids: Array[StringName] = []
@@ -18,6 +19,7 @@ func _init(player_data: PlayerData, ability_library: Array[AbilityData]) -> void
 		if ability != null and find(ability.id) == null:
 			library.append(ability)
 	starting_id = data.starting_ability.id
+	uses_armory = not data.starting_ability.armory_affix.is_empty()
 	if find(starting_id) == null:
 		library.append(data.starting_ability)
 	levels[starting_id] = 1
@@ -33,7 +35,7 @@ func find(ability_id: StringName) -> AbilityData:
 func available(player_level: int) -> Array[AbilityData]:
 	var result: Array[AbilityData] = []
 	for ability: AbilityData in library:
-		if ability.id in retired_ids:
+		if ability.id in retired_ids or not _can_gain_from_experience(ability):
 			continue
 		if not ability.enabled or not is_finite(ability.selection_weight) or ability.selection_weight <= 0 or ability.min_player_level > player_level:
 			continue
@@ -62,7 +64,7 @@ func available(player_level: int) -> Array[AbilityData]:
 
 func grant(ability_id: StringName) -> bool:
 	var ability := find(ability_id)
-	if ability == null or ability_id in retired_ids or levels.get(ability_id, 0) >= ability.level_cap():
+	if ability == null or ability_id in retired_ids or not _can_gain_from_experience(ability) or levels.get(ability_id, 0) >= ability.level_cap():
 		return false
 	if not levels.has(ability_id) and not _research_allows(ability):
 		return false
@@ -84,6 +86,19 @@ func grant(ability_id: StringName) -> bool:
 	levels[ability_id] = levels.get(ability_id, 0) + 1
 	changed.emit()
 	return true
+
+
+func set_armory_rank(rank: int) -> void:
+	if not uses_armory:
+		return
+	var next := clampi(rank, 1, find(starting_id).level_cap())
+	if levels[starting_id] != next:
+		levels[starting_id] = next
+		changed.emit()
+
+
+func _can_gain_from_experience(ability: AbilityData) -> bool:
+	return ability.armory_affix.is_empty() and not (uses_armory and ability.evolution_from != null and ability.evolution_from.id == starting_id)
 
 
 func _research_allows(ability: AbilityData) -> bool:

@@ -6,6 +6,9 @@ const SandboxPanel = preload("res://ui/sandbox_panel.gd")
 
 @export var sandbox_enabled: bool = false
 @export var sandbox_options: Dictionary = {}
+var campaign: Array[CampaignMap] = []
+var campaign_index: int = -1
+var _weapon_picker: StartingWeaponPicker
 
 const HudSafeArea = preload("res://ui/hud_safe_area.gd")
 const WavePreview = preload("res://scripts/runtime/wave_preview.gd")
@@ -40,6 +43,9 @@ func _enter_tree() -> void:
 		SandboxRuntime.next_settings.clear()
 		map_scene = sandbox_options.get("map") as PackedScene
 		sandbox_options.erase("map")
+		var preview := sandbox_options.get("ability") as AbilityData
+		if preview != null and not preview.armory_affix.is_empty():
+			starting_weapon_override = preview
 	super._enter_tree()
 	if not OS.is_debug_build() or not sandbox_enabled:
 		return
@@ -72,11 +78,34 @@ func _open_menu() -> void:
 
 
 func _restart() -> void:
+	if campaign_index >= 0:
+		CampaignMap.launch(get_tree(), campaign, campaign_index, starting_weapon_override)
+		return
 	if sandbox != null:
 		sandbox.report.write_session("exit")
 		SandboxRuntime.next_settings = sandbox_options.duplicate()
 		SandboxRuntime.next_settings["map"] = map_scene
 	super._restart()
+
+
+func _next_map() -> void:
+	if session.phase != SessionController.Phase.VICTORY or campaign_index < 0 or campaign_index + 1 >= campaign.size() or is_instance_valid(_weapon_picker):
+		return
+	_weapon_picker = StartingWeaponPicker.new()
+	_weapon_picker.picked.connect(func(starter: AbilityData) -> void: CampaignMap.launch(get_tree(), campaign, campaign_index + 1, starter), CONNECT_ONE_SHOT)
+	_weapon_picker.cancelled.connect(_close_weapon_picker)
+	result_panel.hide()
+	$HUD/Layout.add_child(_weapon_picker)
+
+
+func _close_weapon_picker() -> void:
+	_weapon_picker.hide()
+	_weapon_picker.queue_free()
+	_weapon_picker = null
+	result_panel.show()
+	var next := result_panel.get_node_or_null("%Next") as Button
+	if next != null:
+		next.grab_focus()
 
 
 func _notification(what: int) -> void:

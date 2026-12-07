@@ -8,6 +8,8 @@ var remaining_lifetime: float = 2.0
 var remaining_pierce: int = 0
 var remaining_bounces: int = 0
 var bounce_range: float = 0.0
+var global_ricochet: bool = false
+var impact_area := Vector4.ZERO
 var homing_strength: float = 0.0
 var homing_target: HealthComponent
 var target_filter: Callable
@@ -18,6 +20,7 @@ var effects: Array[EffectSnapshot] = []
 var effects_system: EffectSystem
 var color: Color = Color("f6da82")
 var visual_radius: float = 3.0
+var _active_ricochet: bool
 
 
 func _ready() -> void:
@@ -28,6 +31,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _active_ricochet and _can_hit(homing_target):
+		remaining_lifetime = maxf(remaining_lifetime, global_position.distance_to(homing_target.global_position) / speed + 0.2)
 	var travel_time: float = maxf(0, minf(delta, remaining_lifetime))
 	remaining_lifetime -= delta
 	_steer(travel_time)
@@ -53,6 +58,7 @@ func _physics_process(delta: float) -> void:
 			var id: int = target.get_instance_id()
 			if effects_system != null:
 				effects_system.impact(from, event, effects, target, _hit_targets)
+				_spawn_impact_area(from)
 			else:
 				target.receive(event)
 			_hit_targets[id] = true
@@ -64,14 +70,19 @@ func _physics_process(delta: float) -> void:
 				if next_target != null:
 					remaining_bounces -= 1
 					homing_target = next_target
+					_active_ricochet = global_ricochet
+					if _active_ricochet:
+						remaining_lifetime = maxf(remaining_lifetime, from.distance_to(next_target.global_position) / speed + 0.2)
 					var next_direction := from.direction_to(next_target.global_position)
 					if not next_direction.is_zero_approx():
 						direction = next_direction
+						event.knockback = direction * event.knockback.length()
 						finish = from + direction * from.distance_to(finish)
 						queue_redraw()
 					continue
 		elif effects_system != null:
 			effects_system.impact(hit.position, event, effects, null, _hit_targets)
+			_spawn_impact_area(hit.position)
 		global_position = hit.position
 		queue_free()
 		return
@@ -81,7 +92,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _steer(travel_time: float) -> void:
-	if homing_strength <= 0 or travel_time <= 0:
+	if (homing_strength <= 0 and not _active_ricochet) or travel_time <= 0:
 		return
 	if not _can_hit(homing_target):
 		homing_target = _nearest_target(global_position)
@@ -89,8 +100,18 @@ func _steer(travel_time: float) -> void:
 		return
 	var offset := homing_target.global_position - global_position
 	if not offset.is_zero_approx():
-		direction = Vector2.from_angle(rotate_toward(direction.angle(), offset.angle(), homing_strength * travel_time))
+		direction = offset.normalized() if _active_ricochet else Vector2.from_angle(rotate_toward(direction.angle(), offset.angle(), homing_strength * travel_time))
 		queue_redraw()
+
+
+func _spawn_impact_area(point: Vector2) -> void:
+	if impact_area.y <= 0 or not is_instance_valid(registry):
+		return
+	var field := AbilityField.new()
+	field.configure_impact(self, impact_area)
+	field.position = (get_parent() as Node2D).to_local(point)
+	get_parent().add_child(field)
+	field.start()
 
 
 func _can_hit(target: Variant) -> bool:
@@ -107,11 +128,12 @@ func _opposing_team() -> int:
 
 
 func _nearest_target(point: Vector2) -> HealthComponent:
-	if not is_instance_valid(registry) or bounce_range <= 0:
+	if not is_instance_valid(registry) or (bounce_range <= 0 and not global_ricochet):
 		return null
 	var result: HealthComponent
-	var distance: float = bounce_range * bounce_range
-	for target: HealthComponent in registry.nearby(point, bounce_range, event.allowed_categories, _opposing_team()):
+	var distance: float = INF if global_ricochet else bounce_range * bounce_range
+	var candidates := registry.targets(event.allowed_categories, _opposing_team()) if global_ricochet else registry.nearby(point, bounce_range, event.allowed_categories, _opposing_team())
+	for target: HealthComponent in candidates:
 		var candidate: float = point.distance_squared_to(target.global_position)
 		if candidate <= distance and _can_hit(target):
 			result = target

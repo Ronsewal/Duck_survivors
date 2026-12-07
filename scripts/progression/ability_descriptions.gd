@@ -16,6 +16,15 @@ static func preview(ability: AbilityData, current_level: int, stats: StatBlock) 
 	return "%s\n%s\n%s\n%s" % [title, rank, damage_text, " · ".join(details)]
 
 
+static func offer_details(ability: AbilityData, current_level: int, stats: StatBlock) -> String:
+	var values := ability.levels[clampi(current_level, 0, ability.level_cap() - 1)]
+	var previous := ability.levels[clampi(current_level - 1, 0, ability.level_cap() - 1)]
+	var compare := current_level > 0
+	var details := PackedStringArray([_detail("DAMAGE", stats.resolve(&"damage", previous.damage), stats.resolve(&"damage", values.damage), compare)])
+	details.append_array(_delivery_details(ability.delivery, previous, values, stats, compare))
+	return " · ".join(details)
+
+
 static func theoretical_direct_dps(ability: AbilityData, rank: int, stats: StatBlock) -> float:
 	var values: AbilityLevelData = ability.levels[clampi(rank - 1, 0, ability.levels.size() - 1)]
 	var damage: float = stats.resolve(&"damage", values.damage)
@@ -43,12 +52,19 @@ static func current(ability: AbilityData, rank: int, stats: StatBlock) -> String
 	var values: AbilityLevelData = ability.levels[clampi(rank - 1, 0, ability.levels.size() - 1)]
 	var details := _delivery_details(ability.delivery, values, values, stats, false)
 	return "%s\n%s\n%s\n%s\n%s" % [
-		TranslationServer.translate(ability.display_name),
+		_equipped_name(ability, rank),
 		TranslationServer.translate("ABILITY_RANK") % [rank, ability.level_cap()],
 		TranslationServer.translate("DAMAGE_VALUE") % stats.resolve(&"damage", values.damage),
 		" · ".join(details),
 		TranslationServer.translate("THEORETICAL_DPS") % theoretical_direct_dps(ability, rank, stats),
 	]
+
+
+static func _equipped_name(ability: AbilityData, rank: int) -> String:
+	var title := TranslationServer.translate(ability.display_name)
+	if not ability.armory_affix.is_empty() and rank == ability.level_cap():
+		title += " · " + TranslationServer.translate(ability.armory_affix)
+	return title
 
 
 static func _delivery_details(delivery: AbilityData.Delivery, previous: AbilityLevelData, values: AbilityLevelData, stats: StatBlock, compare: bool) -> PackedStringArray:
@@ -78,6 +94,8 @@ static func _delivery_details(delivery: AbilityData.Delivery, previous: AbilityL
 		AbilityData.Delivery.BEAM:
 			details.append(_detail("ABILITY_BEAM_LENGTH", stats.resolve(&"range", previous.beam_length), stats.resolve(&"range", values.beam_length), compare))
 			details.append(_detail("ABILITY_BEAM_WIDTH", stats.resolve(&"area", previous.beam_width), stats.resolve(&"area", values.beam_width), compare))
+		AbilityData.Delivery.MELEE:
+			details.append(_detail("RADIUS", stats.resolve(&"range", previous.attack_range), stats.resolve(&"range", values.attack_range), compare))
 	if delivery == AbilityData.Delivery.DEPLOYABLE:
 		var kind_keys := [&"ABILITY_MINE", &"ABILITY_TRAP", &"ABILITY_TURRET"]
 		details.append(TranslationServer.translate(kind_keys[values.deployable_kind]))

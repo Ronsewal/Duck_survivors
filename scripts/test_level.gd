@@ -10,6 +10,7 @@ signal enemy_created(enemy: EnemyController)
 @export var sandbox_abilities: Array[AbilityData] = []
 @export var research_abilities: Array[AbilityData] = []
 @export var map_scene: PackedScene
+@export var starting_weapon_override: AbilityData
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 var player: PlayerController
@@ -85,9 +86,10 @@ func _ready() -> void:
 	_configure_world_boundary()
 	player = PLAYER_SCENE.instantiate() as PlayerController
 	player.data = map.data.player
-	if map.data.starting_ability != null:
+	var starter := starting_weapon_override if starting_weapon_override != null else map.data.starting_ability
+	if starter != null:
 		player.data = player.data.duplicate()
-		player.data.starting_ability = map.data.starting_ability
+		player.data.starting_ability = starter
 	player.world_bounds = map.data.bounds
 	player.position = $Map/Objects.to_local(map.get_node("PlayerSpawn").global_position)
 	$Map/Objects.add_child(player)
@@ -213,6 +215,10 @@ func _ready() -> void:
 	perks = PerkSystem.new()
 	add_child(perks)
 	perks.configure(player, construction.slots, weapons, loadout.starting_id)
+	if loadout.uses_armory:
+		for slot: BuildingSlot in construction.slots:
+			slot.changed.connect(_refresh_armory_rank)
+		_refresh_armory_rank()
 	perks.changed.connect(_perks_changed)
 	perks.changed.connect(construction_ui.invalidate_values)
 	var perk_scroll := ScrollContainer.new()
@@ -320,6 +326,12 @@ func _open_menu() -> void:
 func _restart() -> void:
 	pause_controller.reset()
 	player.reset_input()
+	if starting_weapon_override != null:
+		var next = load(scene_file_path).instantiate()
+		next.starting_weapon_override = starting_weapon_override
+		next.map_scene = map_scene
+		get_tree().change_scene_to_node(next)
+		return
 	get_tree().reload_current_scene()
 
 
@@ -449,6 +461,18 @@ func _toggle_ability(value: bool, ability_id: StringName) -> void:
 		weapons[ability_id].enabled = value and _combat_active()
 
 
+func _refresh_armory_rank(_changed_slot: BuildingSlot = null) -> void:
+	var rank := 1
+	for slot: BuildingSlot in construction.slots:
+		if not slot.is_built() or not slot.health.is_alive() or slot.building.upgrades == null:
+			continue
+		for upgrade_id: StringName in slot.health.state.purchased_upgrades:
+			var upgrade := slot.building.upgrades.get_node_data(upgrade_id)
+			if upgrade != null:
+				rank = maxi(rank, upgrade.starting_weapon_rank)
+	loadout.set_armory_rank(rank)
+
+
 func _sync_loadout() -> void:
 	player.state.ability_levels = loadout.levels.duplicate()
 	for ability_id: StringName in weapons.keys():
@@ -481,8 +505,9 @@ func _sync_loadout() -> void:
 	weapon = weapons[loadout.starting_id]
 	if perks != null:
 		perks.starting_id = loadout.starting_id
+		perks.additional_damage_bonus = loadout.fallback_bonus if loadout.uses_armory else 0.0
 		perks.refresh()
-	if loadout.fallback_bonus > 0:
+	if loadout.fallback_bonus > 0 and not loadout.uses_armory:
 		var modifiers: Array[StatModifier] = [StatModifier.new(&"damage", loadout.fallback_bonus)]
 		player.stats.set_source(&"level_up_fallback", modifiers)
 	else:
@@ -636,6 +661,11 @@ func _construction_phase_changed() -> void:
 		for attack: Node in projectiles.get_children():
 			if attack is AbilityField:
 				attack.retire()
+			elif attack is KnockbackChain:
+				attack.set_physics_process(false)
+				attack.queue_free()
+			elif attack is Projectile:
+				attack.impact_area = Vector4.ZERO
 	_sync_loadout()
 	for slot: BuildingSlot in construction.slots:
 		if slot.module_host != null:

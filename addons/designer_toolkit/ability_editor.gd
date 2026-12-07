@@ -7,8 +7,8 @@ const IDENTITY := ["id", "display_name", "description", "tags"]
 const SELECTION := ["enabled", "selection_weight", "max_level", "min_player_level", "prerequisites", "exclusive_group", "evolution_from"]
 const TARGETING := ["targeting", "requires_line_of_sight", "targets_ground", "targets_flying", "delivery"]
 const COMMON_LEVEL := ["damage", "knockback", "critical_chance", "critical_multiplier"]
-const INTEGERS := ["amount", "pierce", "bounce"]
-const TOGGLES := ["repeat_hits", "aura_periodic"]
+const INTEGERS := ["amount", "pierce", "bounce", "knockback_collisions"]
+const TOGGLES := ["repeat_hits", "aura_periodic", "global_ricochet"]
 
 var _rank := 1
 var _grant_at_launch := true
@@ -26,6 +26,9 @@ static func level_fields(ability: AbilityData) -> PackedStringArray:
 	match ability.delivery:
 		AbilityData.Delivery.PROJECTILE:
 			result.append_array(["amount", "projectile_speed", "lifetime", "pierce", "bounce", "homing_strength", "spread_degrees"])
+			result.append_array(["muzzle_spacing", "bounce_range", "global_ricochet", "impact_area_radius", "impact_area_duration", "impact_area_damage", "impact_area_interval"])
+		AbilityData.Delivery.MELEE:
+			result.append_array(["swing_degrees", "knockback_collisions"])
 		AbilityData.Delivery.AREA:
 			result.append_array(["area_radius", "duration", "hit_interval", "repeat_hits"])
 		AbilityData.Delivery.AURA:
@@ -95,6 +98,7 @@ func build_tabs() -> void:
 	var ability := selected as AbilityData
 	var general := tab("General")
 	add_fields(general, ability, IDENTITY + SELECTION, ["max_level"])
+	add_fields(general, ability, ["armory_affix", "armory_affix_description"])
 	_research(general, ability)
 	var mechanics := tab("Mechanics")
 	add_fields(mechanics, ability, TARGETING, ["delivery", "targeting"])

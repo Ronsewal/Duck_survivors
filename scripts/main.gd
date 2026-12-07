@@ -3,6 +3,7 @@ extends Control
 
 @onready var language_button: Button = $Margin/Content/Language
 @onready var quit_button: Button = $Margin/Content/Quit
+var _weapon_picker: StartingWeaponPicker
 
 
 func _ready() -> void:
@@ -32,4 +33,29 @@ func _quit() -> void:
 
 
 func _play() -> void:
-	get_tree().change_scene_to_file("res://scenes/core_level.tscn")
+	$Margin/Content.hide()
+	_weapon_picker = StartingWeaponPicker.new()
+	_weapon_picker.name = "StartingWeaponPicker"
+	_weapon_picker.picked.connect(_launch_level, CONNECT_ONE_SHOT)
+	_weapon_picker.cancelled.connect(_close_picker)
+	$Margin.add_child(_weapon_picker)
+
+
+func _launch_level(starter: AbilityData) -> void:
+	var level = (load("res://scenes/core_level.tscn") as PackedScene).instantiate()
+	level.starting_weapon_override = starter
+	get_tree().change_scene_to_node(level)
+
+
+func _close_picker() -> void:
+	_weapon_picker.hide()
+	_weapon_picker.queue_free()
+	_weapon_picker = null
+	$Margin/Content.show()
+	$Margin/Content/Play.grab_focus()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if is_instance_valid(_weapon_picker) and event.is_action_pressed("ui_cancel"):
+		_close_picker()
+		get_viewport().set_input_as_handled()

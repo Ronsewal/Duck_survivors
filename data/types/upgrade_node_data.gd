@@ -11,6 +11,8 @@ extends GameData
 @export var max_purchases: int = 1
 @export_group("Effects per purchase")
 @export var stat_changes: Dictionary[StringName, float] = {}
+## Zero leaves the starting weapon unchanged. Rank one is its base configuration.
+@export_range(0, 100) var starting_weapon_rank: int = 0
 @export var add_modules: Array[BuildingData.Module] = []
 @export var remove_modules: Array[BuildingData.Module] = []
 @export var add_defenses: Array[DefenseData] = []
@@ -25,7 +27,7 @@ extends GameData
 
 func validate() -> PackedStringArray:
 	var errors := super.validate()
-	if cost < 0 or required_wave < 1 or max_purchases < 1:
+	if cost < 0 or required_wave < 1 or max_purchases < 1 or starting_weapon_rank < 0:
 		errors.append("Upgrade cost must be nonnegative; wave and purchase limit positive")
 	for stat: StringName in stat_changes:
 		if stat not in [&"max_health", &"armor", &"production_per_night"] or not is_finite(stat_changes[stat]):

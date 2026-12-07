@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/starting/pistol.png" id="icon"]
+
+[sub_resource type="Resource" id="rank_1"]
+script = ExtResource("level")
+damage = 10
+cooldown = 0.85
+projectile_speed = 700
+lifetime = 1.15
+attack_range = 340
+
+[sub_resource type="Resource" id="rank_2"]
+script = ExtResource("level")
+damage = 13
+cooldown = 0.812
+projectile_speed = 700
+lifetime = 1.15
+attack_range = 340
+
+[sub_resource type="Resource" id="rank_3"]
+script = ExtResource("level")
+damage = 16
+cooldown = 0.773
+projectile_speed = 700
+lifetime = 1.15
+attack_range = 340
+
+[sub_resource type="Resource" id="rank_4"]
+script = ExtResource("level")
+damage = 16
+cooldown = 0.72
+projectile_speed = 700
+lifetime = 1.15
+attack_range = 340
+amount = 2
+muzzle_spacing = 12
+spread_degrees = 2
+
+[resource]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("rank_1"), SubResource("rank_2"), SubResource("rank_3"), SubResource("rank_4")])
+requires_line_of_sight = true
+armory_affix = "TWIN_PISTOL"
+armory_affix_description = "SIDEARM_AFFIX_DESC"
+icon = ExtResource("icon")
+projectile_color = Color(0.96, 0.82, 0.51, 1)
+projectile_radius = 3
+id = &"starter_pistol"
+display_name = "PISTOL"
+description = "SIDEARM_DESC"

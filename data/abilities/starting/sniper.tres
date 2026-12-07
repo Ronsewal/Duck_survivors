@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/starting/sniper.png" id="icon"]
+
+[sub_resource type="Resource" id="rank_1"]
+script = ExtResource("level")
+damage = 30
+cooldown = 2.15
+attack_range = 570
+projectile_speed = 1150
+lifetime = 1.05
+pierce = 2
+
+[sub_resource type="Resource" id="rank_2"]
+script = ExtResource("level")
+damage = 39
+cooldown = 2.03
+attack_range = 570
+projectile_speed = 1150
+lifetime = 1.05
+pierce = 2
+
+[sub_resource type="Resource" id="rank_3"]
+script = ExtResource("level")
+damage = 49
+cooldown = 1.91
+attack_range = 570
+projectile_speed = 1150
+lifetime = 1.05
+pierce = 2
+
+[sub_resource type="Resource" id="rank_4"]
+script = ExtResource("level")
+damage = 49
+cooldown = 1.91
+attack_range = 570
+projectile_speed = 1150
+lifetime = 1.05
+pierce = 2
+bounce = 3
+global_ricochet = true
+
+[resource]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("rank_1"), SubResource("rank_2"), SubResource("rank_3"), SubResource("rank_4")])
+requires_line_of_sight = true
+armory_affix = "SNIPER_AFFIX"
+armory_affix_description = "SNIPER_AFFIX_DESC"
+icon = ExtResource("icon")
+projectile_color = Color(0.53, 0.83, 1, 1)
+projectile_radius = 3
+id = &"starter_sniper"
+display_name = "START_SNIPER"
+description = "START_SNIPER_DESC"

@@ -21,6 +21,8 @@ var bullet_lifetime: float
 var knockback: float
 var require_sight: bool
 var exclude: Array[RID]
+var swing_angle: float
+var knockback_collisions: int
 var _beam_source: AutoWeapon
 var _next_pulse: float
 var _struck: Dictionary = {}
@@ -44,6 +46,10 @@ func configure(weapon: AutoWeapon, values: AbilityLevelData, aim: Vector2) -> vo
 	knockback = weapon.owner_stats.resolve(&"knockback", values.knockback)
 	require_sight = weapon.needs_sight()
 	exclude = weapon.sight_exclusions()
+	if delivery == AbilityData.Delivery.MELEE:
+		radius = weapon.search_range(values)
+		swing_angle = deg_to_rad(values.swing_degrees)
+		knockback_collisions = values.knockback_collisions
 	if delivery == AbilityData.Delivery.DEPLOYABLE:
 		remaining = weapon.owner_stats.resolve(&"duration", values.lifetime)
 		projectile_speed = weapon.owner_stats.resolve(&"projectile_speed", values.projectile_speed)
@@ -53,6 +59,20 @@ func configure(weapon: AutoWeapon, values: AbilityLevelData, aim: Vector2) -> vo
 	if delivery == AbilityData.Delivery.BEAM and remaining > 0:
 		_beam_source = weapon
 		weapon.owner_health.died.connect(_source_died, CONNECT_ONE_SHOT)
+
+
+func configure_impact(shot: Projectile, area: Vector4) -> void:
+	delivery = AbilityData.Delivery.AREA
+	registry = shot.registry
+	effects_system = shot.effects_system
+	event = shot.event.snapshot()
+	event.damage = area.z
+	event.critical_chance = 0.0
+	color = shot.color
+	radius = area.x
+	remaining = area.y
+	interval = area.w
+	repeat_hits = true
 
 
 func _source_died(_cause: DamageEvent) -> void:
@@ -108,7 +128,7 @@ func _pulse() -> void:
 		search_radius = beam_length * 0.5 + beam_width * 0.5
 	var victims: Array[HealthComponent] = []
 	for target: HealthComponent in registry.nearby(center, search_radius + registry.maximum_radius, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY):
-		if not event.target_filter.call(target) or (not repeat_hits and _struck.has(target.get_instance_id())):
+		if (event.target_filter.is_valid() and not event.target_filter.call(target)) or (not repeat_hits and _struck.has(target.get_instance_id())):
 			continue
 		var distance := global_position.distance_to(target.global_position)
 		if delivery == AbilityData.Delivery.BEAM:
@@ -117,6 +137,9 @@ func _pulse() -> void:
 				continue
 		elif distance > radius + target.target_radius:
 			continue
+		if delivery == AbilityData.Delivery.MELEE and distance > target.target_radius:
+			if absf(direction.angle_to(global_position.direction_to(target.global_position))) > swing_angle * 0.5:
+				continue
 		if require_sight and not AbilityTargeting.has_sight(self, target.global_position, exclude):
 			continue
 		victims.append(target)
@@ -130,6 +153,11 @@ func _pulse() -> void:
 		_shoot(nearest)
 		return
 	var struck := {} if repeat_hits else _struck
+	var chain: KnockbackChain
+	if knockback_collisions > 0 and knockback > 0:
+		chain = KnockbackChain.new()
+		chain.registry = registry
+		chain.event = event
 	for target: HealthComponent in victims:
 		if not TargetRegistry.eligible(target) or struck.has(target.get_instance_id()):
 			continue
@@ -137,6 +165,11 @@ func _pulse() -> void:
 		var outward := global_position.direction_to(target.global_position)
 		hit.knockback = (direction if delivery == AbilityData.Delivery.BEAM or outward.is_zero_approx() else outward) * knockback
 		effects_system.impact(target.global_position, hit, effects, target, struck)
+		if chain != null:
+			var force := knockback * (1.0 - target.resistance(EffectData.Kind.KNOCKBACK))
+			chain.track(target, force if target.last_hit_accepted and target.is_alive() else 0.0, knockback_collisions)
+	if chain != null:
+		get_parent().add_child(chain)
 	if delivery == AbilityData.Delivery.DEPLOYABLE and kind == AbilityLevelData.DeployableKind.MINE:
 		retire()
 
@@ -163,6 +196,10 @@ func _shoot(target: HealthComponent) -> void:
 func _draw() -> void:
 	if delivery == AbilityData.Delivery.BEAM:
 		draw_line(Vector2.ZERO, direction * beam_length, Color(color, 0.55), maxf(1, beam_width), true)
+	elif delivery == AbilityData.Delivery.MELEE:
+		var start := direction.angle() - swing_angle * 0.5
+		draw_arc(Vector2.ZERO, radius * 0.82, start, start + swing_angle, 32, Color(color, 0.6), 12.0, true)
+		draw_arc(Vector2.ZERO, radius * 0.96, start, start + swing_angle, 32, color, 3.0, true)
 	elif delivery == AbilityData.Delivery.DEPLOYABLE:
 		draw_arc(Vector2.ZERO, radius, 0, TAU, 48, Color(color, 0.4), 2)
 		draw_circle(Vector2.ZERO, 10, color)

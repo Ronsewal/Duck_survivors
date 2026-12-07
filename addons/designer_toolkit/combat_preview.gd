@@ -111,10 +111,16 @@ func _draw_ability(level: AbilityLevelData) -> void:
 			var projectile_reach := maxf(0, minf(reach, level.projectile_speed * level.lifetime))
 			var count := clampi(level.amount, 1, 32)
 			for index: int in count:
-				var angle := deg_to_rad(level.spread_degrees) * (float(index) / (count - 1) - 0.5) if count > 1 else 0.0
-				var end := _look.rotated(angle) * projectile_reach
-				draw_line(Vector2.ZERO, end, ability.projectile_color, _line_width, true)
+				var offset := float(index) / (count - 1) - 0.5 if count > 1 else 0.0
+				var origin := _look.orthogonal() * level.muzzle_spacing * offset
+				var end := origin + _look.rotated(deg_to_rad(level.spread_degrees) * offset) * projectile_reach
+				draw_line(origin, end, ability.projectile_color, _line_width, true)
 				draw_circle(end, maxf(ability.projectile_radius, _line_width), ability.projectile_color)
+			if level.impact_area_duration > 0:
+				_ring(aim_point, level.impact_area_radius, ATTACK)
+		AbilityData.Delivery.MELEE:
+			var angle := deg_to_rad(level.swing_degrees)
+			draw_arc(Vector2.ZERO, reach, _look.angle() - angle * 0.5, _look.angle() + angle * 0.5, 36, ATTACK, _line_width * 2, true)
 		AbilityData.Delivery.AREA, AbilityData.Delivery.DEPLOYABLE:
 			_ring(aim_point, level.area_radius, ATTACK)
 			draw_circle(aim_point, _line_width * 2, ATTACK)

@@ -273,7 +273,14 @@ func _add_label(parent: Control, content: String, font_size: int) -> void:
 
 
 func _data_name(data: GameData) -> String:
+	if data is UpgradeNodeData and _is_armory_affix(data):
+		return tr(service.player.data.starting_ability.armory_affix)
 	return String(data.id) if data.display_name.is_empty() else tr(data.display_name)
+
+
+func _is_armory_affix(node: UpgradeNodeData) -> bool:
+	var starter := service.player.data.starting_ability
+	return node.starting_weapon_rank >= starter.level_cap() and not starter.armory_affix.is_empty()
 
 
 func _conditions(tree: UpgradeTree, node: UpgradeNodeData) -> String:
@@ -312,10 +319,14 @@ func _add_upgrade_row(tree: UpgradeTree, node: UpgradeNodeData, depth: int) -> v
 	row.add_child(HSeparator.new())
 	var count := selected.health.state.purchased_upgrades.count(node.id)
 	_add_label(row, tr("UPGRADE_ROW") % [_data_name(node), count, node.max_purchases, node.cost], 26)
-	_add_label(row, tr(node.description), 22)
+	var starter := service.player.data.starting_ability
+	_add_label(row, tr(starter.armory_affix_description if _is_armory_affix(node) else node.description), 22)
 	_add_label(row, _conditions(tree, node), 22)
 	if count < node.max_purchases:
 		_add_label(row, Values.changes(selected, node), 24)
+		if node.starting_weapon_rank > 1 and not starter.armory_affix.is_empty():
+			var previous_rank := mini(node.starting_weapon_rank, starter.level_cap()) - 1
+			_add_label(row, AbilityDescriptions.offer_details(starter, previous_rank, service.player.stats), 22)
 	var error := service.upgrade_error(selected, node.id)
 	if not error.is_empty():
 		_add_label(row, tr(error), 22)

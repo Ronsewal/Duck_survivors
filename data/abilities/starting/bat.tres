@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/starting/bat.png" id="icon"]
+
+[sub_resource type="Resource" id="rank_1"]
+script = ExtResource("level")
+damage = 17
+cooldown = 1.18
+attack_range = 90
+knockback = 480
+swing_degrees = 110
+
+[sub_resource type="Resource" id="rank_2"]
+script = ExtResource("level")
+damage = 22
+cooldown = 1.18
+attack_range = 90
+knockback = 520
+swing_degrees = 110
+
+[sub_resource type="Resource" id="rank_3"]
+script = ExtResource("level")
+damage = 27
+cooldown = 1.18
+attack_range = 90
+knockback = 560
+swing_degrees = 110
+
+[sub_resource type="Resource" id="rank_4"]
+script = ExtResource("level")
+damage = 27
+cooldown = 1.18
+attack_range = 90
+knockback = 600
+swing_degrees = 110
+knockback_collisions = 3
+
+[resource]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("rank_1"), SubResource("rank_2"), SubResource("rank_3"), SubResource("rank_4")])
+delivery = 7
+requires_line_of_sight = true
+armory_affix = "BAT_AFFIX"
+armory_affix_description = "BAT_AFFIX_DESC"
+icon = ExtResource("icon")
+projectile_color = Color(1, 0.77, 0.43, 1)
+projectile_radius = 4
+id = &"starter_bat"
+display_name = "START_BAT"
+description = "START_BAT_DESC"

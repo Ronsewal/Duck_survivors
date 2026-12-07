@@ -1,15 +1,13 @@
-[gd_resource type="Resource" script_class="AbilityData" format=3]
+[gd_resource type="Resource" script_class="AbilityData" format=3 uid="uid://if5ik06msbd7"]
 
-[ext_resource type="Script" path="res://data/types/ability_data.gd" id="1"]
-[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/abilities/pistol.tres" id="3"]
-[ext_resource type="Script" path="res://data/types/research_requirement.gd" id="4"]
-[ext_resource type="Texture2D" path="res://assets/abilities/pistol_icon.svg" id="5"]
-
-[sub_resource type="Resource" id="Research"]
-script = ExtResource("4")
-building_id = &"armory"
-upgrade_id = &"armory_training_1"
+[ext_resource type="Resource" path="res://data/art/twin_pistol.tres" id="weapon_art"]
+[ext_resource type="Texture2D" path="res://assets/projectiles/twin_pistol_bullet.png" id="projectile_art"]
+[ext_resource type="Script" uid="uid://chob7x8wn1daa" path="res://data/types/ability_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://c1xamtm1gqgjf" path="res://data/types/effect_data.gd" id="1_ye5b3"]
+[ext_resource type="Script" uid="uid://b6at5hjxqrvn0" path="res://data/types/ability_level_data.gd" id="2"]
+[ext_resource type="Resource" uid="uid://cbe76tgg64bid" path="res://data/abilities/pistol.tres" id="3"]
+[ext_resource type="Script" uid="uid://bj7govhs6naqs" path="res://data/types/research_requirement.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/abilities/twin_pistol_icon.png" id="5"]
 
 [sub_resource type="Resource" id="Level"]
 script = ExtResource("2")
@@ -19,13 +17,22 @@ amount = 3
 pierce = 2
 spread_degrees = 12.0
 
+[sub_resource type="Resource" id="Research"]
+script = ExtResource("4")
+building_id = &"armory"
+upgrade_id = &"armory_training_1"
+
 [resource]
 script = ExtResource("1")
-id = &"TwinPistol"
-display_name = "TWIN_PISTOL"
-description = "TWIN_PISTOL_DESCRIPTION"
+projectile_texture = ExtResource("projectile_art")
+projectile_radius = 14.4
+weapon_art = ExtResource("weapon_art")
 levels = Array[ExtResource("2")]([SubResource("Level")])
+tags = PackedStringArray()
 evolution_from = ExtResource("3")
 research_requirements = Array[ExtResource("4")]([SubResource("Research")])
 icon = ExtResource("5")
 projectile_color = Color(0.8, 0.95, 1, 1)
+id = &"TwinPistol"
+display_name = "TWIN_PISTOL"
+description = "TWIN_PISTOL_DESCRIPTION"

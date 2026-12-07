@@ -1,7 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/icons/settings.png" id="settings_art"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="1"]
-[ext_resource type="Script" path="res://ui/damage_number_toggle.gd" id="2"]
+[ext_resource type="Script" path="res://ui/pause_panel.gd" id="2"]
+[ext_resource type="PackedScene" path="res://ui/settings_panel.tscn" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.075, 0.14, 0.12, 1)
@@ -17,6 +19,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.015, 0.04, 0.03, 0.88)
 theme = ExtResource("1")
+script = ExtResource("2")
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -25,13 +28,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(800, 0)
+custom_minimum_size = Vector2(930, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("Panel")
 
 [node name="Content" type="VBoxContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 32
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Center/Panel/Content"]
 layout_mode = 2
@@ -44,13 +47,47 @@ custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 text = "RESUME_BUTTON"
 
-[node name="DamageNumbers" type="CheckButton" parent="Center/Panel/Content"]
+[node name="SettingsButton" type="Button" parent="Center/Panel/Content"]
+theme_override_constants/icon_max_width = 42
+icon = ExtResource("settings_art")
+expand_icon = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
-text = "SHOW_DAMAGE_NUMBERS"
-script = ExtResource("2")
+text = "SETTINGS_TITLE"
 
 [node name="Menu" type="Button" parent="Center/Panel/Content"]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
-text = "MENU_BUTTON"
+text = "LEAVE_SESSION_MENU"
+
+[node name="Settings" parent="." instance=ExtResource("3")]
+
+[node name="Confirm" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Confirm"]
+custom_minimum_size = Vector2(820, 0)
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Content" type="VBoxContainer" parent="Confirm/Panel"]
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Confirm/Panel/Content"]
+text = "LEAVE_SESSION_TITLE"
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="Confirm/Panel/Content"]
+text = "LEAVE_SESSION_MESSAGE"
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="Cancel" type="Button" parent="Confirm/Panel/Content"]
+custom_minimum_size = Vector2(0, 104)
+text = "LEAVE_SESSION_CANCEL"
+
+[node name="Leave" type="Button" parent="Confirm/Panel/Content"]
+custom_minimum_size = Vector2(0, 104)
+text = "LEAVE_SESSION_ACCEPT"

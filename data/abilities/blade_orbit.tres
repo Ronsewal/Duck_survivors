@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="AbilityData" format=3]
+[gd_resource type="Resource" script_class="AbilityData" format=3 uid="uid://b3wsepdoed05i"]
 
-[ext_resource type="Script" path="res://data/types/effect_data.gd" id="1_kntll"]
-[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2_yohmi"]
-[ext_resource type="Script" path="res://data/types/ability_data.gd" id="3_2ngpl"]
-[ext_resource type="Texture2D" path="res://assets/abilities/blade_icon.svg" id="icon"]
+[ext_resource type="Resource" path="res://data/art/orbital_blade.tres" id="weapon_art"]
+[ext_resource type="Script" uid="uid://c1xamtm1gqgjf" path="res://data/types/effect_data.gd" id="1_kntll"]
+[ext_resource type="Script" uid="uid://b6at5hjxqrvn0" path="res://data/types/ability_level_data.gd" id="2_yohmi"]
+[ext_resource type="Script" uid="uid://chob7x8wn1daa" path="res://data/types/ability_data.gd" id="3_2ngpl"]
+[ext_resource type="Script" uid="uid://bj7govhs6naqs" path="res://data/types/research_requirement.gd" id="4_2ngpl"]
+[ext_resource type="Texture2D" path="res://assets/abilities/blade_icon.png" id="icon"]
 
 [sub_resource type="Resource" id="Resource_mfoft"]
 script = ExtResource("2_yohmi")
@@ -36,10 +38,13 @@ orbit_radius = 88.0
 
 [resource]
 script = ExtResource("3_2ngpl")
+weapon_art = ExtResource("weapon_art")
+sweep_orbit = true
 delivery = 3
-targeting = 7
 levels = Array[ExtResource("2_yohmi")]([SubResource("Resource_mfoft"), SubResource("Resource_n4grd"), SubResource("Resource_feea1"), SubResource("Resource_rkf20"), SubResource("Resource_o2y6c")])
+targeting = 7
 tags = PackedStringArray("Melee", "Physical", "Orbit")
+icon = ExtResource("icon")
 id = &"blade_orbit"
 display_name = "BLADE_ORBIT"
-icon = ExtResource("icon")
+description = "BLADE_ORBIT_DESCRIPTION"

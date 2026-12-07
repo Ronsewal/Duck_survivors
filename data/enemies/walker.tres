@@ -1,11 +1,17 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cpx4tffsig3mh"]
 
+[ext_resource type="Texture2D" path="res://assets/enemies/walker.png" id="body_art"]
 [ext_resource type="Resource" path="res://data/enemies/walker_melee.tres" id="1_cjin6"]
 [ext_resource type="Resource" path="res://data/enemies/walker_loot.tres" id="2_fyyq5"]
-[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="3_uvma6"]
+[ext_resource type="Script" uid="uid://4e6lnktppuwx" path="res://data/types/enemy_data.gd" id="3_uvma6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/icons/walker.png" id="icon"]
 
 [resource]
 script = ExtResource("3_uvma6")
+sprite = ExtResource("body_art")
+sprite_scale = 0.32
+sprite_offset = Vector2(0.0, -30.72)
+preview_icon = ExtResource("icon")
 attack = ExtResource("1_cjin6")
 loot = ExtResource("2_fyyq5")
 id = &"walker"

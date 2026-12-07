@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SoldierData" format=3]
+
+[ext_resource type="Script" path="res://data/types/soldier_data.gd" id="soldier"]
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="attack"]
+[ext_resource type="Texture2D" path="res://assets/characters/solider.png" id="soldier_art"]
+
+[sub_resource type="AtlasTexture" id="GuardPose"]
+atlas = ExtResource("soldier_art")
+region = Rect2(388, 322, 466, 620)
+filter_clip = true
+
+[sub_resource type="Resource" id="Melee"]
+script = ExtResource("attack")
+id = &"guard_melee"
+damage = 10.0
+attack_range = 14.0
+telegraph_color = Color(0.66, 0.91, 0.81, 0.9)
+
+[resource]
+script = ExtResource("soldier")
+id = &"guard"
+display_name = "GUARD"
+attack = SubResource("Melee")
+texture = SubResource("GuardPose")
+visual_scale = Vector2(0.08, 0.08)
+visual_offset = Vector2(0, -24)
+tint = Color(1, 1, 1, 1)

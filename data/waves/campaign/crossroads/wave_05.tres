@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="event"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="runner"]
+[ext_resource type="Resource" path="res://data/enemies/shooter.tres" id="shooter"]
+[ext_resource type="Resource" path="res://data/enemies/tank.tres" id="tank"]
+
+[sub_resource type="Resource" id="walker_west"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 1.2962962962963
+max_total_count = 28
+id = &"crossroads_05_walker_west"
+
+[sub_resource type="Resource" id="walker_south"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"south"
+start_time = 5.0
+end_time = 40.0
+interval = 1.2962962962963
+max_total_count = 28
+id = &"crossroads_05_walker_south"
+
+[sub_resource type="Resource" id="runner_west"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 3.1818181818182
+max_total_count = 12
+id = &"crossroads_05_runner_west"
+
+[sub_resource type="Resource" id="runner_south"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"south"
+start_time = 5.0
+end_time = 40.0
+interval = 3.1818181818182
+max_total_count = 12
+id = &"crossroads_05_runner_south"
+
+[sub_resource type="Resource" id="shooter_west"]
+script = ExtResource("event")
+enemy = ExtResource("shooter")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 35.0000000000000
+max_total_count = 2
+id = &"crossroads_05_shooter_west"
+
+[sub_resource type="Resource" id="shooter_south"]
+script = ExtResource("event")
+enemy = ExtResource("shooter")
+spawn_group = &"south"
+start_time = 5.0
+end_time = 40.0
+interval = 35.0000000000000
+max_total_count = 2
+id = &"crossroads_05_shooter_south"
+
+[sub_resource type="Resource" id="tank_west"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"crossroads_05_tank_west"
+
+[sub_resource type="Resource" id="tank_south"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"south"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"crossroads_05_tank_south"
+
+[resource]
+script = ExtResource("wave")
+spawn_duration = 60.0
+max_alive_enemies = 200
+reward_override = 0
+events = Array[ExtResource("event")]([SubResource("walker_west"), SubResource("walker_south"), SubResource("runner_west"), SubResource("runner_south"), SubResource("shooter_west"), SubResource("shooter_south"), SubResource("tank_west"), SubResource("tank_south")])
+seed = 5
+id = &"crossroads_05"
+display_name = "Wave 5"

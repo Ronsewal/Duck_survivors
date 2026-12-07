@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/scanning_beam_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/abilities/laser_emitter.png" id="emitter_texture"]
+[ext_resource type="Texture2D" path="res://assets/effects/laser_strip.png" id="phase_texture"]
+[ext_resource type="Resource" path="res://data/abilities/laser_beam.tres" id="base"]
+[ext_resource type="Script" path="res://data/types/research_requirement.gd" id="research"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 27
+attack_range = 310
+beam_length = 310
+beam_width = 22
+cooldown = 1.8
+beam_flash_duration = 0.12
+repeat_hits = false
+beam_scan_duration = 0.45
+beam_scan_min_degrees = 15
+beam_scan_max_degrees = 75
+
+[sub_resource type="Resource" id="ArmoryTraining"]
+script = ExtResource("research")
+building_id = &"armory"
+upgrade_id = &"armory_training_1"
+
+[resource]
+script = ExtResource("ability")
+delivery = 5
+targeting = 0
+levels = Array[ExtResource("level")]([SubResource("Rank1")])
+evolution_from = ExtResource("base")
+research_requirements = Array[ExtResource("research")]([SubResource("ArmoryTraining")])
+icon = ExtResource("icon")
+projectile_color = Color(0.46, 0.98, 0.79, 1)
+emitter_texture = ExtResource("emitter_texture")
+phase_texture = ExtResource("phase_texture")
+emitter_pivot = Vector2(36, 64)
+emitter_exit = Vector2(124, 64)
+emitter_scale = 0.22
+attack_origin_offset = Vector2(-10, 0)
+id = &"scanning_beam"
+display_name = "SCANNING_BEAM"
+description = "SCANNING_BEAM_DESCRIPTION"

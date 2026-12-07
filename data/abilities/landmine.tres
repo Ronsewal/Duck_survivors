@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/landmine_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/abilities/landmine_states.png" id="phase_texture"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 32
+area_radius = 54
+mine_arm_time = 0.45
+cooldown = 4.0
+mine_trigger_radius = 26
+lifetime = 12
+deployable_kind = 0
+
+[sub_resource type="Resource" id="Rank2"]
+script = ExtResource("level")
+damage = 32
+area_radius = 66
+mine_arm_time = 0.45
+cooldown = 4.0
+mine_trigger_radius = 26
+lifetime = 12
+deployable_kind = 0
+
+[sub_resource type="Resource" id="Rank3"]
+script = ExtResource("level")
+damage = 40
+area_radius = 66
+mine_arm_time = 0.45
+cooldown = 4.0
+mine_trigger_radius = 26
+lifetime = 12
+deployable_kind = 0
+
+[sub_resource type="Resource" id="Rank4"]
+script = ExtResource("level")
+damage = 40
+area_radius = 66
+mine_arm_time = 0.3
+cooldown = 4.0
+mine_trigger_radius = 26
+lifetime = 12
+deployable_kind = 0
+
+[sub_resource type="Resource" id="Rank5"]
+script = ExtResource("level")
+damage = 40
+area_radius = 66
+mine_arm_time = 0.3
+cooldown = 3.3
+mine_trigger_radius = 26
+lifetime = 12
+deployable_kind = 0
+
+[resource]
+script = ExtResource("ability")
+delivery = 6
+targeting = 7
+levels = Array[ExtResource("level")]([SubResource("Rank1"), SubResource("Rank2"), SubResource("Rank3"), SubResource("Rank4"), SubResource("Rank5")])
+icon = ExtResource("icon")
+projectile_color = Color(1, 0.74, 0.35, 1)
+targets_flying = false
+phase_pivot = Vector2(64, 64)
+phase_texture = ExtResource("phase_texture")
+id = &"landmine"
+display_name = "LANDMINE"
+description = "LANDMINE_DESCRIPTION"

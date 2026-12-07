@@ -96,7 +96,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	snapshot[0].reward = 999
 	check.call(economy.settlements()[0].reward == 11 and not economy.settlements()[0].sources.is_empty(), "Returned settlement records are deep copies of historical source snapshots")
 	service.set_wave(2)
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	check.call(service.purchase_upgrade(farm, &"farm_output", farm.transaction_revision).is_empty(), "A daytime output upgrade purchases through the authoritative economy command")
 	var upgrade_cost: int = farm.building.upgrades.get_node_data(&"farm_output").cost
 	var increase: int = farm.effective_building.production_per_night - output
@@ -109,6 +109,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var report: Dictionary = economy.report()
 	check.call(report.upgrade_expenses == upgrade_cost and report.actual_production == 2 * potential - output + increase and report.potential_production == 2 * potential + increase and report.lost_production == output and report.wave_rewards == 18, "Session report accumulates upgrade spending, rewards and production losses")
 	check.call(report.ending_balance == service.wallet.balance and report.ending_balance == report.starting_balance - report.construction_expenses - report.upgrade_expenses + report.refunds + report.actual_production + report.wave_rewards + report.adjustments, "Session accounting reconciles exactly with the authoritative wallet")
+	level.player.global_position = farm.global_position
 	var before_sale: int = service.wallet.balance
 	check.call(service.sell(farm, farm.transaction_revision).is_empty() and service.wallet.balance == before_sale + upgrade_cost, "Selling a free initial farm refunds only its paid upgrade investment")
 	check.call(economy.report().refunds == upgrade_cost and economy.forecast() == potential - output, "Sale records historical refunds and removes the sold source from forecast")

@@ -4,7 +4,8 @@ extends "res://addons/designer_toolkit/combat_resource_editor.gd"
 const CombatPreview = preload("res://addons/designer_toolkit/combat_preview.gd")
 const SandboxLauncher = preload("res://addons/designer_toolkit/sandbox_launcher.gd")
 const GENERAL := ["id", "display_name", "description", "elite", "sprite", "sprite_scale", "sprite_offset",
-	"preview_color", "collision_radius", "hitbox_radius", "look_turn_speed", "face_offset", "show_damage_numbers", "health_bar"]
+	"sprite_frames", "mirror_facing", "bob_height", "shadow_offset", "shadow_radii", "preview_icon", "preview_color",
+	"collision_radius", "hitbox_radius", "look_turn_speed", "face_offset", "show_damage_numbers", "health_bar"]
 const STATS := ["max_health", "movement_speed", "armor"]
 const AI := ["flying", "can_attack_player", "can_attack_buildings", "target_update_interval", "path_update_interval",
 	"target_switch_margin", "separation_radius", "separation_strength", "can_distract", "detection_radius", "leash_radius",
@@ -23,7 +24,7 @@ static func attack_fields(kind: AttackData.Kind) -> PackedStringArray:
 	var result := PackedStringArray(ATTACK)
 	match kind:
 		AttackData.Kind.RANGED:
-			result.append_array(["projectile_speed", "projectile_lifetime", "projectile_count", "spread_degrees"])
+			result.append_array(["projectile_speed", "projectile_lifetime", "projectile_count", "spread_degrees", "projectile_texture"])
 		AttackData.Kind.AREA, AttackData.Kind.SUICIDE:
 			result.append("area_radius")
 		AttackData.Kind.CHARGE:

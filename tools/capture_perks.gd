@@ -94,9 +94,13 @@ func _run() -> void:
 	await click(pause_button.get_global_rect().get_center())
 	if not require(paused and level.get_node("HUD/Layout/Pause").visible, "Actual Pause button must open the pause panel"):
 		return
+	var details := level.get_node("HUD/Layout/Pause/Center/Panel/Content/Details") as TabContainer
+	var tabs := details.get_tab_bar()
+	await click(tabs.get_global_transform_with_canvas() * tabs.get_tab_rect(2).get_center())
+	if not require(details.current_tab == 2, "Clicking Perks must open its source list"):
+		return
 	for locale: String in ["ru", "en"]:
 		TranslationServer.set_locale(locale)
-		level._perks_changed()
 		await capture("pause_" + locale)
 	level.pause_controller.reset()
 	level.queue_free()

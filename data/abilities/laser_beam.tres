@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/laser_beam_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/abilities/laser_emitter.png" id="emitter_texture"]
+[ext_resource type="Texture2D" path="res://assets/effects/laser_strip.png" id="phase_texture"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 22
+attack_range = 260
+beam_length = 260
+beam_width = 16
+cooldown = 2.2
+beam_flash_duration = 0.12
+repeat_hits = false
+
+[sub_resource type="Resource" id="Rank2"]
+script = ExtResource("level")
+damage = 22
+attack_range = 310
+beam_length = 310
+beam_width = 16
+cooldown = 2.2
+beam_flash_duration = 0.12
+repeat_hits = false
+
+[sub_resource type="Resource" id="Rank3"]
+script = ExtResource("level")
+damage = 27
+attack_range = 310
+beam_length = 310
+beam_width = 16
+cooldown = 2.2
+beam_flash_duration = 0.12
+repeat_hits = false
+
+[sub_resource type="Resource" id="Rank4"]
+script = ExtResource("level")
+damage = 27
+attack_range = 310
+beam_length = 310
+beam_width = 22
+cooldown = 2.2
+beam_flash_duration = 0.12
+repeat_hits = false
+
+[sub_resource type="Resource" id="Rank5"]
+script = ExtResource("level")
+damage = 27
+attack_range = 310
+beam_length = 310
+beam_width = 22
+cooldown = 1.8
+beam_flash_duration = 0.12
+repeat_hits = false
+
+[resource]
+script = ExtResource("ability")
+delivery = 5
+targeting = 0
+levels = Array[ExtResource("level")]([SubResource("Rank1"), SubResource("Rank2"), SubResource("Rank3"), SubResource("Rank4"), SubResource("Rank5")])
+icon = ExtResource("icon")
+projectile_color = Color(0.46, 0.98, 0.79, 1)
+emitter_texture = ExtResource("emitter_texture")
+phase_texture = ExtResource("phase_texture")
+emitter_pivot = Vector2(36, 64)
+emitter_exit = Vector2(124, 64)
+emitter_scale = 0.22
+attack_origin_offset = Vector2(-10, 0)
+id = &"laser_beam"
+display_name = "LASER_BEAM"
+description = "LASER_BEAM_DESCRIPTION"

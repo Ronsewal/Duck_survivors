@@ -44,6 +44,13 @@ extends GameData
 @export var visual_scale: Vector2 = Vector2.ONE
 @export var visual_offset: Vector2 = Vector2(0, -16)
 @export var weapon_offset: Vector2 = Vector2(24, -12)
+@export var weapon_art: WeaponArt
+@export var muzzle_offset := Vector2(28, 0)
+@export var mirror_facing := true
+@export_range(0, 12, 0.1) var bob_height := 2.0
+## World-space half-width and half-height. Zero disables the shadow for baked art.
+@export var shadow_radii := Vector2.ZERO
+@export var shadow_offset := Vector2.ZERO
 
 
 func validate() -> PackedStringArray:
@@ -66,6 +73,6 @@ func validate() -> PackedStringArray:
 		errors.append("Damage bonuses must be finite and nonnegative")
 	if not is_finite(cooldown_reduction) or cooldown_reduction < 0 or cooldown_reduction >= 1 or not is_finite(critical_chance_bonus) or critical_chance_bonus < 0 or critical_chance_bonus > 1 or not is_finite(luck):
 		errors.append("Invalid cooldown reduction, critical chance bonus, or luck")
-	if not visual_scale.is_finite() or visual_scale.x <= 0 or visual_scale.y <= 0 or not visual_offset.is_finite() or not weapon_offset.is_finite():
+	if not visual_scale.is_finite() or visual_scale.x <= 0 or visual_scale.y <= 0 or not visual_offset.is_finite() or not weapon_offset.is_finite() or not muzzle_offset.is_finite():
 		errors.append("Invalid player sprite transform or muzzle offset")
 	return errors

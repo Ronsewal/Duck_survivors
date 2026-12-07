@@ -7,7 +7,7 @@ const IDENTITY := ["id", "display_name", "description", "tags"]
 const SELECTION := ["enabled", "selection_weight", "max_level", "min_player_level", "prerequisites", "exclusive_group", "evolution_from"]
 const TARGETING := ["targeting", "requires_line_of_sight", "targets_ground", "targets_flying", "delivery"]
 const COMMON_LEVEL := ["damage", "knockback", "critical_chance", "critical_multiplier"]
-const INTEGERS := ["amount", "pierce", "bounce", "knockback_collisions"]
+const INTEGERS := ["amount", "pierce", "bounce", "knockback_collisions", "breath_ticks", "breath_core_ticks"]
 const TOGGLES := ["repeat_hits", "aura_periodic", "global_ricochet"]
 
 var _rank := 1
@@ -29,18 +29,23 @@ static func level_fields(ability: AbilityData) -> PackedStringArray:
 			result.append_array(["muzzle_spacing", "bounce_range", "global_ricochet", "impact_area_radius", "impact_area_duration", "impact_area_damage", "impact_area_interval"])
 		AbilityData.Delivery.MELEE:
 			result.append_array(["swing_degrees", "knockback_collisions"])
+			result.append_array(["duration", "breath_ticks", "breath_core_duration", "breath_core_ticks", "breath_core_range", "breath_core_degrees", "breath_finish_damage"])
 		AbilityData.Delivery.AREA:
 			result.append_array(["area_radius", "duration", "hit_interval", "repeat_hits"])
 		AbilityData.Delivery.AURA:
 			result.append_array(["area_radius", "hit_interval", "repeat_hits", "aura_periodic"])
 		AbilityData.Delivery.ORBIT:
-			result.append_array(["amount", "orbit_radius", "orbit_speed", "blade_radius", "hit_interval", "repeat_hits"])
+			result.append_array(["amount", "orbit_radius", "orbit_outer_radius", "orbit_speed", "blade_radius", "hit_interval", "repeat_hits"])
 		AbilityData.Delivery.CHAIN:
-			result.append_array(["amount", "chain_jump_range", "chain_damage_multiplier"])
+			result.append_array(["amount", "chain_jump_range", "chain_damage_multiplier", "chain_flash_duration", "chain_link_duration", "chain_link_width", "chain_link_damage"])
 		AbilityData.Delivery.BEAM:
-			result.append_array(["beam_length", "beam_width", "duration", "hit_interval", "repeat_hits"])
+			result.append_array(["beam_length", "beam_width", "duration", "hit_interval", "repeat_hits", "beam_flash_duration", "beam_scan_duration", "beam_scan_min_degrees", "beam_scan_max_degrees"])
 		AbilityData.Delivery.DEPLOYABLE:
 			result.append_array(["deployable_kind", "area_radius", "lifetime", "hit_interval", "repeat_hits"])
+			for level: AbilityLevelData in ability.levels:
+				if level != null and level.deployable_kind == AbilityLevelData.DeployableKind.MINE:
+					result.append_array(["mine_trigger_radius", "mine_arm_time", "mine_pull_duration", "mine_pull_radius", "mine_pull_speed"])
+					break
 			for level: AbilityLevelData in ability.levels:
 				if level != null and level.deployable_kind == AbilityLevelData.DeployableKind.TURRET:
 					result.append("projectile_speed")
@@ -102,11 +107,21 @@ func build_tabs() -> void:
 	_research(general, ability)
 	var mechanics := tab("Mechanics")
 	add_fields(mechanics, ability, TARGETING, ["delivery", "targeting"])
+	if ability.delivery == AbilityData.Delivery.ORBIT:
+		add_fields(mechanics, ability, ["sweep_orbit"])
 	caption(mechanics, "Aura and Orbit use Self. Chain needs an enemy target.")
 	var presentation := tab("Presentation")
 	add_fields(presentation, ability, ["icon", "projectile_color"])
 	if ability.delivery == AbilityData.Delivery.PROJECTILE:
-		add_fields(presentation, ability, ["projectile_radius"])
+		add_fields(presentation, ability, ["projectile_radius", "projectile_texture"])
+	if ability.delivery in [AbilityData.Delivery.CHAIN, AbilityData.Delivery.BEAM]:
+		add_fields(presentation, ability, ["attack_origin_offset", "emitter_texture", "emitter_pivot", "emitter_exit", "emitter_scale", "phase_texture"])
+	elif ability.delivery == AbilityData.Delivery.ORBIT:
+		add_fields(presentation, ability, ["weapon_art", "detail_texture"])
+	elif ability.delivery == AbilityData.Delivery.DEPLOYABLE:
+		add_fields(presentation, ability, ["phase_texture", "phase_pivot", "detail_texture"])
+	elif ability.delivery == AbilityData.Delivery.MELEE:
+		add_fields(presentation, ability, ["attack_origin_offset", "phase_texture", "secondary_phase_texture", "phase_pivot", "phase_frames", "phase_fps", "detail_texture"])
 	_levels_tab(ability)
 	_effects_tab(ability)
 	_preview_tab(ability)
@@ -315,9 +330,8 @@ func update_preview() -> void:
 		_preview_text.text = "Complete the selected level before comparing DPS."
 		return
 	var stats := StatBlock.new()
-	var level := ability.levels[_rank - 1]
 	var current := AbilityDescriptions.theoretical_direct_dps(ability, _rank, stats)
-	_preview_text.text = "Rank %d / %d · Damage %.2f · %.2f DPS" % [_rank, ability.level_cap(), level.damage, current]
+	_preview_text.text = AbilityDescriptions.current_details(ability, _rank, stats)
 	if _rank > 1 and ability.levels[_rank - 2] != null and ability.levels[_rank - 2].validate().is_empty():
 		var previous := AbilityDescriptions.theoretical_direct_dps(ability, _rank - 1, stats)
 		_preview_text.text += "\nRank %d to %d: %.2f → %.2f DPS" % [_rank - 1, _rank, previous, current]

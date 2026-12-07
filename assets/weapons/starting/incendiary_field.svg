@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <radialGradient id="heat">
+      <stop offset="0" stop-color="#ff9c48" stop-opacity=".28"/>
+      <stop offset=".72" stop-color="#a4482e" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#5f3437" stop-opacity="0"/>
+    </radialGradient>
+    <path id="flame" d="M-9 0c-3-5 1-10 4-13-1 5 2 6 3 4 2-3 4-6 4-11 4 4 3 10 5 12 2 0 2-3 2-4 5 5 5 10 1 14C4 7-5 5-9 0z"/>
+    <path id="core" d="M-4 1c-1-2 0-5 2-7 0 2 1 3 2 1 2-1 2-3 3-5 4 5 5 9 2 11-3 3-7 2-9 0z"/>
+  </defs>
+  <circle cx="96" cy="96" r="95" fill="url(#heat)"/>
+  <g fill="#a75436" opacity=".45">
+    <path d="m34 62 25-8 20 10-5 10-19 4-26-5zm58-16 16-8 29 1 9 9-21 9-32-3zm14 91 28-9 20 7 9 8-23 14-31-4z"/>
+    <path d="m37 120 20-4 22 7-3 9-17 7-24-4zm48-29 20-10 21 9-6 9-28 8-15-6zm46-13 28-4 14 13-16 8-19-4z"/>
+  </g>
+  <g fill="#f19b54" stroke="#8e482e" stroke-width="1.1" opacity=".9">
+    <use href="#flame" transform="translate(53 73) scale(.8)"/>
+    <use href="#flame" transform="translate(119 53) scale(.7)"/>
+    <use href="#flame" transform="translate(151 91) scale(.85)"/>
+    <use href="#flame" transform="translate(99 103)"/>
+    <use href="#flame" transform="translate(58 134) scale(.8)"/>
+    <use href="#flame" transform="translate(136 145) scale(.75)"/>
+  </g>
+  <g fill="#ffdd92">
+    <use href="#core" transform="translate(53 73) scale(.8)"/>
+    <use href="#core" transform="translate(119 53) scale(.7)"/>
+    <use href="#core" transform="translate(151 91) scale(.85)"/>
+    <use href="#core" transform="translate(99 103)"/>
+    <use href="#core" transform="translate(58 134) scale(.8)"/>
+    <use href="#core" transform="translate(136 145) scale(.75)"/>
+  </g>
+</svg>

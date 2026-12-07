@@ -1,16 +1,21 @@
-[gd_resource type="Resource" script_class="AbilityData" format=3]
+[gd_resource type="Resource" script_class="AbilityData" format=3 uid="uid://c0ksjhoijfquj"]
 
-[ext_resource type="Script" path="res://data/types/ability_data.gd" id="1"]
-[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/projectiles/turret_shell.png" id="projectile_art"]
+[ext_resource type="Script" uid="uid://chob7x8wn1daa" path="res://data/types/ability_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://c1xamtm1gqgjf" path="res://data/types/effect_data.gd" id="1_gou86"]
+[ext_resource type="Script" uid="uid://b6at5hjxqrvn0" path="res://data/types/ability_level_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://bj7govhs6naqs" path="res://data/types/research_requirement.gd" id="3_0gko1"]
 
 [sub_resource type="Resource" id="Level"]
 script = ExtResource("2")
 damage = 15.0
 cooldown = 0.8
-attack_range = 350.0
 
 [resource]
 script = ExtResource("1")
+projectile_texture = ExtResource("projectile_art")
+projectile_radius = 14.4
+levels = Array[ExtResource("2")]([SubResource("Level")])
+tags = PackedStringArray()
 id = &"turret_shot"
 display_name = "TURRET"
-levels = Array[ExtResource("2")]([SubResource("Level")])

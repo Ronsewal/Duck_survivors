@@ -4,6 +4,7 @@ extends Node
 
 signal aim_changed(direction: Vector2)
 signal fired(projectile: Projectile)
+signal swung(arc: float)
 
 var ability: AbilityData
 var ability_level: int = 1
@@ -17,6 +18,12 @@ var cooldown_remaining: float = 0.0
 var shot_count: int = 0
 var effects_system: EffectSystem
 var orbit: OrbitDelivery
+var linked_field: PhasedAbilityField
+var last_aim_direction := Vector2.RIGHT
+
+
+func _ready() -> void:
+	process_physics_priority = 8
 
 
 func active() -> bool:
@@ -26,6 +33,8 @@ func active() -> bool:
 func _physics_process(delta: float) -> void:
 	cooldown_remaining = maxf(0, cooldown_remaining - delta)
 	if not active():
+		return
+	if is_instance_valid(linked_field) and not linked_field.is_queued_for_deletion():
 		return
 	var values := current_values()
 	if ability.delivery in [AbilityData.Delivery.ORBIT, AbilityData.Delivery.AURA]:
@@ -47,12 +56,25 @@ func _physics_process(delta: float) -> void:
 
 
 func search_range(values: AbilityLevelData) -> float:
+	if ability.delivery == AbilityData.Delivery.BEAM and PhasedAbilityField.applies(ability.delivery, values):
+		return owner_stats.resolve(&"range", values.beam_length)
 	return owner_stats.resolve(&"range", values.attack_range)
 
 
 func heading() -> Vector2:
 	var player := owner_health.get_parent() as PlayerController
 	return player.last_movement_direction if player != null else muzzle.global_transform.x.normalized()
+
+
+func attack_origin(axis: Vector2) -> Vector2:
+	return owner_health.global_position + ability.attack_offset(axis)
+
+
+func cancel_attached_attacks() -> void:
+	if is_instance_valid(linked_field):
+		linked_field.retire()
+	if is_instance_valid(orbit):
+		orbit.reset_contacts()
 
 
 func target_filter() -> Callable:
@@ -111,6 +133,7 @@ func activate(point: Vector2, target: HealthComponent, values: AbilityLevelData)
 	var direction := owner_health.global_position.direction_to(point)
 	if direction.is_zero_approx():
 		direction = heading()
+	last_aim_direction = direction
 	aim_changed.emit(direction)
 	if cooldown_remaining > 0:
 		return
@@ -125,20 +148,41 @@ func activate(point: Vector2, target: HealthComponent, values: AbilityLevelData)
 				_chain(target, values)
 				shot_count += 1
 		AbilityData.Delivery.AREA, AbilityData.Delivery.BEAM, AbilityData.Delivery.DEPLOYABLE, AbilityData.Delivery.MELEE:
-			var field := AbilityField.new()
-			field.configure(self, values, direction if ability.delivery == AbilityData.Delivery.MELEE else shot_direction)
+			if is_instance_valid(linked_field) and not linked_field.is_queued_for_deletion():
+				return
+			var field: AbilityField
 			var origin := muzzle.global_position if ability.delivery == AbilityData.Delivery.BEAM else point
-			if ability.delivery == AbilityData.Delivery.MELEE:
-				origin = owner_health.global_position
+			var axis := direction if ability.delivery == AbilityData.Delivery.MELEE else shot_direction
+			if PhasedAbilityField.applies(ability.delivery, values):
+				field = PhasedAbilityField.new()
+				axis = direction
+				origin = attack_origin(axis) if ability.delivery != AbilityData.Delivery.DEPLOYABLE else owner_health.global_position
+			else:
+				field = AbilityField.new()
+				if ability.delivery == AbilityData.Delivery.MELEE:
+					origin = owner_health.global_position
+			field.configure(self, values, axis)
 			field.position = projectile_parent.to_local(origin)
 			projectile_parent.add_child(field)
+			if field is PhasedAbilityField and field.source != null:
+				linked_field = field
 			field.start()
+			if ability.delivery == AbilityData.Delivery.MELEE and not field is PhasedAbilityField:
+				swung.emit(field.swing_angle)
 			shot_count += 1
 
 
 func _fire_projectiles(direction: Vector2, target: HealthComponent, values: AbilityLevelData) -> void:
 	var amount := int(owner_stats.resolve(&"amount", values.amount))
 	var spread := deg_to_rad(owner_stats.resolve(&"spread", values.spread_degrees))
+	var barrel_spacing := direction.orthogonal() * values.muzzle_spacing
+	if amount > 0:
+		if amount > 1 and not barrel_spacing.is_zero_approx():
+			for side: float in [-0.5, 0.5]:
+				var tip := muzzle.to_local(muzzle.global_position + barrel_spacing * side)
+				ArtFeedback.muzzle_flash(muzzle, tip, direction.rotated(spread * side).angle() - muzzle.global_rotation, ability.projectile_color)
+		else:
+			ArtFeedback.muzzle_flash(muzzle, Vector2.ZERO, direction.angle() - muzzle.global_rotation, ability.projectile_color)
 	for index: int in amount:
 		var offset := 0.0 if amount == 1 else float(index) / (amount - 1) - 0.5
 		var projectile := Projectile.new()
@@ -155,13 +199,16 @@ func _fire_projectiles(direction: Vector2, target: HealthComponent, values: Abil
 		projectile.global_ricochet = values.global_ricochet
 		if values.impact_area_duration > 0:
 			projectile.impact_area = Vector4(values.impact_area_radius, values.impact_area_duration, values.impact_area_damage, values.impact_area_interval)
+			projectile.impact_area_texture = ability.impact_area_texture
 		projectile.homing_strength = values.homing_strength
 		projectile.homing_target = target
 		projectile.target_filter = projectile.event.target_filter
 		projectile.registry = registry
 		projectile.color = ability.projectile_color
+		projectile.texture = ability.projectile_texture
+		projectile.trail_texture = ability.projectile_trail
 		projectile.visual_radius = ability.projectile_radius
-		projectile.position = projectile_parent.to_local(muzzle.global_position + direction.orthogonal() * values.muzzle_spacing * offset)
+		projectile.position = projectile_parent.to_local(muzzle.global_position + barrel_spacing * offset)
 		projectile_parent.add_child(projectile)
 		shot_count += 1
 		fired.emit(projectile)
@@ -170,24 +217,36 @@ func _fire_projectiles(direction: Vector2, target: HealthComponent, values: Abil
 func _chain(first: HealthComponent, values: AbilityLevelData) -> void:
 	var victim := first
 	var origin := muzzle.global_position
+	var linked := values.chain_flash_duration > 0.0 or values.chain_link_duration > 0.0
+	if linked:
+		origin = attack_origin(last_aim_direction)
+	var points := PackedVector2Array([origin])
+	var endpoints: Array[HealthComponent] = []
 	var struck := {}
+	var visited := {}
 	var event := damage_snapshot(values)
 	var effects := effect_snapshots(values)
 	var distance := owner_stats.resolve(&"range", values.chain_jump_range)
-	var line := Line2D.new()
-	line.width = 3
-	line.default_color = ability.projectile_color
-	projectile_parent.add_child(line)
-	line.add_point(line.to_local(origin))
+	var line: Line2D
+	if not linked and LocaleSettings.initialize(get_tree()).enabled(LocaleSettings.EFFECTS):
+		line = Line2D.new()
+		line.width = 3
+		line.default_color = ability.projectile_color
+		line.add_to_group(LocaleSettings.OPTIONAL_EFFECTS_GROUP)
+		projectile_parent.add_child(line)
+		line.add_point(line.to_local(origin))
 	for index: int in int(owner_stats.resolve(&"amount", values.amount)):
 		if victim == null:
 			break
 		var point := victim.global_position
-		line.add_point(line.to_local(point))
+		points.append(point)
+		if line != null:
+			line.add_point(line.to_local(point))
 		var hit := event.snapshot()
 		hit.knockback = origin.direction_to(point) * owner_stats.resolve(&"knockback", values.knockback)
-		effects_system.impact(point, hit, effects, victim, struck)
-		struck[victim.get_instance_id()] = true
+		if effects_system.impact(point, hit, effects, victim, struck):
+			endpoints.append(victim)
+		visited[victim.get_instance_id()] = true
 		origin = point
 		event.damage *= values.chain_damage_multiplier
 		for effect: EffectSnapshot in effects:
@@ -197,15 +256,34 @@ func _chain(first: HealthComponent, values: AbilityLevelData) -> void:
 		var best_distance := INF
 		for candidate: HealthComponent in registry.nearby(point, distance, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY):
 			var d := point.distance_squared_to(candidate.global_position)
-			if struck.has(candidate.get_instance_id()) or d >= best_distance or not event.target_filter.call(candidate):
+			if struck.has(candidate.get_instance_id()) or visited.has(candidate.get_instance_id()) or not event.target_filter.call(candidate):
+				continue
+			if d > best_distance or (d == best_distance and victim != null and candidate.get_instance_id() > victim.get_instance_id()):
 				continue
 			if needs_sight() and not AbilityTargeting.has_sight_from(muzzle, point, candidate.global_position, sight_exclusions()):
 				continue
 			victim = candidate
 			best_distance = d
-	var tween := line.create_tween()
-	tween.tween_property(line, "modulate:a", 0.0, 0.12)
-	tween.tween_callback(line.queue_free)
+	if line != null:
+		var tween := line.create_tween()
+		tween.tween_property(line, "modulate:a", 0.0, 0.12)
+		tween.tween_callback(line.queue_free)
+	if linked:
+		effects_system.ability_sampled.emit(ability.id, &"targets per discharge", endpoints.size())
+		var field := StormLinks.new()
+		field.ability = ability
+		field.registry = registry
+		field.effects_system = effects_system
+		field.event = damage_snapshot(values)
+		field.event.damage = owner_stats.resolve(&"damage", values.chain_link_damage)
+		field.axis = last_aim_direction
+		field.width = owner_stats.resolve(&"area", values.chain_link_width)
+		field.flash_duration = values.chain_flash_duration
+		field.link_duration = owner_stats.resolve(&"duration", values.chain_link_duration) if values.chain_link_duration > 0.0 else 0.0
+		field.flash_points = points
+		field.endpoints = endpoints
+		field.struck = visited
+		projectile_parent.add_child(field)
 
 
 func current_values() -> AbilityLevelData:
@@ -215,6 +293,7 @@ func current_values() -> AbilityLevelData:
 func damage_snapshot(values: AbilityLevelData) -> DamageEvent:
 	var event := DamageEvent.new(owner_stats.resolve(&"damage", values.damage), owner_health.team, ability.id)
 	event.source_instance_id = owner_health.get_instance_id()
+	event.source_display_name = ability.display_name
 	event.critical_chance = owner_stats.resolve(&"critical_chance", values.critical_chance)
 	event.critical_multiplier = owner_stats.resolve(&"critical_multiplier", values.critical_multiplier)
 	event.target_filter = target_filter()

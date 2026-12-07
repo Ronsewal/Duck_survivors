@@ -30,6 +30,8 @@ enum Kind { MELEE, RANGED, AREA, CHARGE, SUICIDE }
 @export var show_telegraph: bool = true
 @export var telegraph_color := Color("f3c67a")
 @export var attack_sound: AudioStream
+@export var projectile_texture: Texture2D
+@export_range(1.0, 30.0) var projectile_radius: float = 3.0
 ## Optional self-finishing Node2D scene played at the attacker on execution.
 @export var attack_visual: PackedScene
 

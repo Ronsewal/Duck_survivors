@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Script" path="res://data/types/boss_data.gd" id="script"]
+[ext_resource type="Script" path="res://data/types/attack_data.gd" id="attack"]
+[ext_resource type="Texture2D" path="res://assets/enemies/tank.png" id="temporary_sprite"]
+[ext_resource type="Texture2D" path="res://assets/projectiles/enemy_bullet.png" id="projectile"]
+[ext_resource type="Resource" path="res://data/enemies/boss_loot.tres" id="loot"]
+
+[sub_resource type="Resource" id="RamStrike"]
+script = ExtResource("attack")
+id = &"rat_ram_strike"
+damage = 40.0
+cooldown = 2.0
+attack_range = 60.0
+windup = 0.6
+recovery = 0.4
+
+[sub_resource type="Resource" id="SiegeShot"]
+script = ExtResource("attack")
+id = &"rat_ram_shot"
+kind = 1
+damage = 30.0
+cooldown = 1.5
+attack_range = 300.0
+windup = 0.4
+recovery = 0.25
+projectile_speed = 220.0
+projectile_lifetime = 5.0
+projectile_texture = ExtResource("projectile")
+projectile_radius = 14.4
+
+[resource]
+script = ExtResource("script")
+sprite = ExtResource("temporary_sprite")
+sprite_scale = 0.63
+sprite_offset = Vector2(0, -60.48)
+preview_color = Color(0.43, 0.52, 0.57, 1)
+max_health = 2500.0
+movement_speed = 50.0
+collision_radius = 36.0
+hitbox_radius = 34.0
+face_offset = 12.0
+attack = SubResource("RamStrike")
+second_attack = SubResource("SiegeShot")
+loot = ExtResource("loot")
+id = &"rat_ram"
+display_name = "CAMPAIGN_RAT_RAM"

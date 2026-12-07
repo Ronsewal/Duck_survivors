@@ -16,6 +16,13 @@ var buttons: Array[Button] = []
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
+	var slot_style := StyleBoxTexture.new()
+	slot_style.texture = preload("res://assets/ui/panels/ability_slot.png")
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		slot_style.set_texture_margin(side, 20)
+		slot_style.set_content_margin(side, 8)
+	var other_style := slot_style.duplicate() as StyleBoxTexture
+	other_style.modulate_color = Color(0.75, 0.81, 0.79, 0.85)
 	for index: int in 5:
 		var button := SlotButton.new()
 		button.custom_minimum_size = Vector2(170, 108)
@@ -23,12 +30,8 @@ func _ready() -> void:
 		button.expand_icon = true
 		button.add_theme_font_size_override("font_size", 28)
 		button.focus_mode = Control.FOCUS_NONE
-		if index == 0:
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color("213c32")
-			style.set_border_width_all(3)
-			style.border_color = Color("d4b771")
-			button.add_theme_stylebox_override("normal", style)
+		button.add_theme_stylebox_override("normal", slot_style if index == 0 else other_style)
+		button.add_theme_stylebox_override("hover", slot_style)
 		add_child(button)
 		buttons.append(button)
 

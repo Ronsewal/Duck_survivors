@@ -15,6 +15,7 @@ extends GameData
 @export_range(0, 100) var starting_weapon_rank: int = 0
 @export var add_modules: Array[BuildingData.Module] = []
 @export var remove_modules: Array[BuildingData.Module] = []
+@export var remove_defenses: Array[StringName] = []
 @export var add_defenses: Array[DefenseData] = []
 ## Assign when enabling Healing, or to replace an existing module's parameters.
 @export var healing: HealingData

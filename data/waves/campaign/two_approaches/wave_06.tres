@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="event"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="runner"]
+[ext_resource type="Resource" path="res://data/enemies/tank.tres" id="tank"]
+[ext_resource type="Resource" path="res://data/enemies/campaign/elite_tank_150.tres" id="elite"]
+
+[sub_resource type="Resource" id="walker_north"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 1.5217391304348
+max_total_count = 24
+id = &"two_approaches_06_walker_north"
+
+[sub_resource type="Resource" id="walker_west"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 1.5217391304348
+max_total_count = 24
+id = &"two_approaches_06_walker_west"
+
+[sub_resource type="Resource" id="runner_north"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 3.8888888888889
+max_total_count = 10
+id = &"two_approaches_06_runner_north"
+
+[sub_resource type="Resource" id="runner_west"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 3.8888888888889
+max_total_count = 10
+id = &"two_approaches_06_runner_west"
+
+[sub_resource type="Resource" id="tank_north"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"two_approaches_06_tank_north"
+
+[sub_resource type="Resource" id="tank_west"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"two_approaches_06_tank_west"
+
+[sub_resource type="Resource" id="elite_tank"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"north"
+start_time = 55.0
+end_time = 55.0
+max_total_count = 1
+warning_lead_time = 5.0
+elite_chance = 1.0
+elite_modifier = ExtResource("elite")
+id = &"two_approaches_06_elite_tank"
+
+[resource]
+script = ExtResource("wave")
+spawn_duration = 60.0
+max_alive_enemies = 200
+reward_override = 0
+events = Array[ExtResource("event")]([SubResource("walker_north"), SubResource("walker_west"), SubResource("runner_north"), SubResource("runner_west"), SubResource("tank_north"), SubResource("tank_west"), SubResource("elite_tank")])
+seed = 6
+final_wave = true
+id = &"two_approaches_06"
+display_name = "Wave 6"

@@ -84,6 +84,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(choices.fallback_available and choices.offers.is_empty() and choices.choose_fallback() and loadout.fallback_bonus == 1, "Exhausted pool grants one flat damage bonus for a newly earned level")
 	choices.roll()
 	check.call(not choices.choose_fallback() and loadout.fallback_bonus == 1 and progress.pending_levelups == 0, "Fallback cannot trigger another reward without new XP")
+	await _check_offer_cards(tree, check)
 	# Integration: all world timers freeze, while modals can resolve stacked reasons.
 	var level := (load("res://scenes/test_level.tscn") as PackedScene).instantiate()
 	level.combat_enabled = false
@@ -110,14 +111,20 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.effects.impact(enemy.position, DamageEvent.new(0, HealthComponent.Team.ALLY), burn_snapshots, enemy.health)
 	level.experience.add_experience(20)
 	check.call(tree.paused and level.get_node("HUD/Layout/LevelUp").visible and level.experience.pending_levelups == 2, "Multiple earned levels open a real modal and pause the world")
+	var reroll := level.get_node("HUD/Layout/LevelUp/Center/Panel/Content/Actions/Reroll") as Button
+	var previous_rerolls: int = level.choices.rerolls_remaining
+	reroll.pressed.emit()
+	check.call(tree.paused and level.experience.pending_levelups == 2 and level.choices.rerolls_remaining == previous_rerolls - 1 and reroll.text == TranslationServer.translate("REROLL_BUTTON") % (previous_rerolls - 1), "The actual Reroll button refreshes its remaining count without spending either queued choice")
 	await tree.create_timer(0.15, true).timeout
 	check.call(level.player.ghost_remaining == 5 and is_equal_approx(level.player.health.invulnerability_remaining, 0.8) and is_equal_approx(level.weapon.cooldown_remaining, 0.7) and bullet.remaining_lifetime == 2 and enemy.position == enemy_position, "Level Up freezes Ghost, invulnerability, cooldown, projectiles and enemy movement together")
 	check.call(enemy.health.state.health == 300, "Level Up also freezes status effect ticks")
 	level.pause_controller.set_reason(&"pause", true)
 	level.get_node("HUD/Layout/LevelUp/Center/Panel/Content/Card0").pressed.emit()
-	check.call(tree.paused and level.experience.pending_levelups == 1, "Choosing one upgrade leaves the next pending level paused")
+	check.call(tree.paused and level.experience.pending_levelups == 2, "A covered card cannot spend a pending upgrade")
 	level.pause_controller.resume_manual()
 	check.call(tree.paused and level.pause_controller.reasons.has(&"level_up"), "Closing manual pause cannot cancel a pending Level Up reason")
+	level.get_node("HUD/Layout/LevelUp/Center/Panel/Content/Card0").pressed.emit()
+	check.call(tree.paused and level.experience.pending_levelups == 1, "Choosing one upgrade leaves the next pending level paused")
 	level.get_node("HUD/Layout/LevelUp/Center/Panel/Content/Actions/Skip").pressed.emit()
 	check.call(not tree.paused and not level.get_node("HUD/Layout/LevelUp").visible, "World resumes only after all pending choices and pause reasons are cleared")
 	level.pause_controller.pause_on_focus_loss = true
@@ -132,3 +139,42 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(level.defeated and not tree.paused and not level.get_node("HUD/Layout/LevelUp").visible, "HQ defeat takes priority over a pending Level Up modal")
 	level.queue_free()
 	await tree.process_frame
+
+
+static func _check_offer_cards(tree: SceneTree, check: Callable) -> void:
+	var library := fixture_library(2)
+	var data := fixture_player(library)
+	var loadout := AbilityLoadout.new(data, library)
+	var progress := ExperienceProgress.new(data.experience)
+	var choices := LevelUpChoices.new(loadout, progress, 1)
+	var panel := (load("res://ui/level_up_panel.tscn") as PackedScene).instantiate() as LevelUpPanel
+	tree.root.add_child(panel)
+	panel.show()
+	var card0 := panel.get_node("Center/Panel/Content/Card0") as Button
+	var card1 := panel.get_node("Center/Panel/Content/Card1") as Button
+	var card2 := panel.get_node("Center/Panel/Content/Card2") as Button
+	var reroll := panel.get_node("Center/Panel/Content/Actions/Reroll") as Button
+	var stats := StatBlock.new()
+	stats.set_source(&"fixture_damage", [StatModifier.new(&"damage", 2)])
+	library[1].description = "Authored ability description"
+	progress.add_experience(1)
+	choices.roll()
+	panel.render(choices, stats)
+	var new_card := card0 if choices.offers[0] == library[1] else card1
+	check.call(card0.visible and card1.visible and not card2.visible and new_card.icon == library[1].icon and library[1].description in new_card.text and TranslationServer.translate("NEW_ABILITY") in new_card.text, "Two offers show two cards with the authored ability icon, rank and description")
+	library[1].enabled = false
+	choices.roll()
+	panel.render(choices, stats)
+	var damage: String = TranslationServer.translate("DAMAGE_CHANGE") % [library[0].levels[0].damage + 2, library[0].levels[1].damage + 2]
+	check.call(card0.visible and not card1.visible and not card2.visible and damage in card0.text, "One offer hides the other cards and compares the live modified damage")
+	var previous_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru" if previous_locale.begins_with("en") else "en")
+	await tree.process_frame
+	check.call(TranslationServer.translate("ABILITY_RANK") % [2, library[0].level_cap()] in card0.text, "An open card immediately follows the UI language")
+	TranslationServer.set_locale(previous_locale)
+	library[0].enabled = false
+	choices.roll()
+	panel.render(choices, stats)
+	var fallback_description: String = TranslationServer.translate("LEVEL_UP_FALLBACK_DESCRIPTION")
+	check.call(card0.visible and not card1.visible and not card2.visible and reroll.disabled and fallback_description in card0.text and card0.icon == null, "Empty offers display the damage fallback with its explanation and disable Reroll")
+	panel.free()

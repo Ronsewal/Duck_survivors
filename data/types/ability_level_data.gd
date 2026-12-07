@@ -30,6 +30,8 @@ enum DeployableKind { MINE, TRAP, TURRET }
 @export var orbit_radius: float = 72.0
 @export var orbit_speed: float = 3.2
 @export var blade_radius: float = 14.0
+## Zero keeps the orbit circular.
+@export var orbit_outer_radius: float = 0.0
 @export_group("Area, beam and persistent hits")
 ## Area and beam apply once at zero, or pulse for this many seconds.
 @export var duration: float = 0.0
@@ -38,14 +40,36 @@ enum DeployableKind { MINE, TRAP, TURRET }
 @export var aura_periodic: bool = false
 @export var beam_length: float = 350.0
 @export var beam_width: float = 20.0
+## A visual-only flash for an instant beam.
+@export var beam_flash_duration: float = 0.0
+@export var beam_scan_duration: float = 0.0
+@export_range(0.0, 180.0) var beam_scan_min_degrees: float = 15.0
+@export_range(0.0, 180.0) var beam_scan_max_degrees: float = 75.0
 @export_group("Chain")
 @export var chain_jump_range: float = 120.0
 @export var chain_damage_multiplier: float = 0.8
+@export var chain_flash_duration: float = 0.0
+@export var chain_link_duration: float = 0.0
+@export var chain_link_width: float = 12.0
+@export var chain_link_damage: float = 11.0
 @export_group("Deployable")
 @export var deployable_kind: DeployableKind = DeployableKind.MINE
+## Positive fuse radius enables staged mines. Legacy mines use the blast radius.
+@export var mine_trigger_radius: float = 0.0
+@export var mine_arm_time: float = 0.0
+@export var mine_pull_duration: float = 0.0
+@export var mine_pull_radius: float = 100.0
+@export var mine_pull_speed: float = 100.0
 @export_group("Melee")
 @export_range(1.0, 360.0) var swing_degrees: float = 100.0
 @export_range(0, 10) var knockback_collisions: int = 0
+## A positive tick count enables a sustained sector over duration.
+@export var breath_ticks: int = 0
+@export var breath_core_duration: float = 0.0
+@export var breath_core_ticks: int = 2
+@export var breath_core_range: float = 180.0
+@export_range(1.0, 360.0) var breath_core_degrees: float = 24.0
+@export var breath_finish_damage: float = 24.0
 @export_group("Projectile Impact Area")
 @export var impact_area_duration: float = 0.0
 @export var impact_area_radius: float = 60.0
@@ -53,6 +77,9 @@ enum DeployableKind { MINE, TRAP, TURRET }
 @export var impact_area_interval: float = 0.5
 @export_group("Effects")
 @export var effects: Array[EffectData] = []
+@export_group("Presentation")
+## Overrides the held sprite for this rank of the primary weapon.
+@export var weapon_art: WeaponArt
 
 
 func validate() -> PackedStringArray:
@@ -78,5 +105,15 @@ func validate() -> PackedStringArray:
 		errors.append("Invalid beam dimensions or chain parameters")
 	if deployable_kind not in DeployableKind.values():
 		errors.append("Unknown deployable kind")
+	if orbit_outer_radius < 0.0 or (orbit_outer_radius > 0.0 and orbit_outer_radius < orbit_radius):
+		errors.append("Outer orbit cannot be smaller than the base orbit")
+	if beam_flash_duration < 0.0 or beam_scan_duration < 0.0 or beam_scan_min_degrees < 0.0 or beam_scan_max_degrees > 180.0 or beam_scan_min_degrees > beam_scan_max_degrees:
+		errors.append("Invalid beam flash or scan")
+	if chain_flash_duration < 0.0 or chain_link_duration < 0.0 or chain_link_width <= 0.0 or chain_link_damage < 0.0:
+		errors.append("Invalid conductive link")
+	if mine_arm_time < 0.0 or mine_trigger_radius < 0.0 or mine_pull_duration < 0.0 or mine_pull_radius <= 0.0 or mine_pull_speed <= 0.0:
+		errors.append("Invalid mine fuse or gravity pull")
+	if breath_ticks < 0 or (breath_ticks > 0 and duration <= 0.0) or breath_core_duration < 0.0 or breath_core_ticks < 1 or breath_core_range <= 0.0 or breath_core_degrees <= 0.0 or breath_core_degrees > 360.0 or breath_finish_damage < 0.0:
+		errors.append("Invalid breath phases")
 	errors.append_array(EffectData.validate_list(effects))
 	return errors

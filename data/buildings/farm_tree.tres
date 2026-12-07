@@ -1,25 +1,32 @@
-[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+[gd_resource type="Resource" script_class="UpgradeTree" format=3 uid="uid://c7a0ipy7cwbom"]
 
-[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_node"]
-[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" uid="uid://bwudrtpxet52r" path="res://data/types/upgrade_node_data.gd" id="1_node"]
+[ext_resource type="Script" uid="uid://d2krhggubmjw2" path="res://data/types/defense_data.gd" id="2_1xyxd"]
+[ext_resource type="Script" uid="uid://caq1h0kufjt4k" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" uid="uid://dkh08pmslt2wc" path="res://data/types/perk_assignment.gd" id="3_skrnp"]
+[ext_resource type="Script" uid="uid://bn2a2ck87cbtk" path="res://data/types/perk_data.gd" id="4_msjyj"]
 
 [sub_resource type="Resource" id="Node_0"]
 script = ExtResource("1_node")
-id = &"farm_output"
 cost = 35
-display_name = "UPGRADE_OUTPUT"
 max_purchases = 3
-stat_changes = {&"production_per_night": 15.0}
+stat_changes = Dictionary[StringName, float]({
+&"production_per_night": 15.0
+})
+id = &"farm_output"
+display_name = "UPGRADE_OUTPUT"
 
 [sub_resource type="Resource" id="Node_1"]
 script = ExtResource("1_node")
-id = &"farm_walls"
 cost = 25
-display_name = "UPGRADE_WALLS"
 max_purchases = 2
-stat_changes = {&"max_health": 75.0}
+stat_changes = Dictionary[StringName, float]({
+&"max_health": 75.0
+})
+id = &"farm_walls"
+display_name = "UPGRADE_WALLS"
 
 [resource]
 script = ExtResource("2_tree")
-id = &"farm_tree"
 nodes = Array[ExtResource("1_node")]([SubResource("Node_0"), SubResource("Node_1")])
+id = &"farm_tree"

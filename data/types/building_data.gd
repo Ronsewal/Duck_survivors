@@ -2,15 +2,22 @@
 class_name BuildingData
 extends GameData
 
-enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, HEALING }
+enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, HEALING, GARRISON }
 
 @export_group("Geometry")
 @export var footprint: Vector2 = Vector2(100, 80)
+@export var square_foundation: bool = false
 @export var hitbox_size: Vector2 = Vector2.ZERO
 @export var blocks_movement: bool = true
 @export_group("Presentation")
 @export var texture: Texture2D
 @export var destroyed_texture: Texture2D
+@export var destroyed_visual_shift: Vector2 = Vector2.ZERO
+@export var night_overlay: Texture2D
+## Optional built and destroyed animations.
+@export var sprite_frames: SpriteFrames
+@export var shadow_radii := Vector2(44, 18)
+@export var shadow_offset := Vector2(4, 8)
 @export var visual_scale: Vector2 = Vector2.ONE
 @export var visual_offset: Vector2 = Vector2.ZERO
 @export var preview_color: Color = Color("647d96")
@@ -27,6 +34,7 @@ enum Module { HEADQUARTERS, DEFENSE, PRODUCTION, PERK, FORTIFICATION, RESEARCH, 
 @export var perk_assignments: Array[PerkAssignment] = []
 @export var defenses: Array[DefenseData] = []
 @export var healing: HealingData
+@export var garrison: GarrisonData
 
 
 func is_headquarters() -> bool:
@@ -59,6 +67,10 @@ func validate() -> PackedStringArray:
 		errors.append("Healing module requires a healing configuration and vice versa")
 	if healing != null:
 		errors.append_array(healing.validate())
+	if (Module.GARRISON in modules) != (garrison != null):
+		errors.append("Garrison module requires a garrison configuration and vice versa")
+	if garrison != null:
+		errors.append_array(garrison.validate())
 	if Module.DEFENSE in modules and defenses.is_empty():
 		errors.append("Defense module requires at least one weapon mount")
 	if not defenses.is_empty() and Module.DEFENSE not in modules:

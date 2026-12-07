@@ -1,13 +1,21 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
-[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="1"]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://bktjkqnlhtlkd"]
+
+[ext_resource type="Texture2D" path="res://assets/enemies/shooter.png" id="body_art"]
+[ext_resource type="Script" uid="uid://4e6lnktppuwx" path="res://data/types/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/enemies/shooter_attack.tres" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/shooter_loot.tres" id="3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/icons/shooter.png" id="icon"]
+
 [resource]
 script = ExtResource("1")
-id = &"shooter"
-display_name = "Shooter"
+sprite = ExtResource("body_art")
+sprite_scale = 0.32
+sprite_offset = Vector2(0.0, -30.72)
 max_health = 60.0
 movement_speed = 65.0
+preview_icon = ExtResource("icon")
 preview_color = Color(0.62, 0.5, 0.63, 1)
 attack = ExtResource("2")
 loot = ExtResource("3")
+id = &"shooter"
+display_name = "Shooter"

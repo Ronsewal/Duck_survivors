@@ -38,6 +38,14 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var low := Simulation.simulate(map, low_economy, actions)
 	check.call(low.rows[0].build == 0 and low.rows[0].upgrade == 0 and "insufficient coins" in "\n".join(low.issues), "E07 rejects unaffordable operations without partial construction")
 	check.call(Simulation.payback(80, 40) == 2 and Simulation.payback(35, 15) == 3 and Simulation.payback(40, 0) == -1, "E07 calculates whole-night building and marginal payback")
+	var campaign_map := preload("res://scenes/maps/campaign/first_line.tscn").instantiate() as LevelMap
+	var plan: Array[Dictionary] = [{"wave": 1, "operation": Simulation.Operation.BUILD, "slot": &"farm"}]
+	var blocked := Simulation.simulate(campaign_map, campaign_map.data.economy, plan)
+	check.call(blocked.rows.is_empty() and "build HQ first" in "\n".join(blocked.issues), "E07 blocks construction and wave income before HQ")
+	plan.push_front({"wave": 1, "operation": Simulation.Operation.BUILD, "slot": &"headquarters"})
+	var prepared := Simulation.simulate(campaign_map, campaign_map.data.economy, plan)
+	check.call(prepared.issues.is_empty() and prepared.rows[0].build == 80 and prepared.rows[0].actual == 70, "E07 models a free HQ followed by a farm")
+	campaign_map.free()
 	scene.queue_free()
 	await tree.process_frame
 	var player := (load("res://scenes/player.tscn") as PackedScene).instantiate() as PlayerController

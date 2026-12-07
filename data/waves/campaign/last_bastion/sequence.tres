@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WaveSequenceData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_sequence_data.gd" id="sequence"]
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_01.tres" id="wave_01"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_02.tres" id="wave_02"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_03.tres" id="wave_03"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_04.tres" id="wave_04"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_05.tres" id="wave_05"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_06.tres" id="wave_06"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_07.tres" id="wave_07"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_08.tres" id="wave_08"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_09.tres" id="wave_09"]
+[ext_resource type="Resource" path="res://data/waves/campaign/last_bastion/wave_10.tres" id="wave_10"]
+
+[resource]
+script = ExtResource("sequence")
+waves = Array[ExtResource("wave")]([ExtResource("wave_01"), ExtResource("wave_02"), ExtResource("wave_03"), ExtResource("wave_04"), ExtResource("wave_05"), ExtResource("wave_06"), ExtResource("wave_07"), ExtResource("wave_08"), ExtResource("wave_09"), ExtResource("wave_10")])
+id = &"last_bastion_sequence"
+display_name = "CAMPAIGN_LAST_BASTION"

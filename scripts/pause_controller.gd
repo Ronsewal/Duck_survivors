@@ -2,9 +2,11 @@ class_name PauseController
 extends Node
 
 signal changed(paused: bool)
+signal back_requested
 
 var reasons: Dictionary[StringName, bool] = {}
 var pause_on_focus_loss: bool = true
+var session_finished: bool = false
 
 
 func _init() -> void:
@@ -12,6 +14,8 @@ func _init() -> void:
 
 
 func set_reason(reason: StringName, enabled: bool) -> void:
+	if session_finished or enabled == reasons.has(reason):
+		return
 	if enabled:
 		reasons[reason] = true
 	else:
@@ -34,22 +38,18 @@ func reset() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_on_focus_loss and is_inside_tree():
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and pause_on_focus_loss and is_inside_tree():
 		set_reason(&"background", true)
 
 
 func _ready() -> void:
-	get_tree().root.go_back_requested.connect(_request_pause)
-
-
-func _request_pause() -> void:
-	set_reason(&"pause", true)
+	get_tree().root.go_back_requested.connect(back_requested.emit)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		set_reason(&"pause", not reasons.has(&"pause"))
 		get_viewport().set_input_as_handled()
+		back_requested.emit()
 
 
 func _exit_tree() -> void:

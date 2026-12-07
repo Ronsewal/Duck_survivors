@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/ancient_dragon_breath_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/effects/dragon_breath_fan.png" id="phase_texture"]
+[ext_resource type="Texture2D" path="res://assets/effects/dragon_breath_core.png" id="secondary_phase_texture"]
+[ext_resource type="Texture2D" path="res://assets/effects/dragon_breath_finish.png" id="detail_texture"]
+[ext_resource type="Resource" path="res://data/abilities/dragon_breath.tres" id="base"]
+[ext_resource type="Script" path="res://data/types/research_requirement.gd" id="research"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 8
+attack_range = 125
+swing_degrees = 75
+cooldown = 2.4
+duration = 0.75
+breath_ticks = 3
+breath_core_duration = 0.5
+breath_core_ticks = 2
+breath_core_range = 180
+breath_core_degrees = 24
+breath_finish_damage = 24
+
+[sub_resource type="Resource" id="ArmoryTraining"]
+script = ExtResource("research")
+building_id = &"armory"
+upgrade_id = &"armory_training_1"
+
+[resource]
+script = ExtResource("ability")
+delivery = 7
+targeting = 0
+levels = Array[ExtResource("level")]([SubResource("Rank1")])
+evolution_from = ExtResource("base")
+research_requirements = Array[ExtResource("research")]([SubResource("ArmoryTraining")])
+icon = ExtResource("icon")
+projectile_color = Color(1, 0.66, 0.33, 1)
+phase_texture = ExtResource("phase_texture")
+phase_frames = 4
+phase_fps = 12
+phase_pivot = Vector2(8, 64)
+attack_origin_offset = Vector2(10, -1)
+secondary_phase_texture = ExtResource("secondary_phase_texture")
+detail_texture = ExtResource("detail_texture")
+id = &"ancient_dragon_breath"
+display_name = "ANCIENT_DRAGON_BREATH"
+description = "ANCIENT_DRAGON_BREATH_DESCRIPTION"

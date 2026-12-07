@@ -11,7 +11,7 @@ var windup_remaining: float = -1.0
 var attack_direction := Vector2.UP
 var _pending_target: HealthComponent
 var _cancelled: bool = false
-var _contact_remaining: float = 0.0
+var _contact_remaining: Dictionary[int, float] = {}
 var _pending_attack: AttackData
 var charge_remaining: float = 0.0
 var charge_blocked: bool = false
@@ -69,7 +69,10 @@ func _physics_process(delta: float) -> void:
 		return
 	cooldown_remaining = maxf(0, cooldown_remaining - delta)
 	recovery_remaining = maxf(0, recovery_remaining - delta)
-	_contact_remaining = maxf(0, _contact_remaining - delta)
+	for id: int in _contact_remaining.keys():
+		_contact_remaining[id] -= delta
+		if _contact_remaining[id] <= 0:
+			_contact_remaining.erase(id)
 	if actor.health.stunned:
 		interrupt()
 		return
@@ -117,6 +120,7 @@ func _execute(target: HealthComponent) -> void:
 	event.allowed_categories = _target_categories()
 	_play_cue(config)
 	if config.kind == AttackData.Kind.RANGED:
+		ArtFeedback.muzzle_flash(actor, attack_direction * (actor.data.collision_radius + 4), attack_direction.angle(), Color("e99172"))
 		for i: int in config.projectile_count:
 			var angle := 0.0
 			if config.projectile_count > 1:
@@ -128,6 +132,8 @@ func _execute(target: HealthComponent) -> void:
 			projectile.speed = config.projectile_speed
 			projectile.remaining_lifetime = config.projectile_lifetime
 			projectile.color = Color("e99172")
+			projectile.texture = config.projectile_texture
+			projectile.visual_radius = config.projectile_radius
 			projectile.position = actor.projectile_parent.to_local(actor.global_position + projectile.direction * (actor.data.collision_radius + 4))
 			actor.projectile_parent.add_child(projectile)
 	elif config.kind == AttackData.Kind.MELEE:
@@ -139,10 +145,11 @@ func _execute(target: HealthComponent) -> void:
 				var hit := event.snapshot()
 				hit.knockback = actor.global_position.direction_to(victim.global_position) * config.knockback
 				victim.receive(hit)
-		var flash := ExplosionFlash.new()
-		flash.position = actor.projectile_parent.to_local(actor.global_position)
-		flash.radius = config.area_radius
-		actor.projectile_parent.add_child(flash)
+		if LocaleSettings.initialize(actor.get_tree()).enabled(LocaleSettings.EFFECTS):
+			var flash := ExplosionFlash.new()
+			flash.position = actor.projectile_parent.to_local(actor.global_position)
+			flash.radius = config.area_radius
+			actor.projectile_parent.add_child(flash)
 		if config.kind == AttackData.Kind.SUICIDE:
 			actor.health.self_destruct(event)
 	elif config.kind == AttackData.Kind.CHARGE:
@@ -158,22 +165,24 @@ func _play_cue(config: AttackData) -> void:
 	if config.attack_sound != null:
 		var audio := AudioStreamPlayer2D.new()
 		audio.stream = config.attack_sound
+		audio.bus = LocaleSettings.SOUND_BUS
 		audio.position = actor.projectile_parent.to_local(actor.global_position)
 		audio.finished.connect(audio.queue_free)
 		actor.projectile_parent.add_child(audio)
 		audio.play()
-	if config.attack_visual != null:
+	if config.attack_visual != null and LocaleSettings.initialize(actor.get_tree()).enabled(LocaleSettings.EFFECTS):
 		var cue := config.attack_visual.instantiate()
 		if cue is Node2D:
 			cue.position = actor.projectile_parent.to_local(actor.global_position)
 			cue.rotation = attack_direction.angle()
+			cue.add_to_group(LocaleSettings.OPTIONAL_EFFECTS_GROUP)
 			actor.projectile_parent.add_child(cue)
 		else:
 			cue.free()
 
 
 func _target_categories() -> int:
-	return (HealthComponent.Category.PLAYER if actor.data.can_attack_player else 0) | (HealthComponent.Category.BUILDING if actor.data.can_attack_buildings else 0)
+	return (HealthComponent.MOBILE_ALLIES if actor.data.can_attack_player else 0) | (HealthComponent.Category.BUILDING if actor.data.can_attack_buildings else 0)
 
 
 func charge_velocity(delta: float) -> Vector2:
@@ -209,14 +218,18 @@ func interrupt() -> void:
 
 
 func _apply_contact() -> void:
-	if not actor.data.contact_damage_enabled or _contact_remaining > 0:
+	if not actor.data.contact_damage_enabled:
 		return
+	var radius := actor.data.collision_radius + 3
+	var victims := actor.registry.nearby(actor.global_position, radius + actor.registry.maximum_radius, HealthComponent.Category.SOLDIER, HealthComponent.Team.ALLY)
 	var player: HealthComponent = actor.registry.player
-	if not TargetRegistry.eligible(player):
-		return
-	if actor.global_position.distance_to(player.global_position) > actor.data.collision_radius + player.target_radius + 3:
-		return
-	var event := DamageEvent.new(actor.data.contact_damage, HealthComponent.Team.ENEMY, StringName("%s_contact" % actor.data.id))
-	event.allowed_categories = HealthComponent.Category.PLAYER
-	player.receive(event)
-	_contact_remaining = actor.data.contact_interval
+	if TargetRegistry.eligible(player):
+		victims.append(player)
+	for victim: HealthComponent in victims:
+		var id := victim.get_instance_id()
+		if _contact_remaining.has(id) or actor.global_position.distance_to(victim.global_position) > radius + victim.target_radius:
+			continue
+		var event := DamageEvent.new(actor.data.contact_damage, HealthComponent.Team.ENEMY, StringName("%s_contact" % actor.data.id))
+		event.allowed_categories = HealthComponent.MOBILE_ALLIES
+		victim.receive(event)
+		_contact_remaining[id] = actor.data.contact_interval

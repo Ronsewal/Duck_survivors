@@ -42,6 +42,11 @@ static func build_grid(level_map: LevelMap, target: AStarGrid2D, use_initial_sta
 	target.update()
 	var world_to_map := level_map.global_transform.affine_inverse()
 	var obstacles: Array[Rect2] = []
+	var perimeter := level_map.get_node_or_null("Perimeter") as BasePerimeter
+	if perimeter != null:
+		var transform := world_to_map * perimeter.global_transform
+		for wall: Rect2 in perimeter.walls(data.player_bounds):
+			obstacles.append((transform * wall).grow(margin))
 	for rock: MapObstacle in level_map.find_children("*", "MapObstacle", true, false):
 		if not rock.size.is_finite() or rock.size.x <= 0 or rock.size.y <= 0:
 			continue
@@ -79,6 +84,13 @@ func walkable(point: Vector2) -> bool:
 	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
 
 
+func closest_walkable(point: Vector2) -> Vector2:
+	if walkable(point):
+		return point
+	var cell := _nearest_free(cell_at(point))
+	return grid.get_point_position(cell) if grid.is_in_boundsv(cell) else Vector2.INF
+
+
 func _nearest_free(cell: Vector2i) -> Vector2i:
 	if grid.is_in_boundsv(cell) and not grid.is_point_solid(cell):
 		return cell
@@ -114,14 +126,19 @@ func path_to_target(start: Vector2, target: HealthComponent, attack_range: float
 	if direction.is_zero_approx():
 		direction = Vector2.DOWN
 	var stand_off: float = target.target_radius + attack_range * 0.1 + clearance
-	# Check alternative approaches if the direct approach is blocked or disconnected.
-	for angle: float in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2, PI]:
-		var destination := target.global_position + direction.rotated(angle) * stand_off
-		if not walkable(destination):
-			continue
-		var result := path(start, destination)
-		if not result.is_empty():
-			return result
+	var distances: Array[float] = [stand_off]
+	# The target radius can be smaller than the rectangular footprint, and
+	# navigation cells can round an otherwise valid point into its clearance.
+	if target.get_parent() is BuildingSlot:
+		distances.append(stand_off + cell_size)
+	for distance: float in distances:
+		for angle: float in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2, PI, 3 * PI / 4, -3 * PI / 4]:
+			var destination := target.global_position + direction.rotated(angle) * distance
+			if not walkable(destination):
+				continue
+			var result := path(start, destination)
+			if not result.is_empty():
+				return result
 	return PackedVector2Array()
 
 
@@ -132,5 +149,9 @@ func has_line_of_sight(from: Vector2, target: HealthComponent) -> bool:
 	var actor: Node = target.get_parent()
 	if actor is BuildingSlot and actor.physics_body != null:
 		exclude.append(actor.physics_body.get_rid())
-	var query := PhysicsRayQueryParameters2D.create(from, target.global_position, 3, exclude)
+	return has_clear_path(from, target.global_position, exclude)
+
+
+func has_clear_path(from: Vector2, to: Vector2, exclude: Array[RID] = []) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(from, to, 3, exclude)
 	return map.get_world_2d().direct_space_state.intersect_ray(query).is_empty()

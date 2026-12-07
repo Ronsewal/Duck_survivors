@@ -3,6 +3,20 @@
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
 [ext_resource type="Texture2D" path="res://assets/abilities/starting/sniper.png" id="icon"]
+[ext_resource type="Script" path="res://data/types/weapon_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/sniper.svg" id="weapon"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/projectiles.svg" id="shots"]
+
+[sub_resource type="Resource" id="weapon_art"]
+script = ExtResource("art")
+texture = ExtResource("weapon")
+offset = Vector2(3, 0)
+sprite_scale = 0.5
+
+[sub_resource type="AtlasTexture" id="projectile"]
+atlas = ExtResource("shots")
+region = Rect2(128, 0, 64, 64)
+filter_clip = true
 
 [sub_resource type="Resource" id="rank_1"]
 script = ExtResource("level")
@@ -49,8 +63,10 @@ requires_line_of_sight = true
 armory_affix = "SNIPER_AFFIX"
 armory_affix_description = "SNIPER_AFFIX_DESC"
 icon = ExtResource("icon")
+weapon_art = SubResource("weapon_art")
+projectile_texture = SubResource("projectile")
 projectile_color = Color(0.53, 0.83, 1, 1)
-projectile_radius = 3
+projectile_radius = 9
 id = &"starter_sniper"
 display_name = "START_SNIPER"
 description = "START_SNIPER_DESC"

@@ -70,6 +70,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if phase in [Phase.VICTORY, Phase.DEFEAT]:
 		return
+	if phase == Phase.DAY and construction.headquarters_to_build() != null:
+		return
 	if not _hq_alive():
 		defeat()
 		return

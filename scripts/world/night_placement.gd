@@ -13,7 +13,8 @@ static func rectangle_polygon(transform: Transform2D, size: Vector2) -> PackedVe
 static func nearest_free_position(map: LevelMap, player: PlayerController, slots: Array[BuildingSlot]) -> Vector2:
 	var origin := player.global_position
 	var radius: float = player.data.collision_radius
-	var bounds_polygon := rectangle_polygon(map.global_transform * Transform2D(0, map.data.bounds.get_center()), map.data.bounds.size)
+	var bounds := map.data.effective_player_bounds()
+	var bounds_polygon := rectangle_polygon(map.global_transform * Transform2D(0, bounds.get_center()), bounds.size)
 	var inset_bounds := Geometry2D.offset_polygon(bounds_polygon, -radius - 0.5)
 	if inset_bounds.is_empty():
 		return Vector2.INF
@@ -56,7 +57,8 @@ static func nearest_free_position(map: LevelMap, player: PlayerController, slots
 
 
 static func admissible(point: Vector2, player: PlayerController, slots: Array[BuildingSlot], map: LevelMap) -> bool:
-	var bounds := rectangle_polygon(map.global_transform * Transform2D(0, map.data.bounds.get_center()), map.data.bounds.size)
+	var rect := map.data.effective_player_bounds()
+	var bounds := rectangle_polygon(map.global_transform * Transform2D(0, rect.get_center()), rect.size)
 	if not Geometry2D.is_point_in_polygon(point, bounds):
 		return false
 	for index: int in bounds.size():

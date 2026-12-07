@@ -22,4 +22,6 @@ func _init(source: GameData = null) -> void:
 		max_health = source.max_health
 	elif source is BuildingData:
 		max_health = source.max_health
+	elif source is SoldierData:
+		max_health = source.max_health
 	health = max_health

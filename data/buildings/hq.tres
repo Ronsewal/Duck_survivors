@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/lighting/hq_windows.png" id="night_windows"]
+[ext_resource type="Texture2D" path="res://assets/buildings/ruins.png" id="ruins_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/hq.png" id="building_art"]
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_eiynk"]
 [ext_resource type="Script" path="res://data/types/building_data.gd" id="2_nk5mi"]
 
@@ -7,6 +10,11 @@
 
 [resource]
 script = ExtResource("2_nk5mi")
+texture = ExtResource("building_art")
+destroyed_texture = ExtResource("ruins_art")
+visual_scale = Vector2(0.75, 0.75)
+visual_offset = Vector2(0, -54.0)
+night_overlay = ExtResource("night_windows")
 upgrades = ExtResource("upgrade_tree")
 footprint = Vector2(144, 112)
 preview_color = Color(0.60784316, 0.5921569, 0.4509804, 1)

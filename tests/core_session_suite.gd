@@ -23,10 +23,15 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(level.session.phase == SessionController.Phase.DAY and level.start_button.visible and not level.weapon.enabled, "Core enters preparation with a visible start action and dormant weapons")
 	var coins: Button = level.coins_button
 	var hq_slot: BuildingSlot = level.get_node("Map/Objects/Hq")
-	check.call(not level.forecast_status.visible and level.start_button.icon == null and level.start_button.tr(level.start_button.text) == "В бой!", "U01 starts with a text-only battle action and a collapsed forecast")
-	coins.button_pressed = true
-	check.call(level.forecast_status.visible and level.forecast_status.text == level.tr("ECONOMY_FORECAST") % [level.construction.economy.forecast(), level.construction.economy.forecast_reward()], "U01 opens the live production and reward forecast")
-	coins.button_pressed = false
+	check.call(coins.disabled and not level.forecast_status.visible and level.start_button.icon == null and level.start_button.tr(level.start_button.text) == "В бой!", "Preparation shows the balance and battle action without an income forecast")
+	var summary := preload("res://scripts/runtime/wave_preview.gd").summarize(level.session.sequence.waves[0])
+	check.call(level.preview_status.get_child_count() == summary.rows.size() + 1, "Preparation shows one icon per enemy type")
+	for index: int in summary.rows.size():
+		var row: Dictionary = summary.rows[index]
+		var entry: Control = level.preview_status.get_child(index + 1)
+		var count: Vector2i = row.count
+		var expected := "×%d" % count.x if count.x == count.y else "×%d–%d" % [count.x, count.y]
+		check.call(row.enemy.preview_icon != null and entry.get_node("Icon").texture == row.enemy.preview_icon and entry.get_node("Count").text == expected, "Wave preview pairs the configured icon with its scheduled count")
 	hq_slot.health.receive(DamageEvent.new(10.0, HealthComponent.Team.ENEMY))
 	check.call(level.integrity.value == hq_slot.health.state.health and level.integrity.modulate.g < 0.5, "U01 HQ bar reflects the actual hit and flashes immediately")
 	hq_slot.health.restore_full()
@@ -84,6 +89,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 		await settle(tree)
 		check.call(level.construction.economy.settlements().size() == number, "Authored wave settles exactly once: %d" % number)
 	check.call(spawned == planned and level.session.phase == SessionController.Phase.VICTORY and level.result_panel.visible, "All authored enemies including boss finish before visible victory")
+	check.call(level.result_panel.get_node("%Waves").text == "10 / 10" and level.result_panel.get_node("%Kills").text == str(planned) and not level.result_panel.get_node("%Next").visible, "The final authored result displays ten clears, actual kills and no next map")
 	check.call(not level.player.input_enabled and not level.start_button.visible, "Victory disables movement and further starts")
 	level.queue_free()
 	await settle(tree)

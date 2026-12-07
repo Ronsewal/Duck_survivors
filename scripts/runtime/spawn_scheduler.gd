@@ -60,7 +60,7 @@ func validate_wave(config: WaveData) -> bool:
 				var group := {"anchor": Vector2.INF, "offsets": offsets, "data": templates}
 				point = choose_formation.call(event, template, probe, 0.0, {"formation_group": group, "formation_index": 0})
 			if not point.is_finite():
-				_report("Invalid level: no admissible off-camera position for event %s (%s)" % [event.id, template.id])
+				_report("Invalid level: no admissible spawn position for event %s (%s)" % [event.id, template.id])
 				return false
 	last_error = ""
 	return true
@@ -77,8 +77,8 @@ func begin_wave(_number: int, config: WaveData) -> void:
 	rng.seed = wave_seed(config)
 	schedule_rng.seed = wave_seed(config)
 	for event: SpawnEvent in config.events:
-		_states.append({"event": event, "tick": 0, "scheduled": 0, "total": event.planned_count(), "batches": event.batches(), "cancelled": false, "triggered": false, "spawned": 0, "killed": 0, "health": null})
-		warning.emit(&"direction", {"event_id": event.id, "group": event.spawn_group, "boss": event.templates().any(func(template: EnemyData) -> bool: return template is BossData)})
+		_states.append({"event": event, "tick": 0, "scheduled": 0, "total": event.planned_count(), "batches": event.batches(), "cancelled": false, "triggered": false, "warned": false, "spawned": 0, "killed": 0, "health": null})
+		warning.emit(&"direction", {"event_id": event.id, "group": event.spawn_group, "boss": event.warning_lead_time == 0 and event.has_boss()})
 
 
 func wave_seed(config: WaveData) -> int:
@@ -110,6 +110,9 @@ func _physics_process(delta: float) -> void:
 	# Session updates first, including the final deadline, so no boundary tick is lost.
 	for state: Dictionary in _states:
 		var event: SpawnEvent = state.event
+		if not state.cancelled and not state.warned and event.warning_lead_time > 0 and session.elapsed + 0.000000001 >= event.start_time - event.warning_lead_time:
+			state.warned = true
+			warning.emit(&"incoming", {"event_id": event.id, "group": event.spawn_group, "boss": event.has_boss(), "seconds": event.warning_lead_time})
 		if event.kind not in [SpawnEvent.Kind.INTERVAL, SpawnEvent.Kind.BURST, SpawnEvent.Kind.SINGLE, SpawnEvent.Kind.PROGRESSIVE, SpawnEvent.Kind.CONDITIONAL]:
 			_report("Unsupported event kind: %s" % event.id)
 			continue
@@ -184,7 +187,7 @@ func _physics_process(delta: float) -> void:
 		var source := {"wave_id": wave_data.id, "event_id": event.id, "group": event.spawn_group, "enemy_id": data.id, "elite": entry.elite, "base_time": entry.base_due, "ordinal": entry.ordinal, "scheduled_time": entry.due, "spawn_time": _clock, "position": point, "xp": data.loot.experience_amount}
 		enemy.spawn_source = source.duplicate()
 		records.append(source)
-		if data is BossData:
+		if data is BossData and event.warning_lead_time == 0:
 			warning.emit(&"boss_arrived", source.duplicate())
 		spawned.emit(enemy, source.duplicate())
 	if queue.is_empty() and status().events_complete:

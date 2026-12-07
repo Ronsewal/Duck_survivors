@@ -1,8 +1,33 @@
 [gd_scene format=3 uid="uid://b40p42whomhv3"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/icons/settings.png" id="settings_art"]
 [ext_resource type="Script" uid="uid://df04e3udwq23k" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="2"]
-[ext_resource type="Script" path="res://ui/damage_number_toggle.gd" id="3"]
+[ext_resource type="PackedScene" path="res://ui/settings_panel.tscn" id="3"]
+[ext_resource type="Script" path="res://data/types/campaign_map.gd" id="4"]
+[ext_resource type="Resource" path="res://data/campaign/first_line.tres" id="first_line"]
+[ext_resource type="Resource" path="res://data/campaign/two_approaches.tres" id="two_approaches"]
+[ext_resource type="Resource" path="res://data/campaign/crossroads.tres" id="crossroads"]
+[ext_resource type="Resource" path="res://data/campaign/triple_assault.tres" id="triple_assault"]
+[ext_resource type="Resource" path="res://data/campaign/last_bastion.tres" id="last_bastion"]
+
+[ext_resource type="Script" path="res://ui/campaign_map_preview.gd" id="preview"]
+[ext_resource type="Script" path="res://ui/campaign_arsenal.gd" id="arsenal"]
+[ext_resource type="Script" path="res://ui/campaign_spotlight.gd" id="spotlight"]
+[ext_resource type="Texture2D" path="res://assets/ui/app_icon.png" id="brand"]
+[ext_resource type="Texture2D" path="res://assets/buildings/armory.png" id="store"]
+
+[sub_resource type="Gradient" id="Gradient"]
+offsets = PackedFloat32Array(0, 0.56, 1)
+colors = PackedColorArray(0.51, 0.46, 0.29, 1, 0.22, 0.29, 0.21, 1, 0.08, 0.15, 0.12, 1)
+
+[sub_resource type="GradientTexture2D" id="Paper"]
+gradient = SubResource("Gradient")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.46)
+fill_to = Vector2(0.91, 0.94)
 
 [node name="Main" type="Control" unique_id=2012063408]
 layout_mode = 3
@@ -13,6 +38,14 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2")
 script = ExtResource("1")
+campaign = Array[ExtResource("4")]([ExtResource("first_line"), ExtResource("two_approaches"), ExtResource("crossroads"), ExtResource("triple_assault"), ExtResource("last_bastion")])
+
+[node name="Backdrop" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("Paper")
+expand_mode = 1
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=905008424]
 layout_mode = 1
@@ -21,15 +54,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 64
-theme_override_constants/margin_top = 80
-theme_override_constants/margin_right = 64
-theme_override_constants/margin_bottom = 80
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 38
 
 [node name="Content" type="VBoxContainer" parent="Margin" unique_id=1492722627]
 layout_mode = 2
 theme_override_constants/separation = 32
 alignment = 1
+visible = false
 
 [node name="Title" type="Label" parent="Margin/Content" unique_id=2007642597]
 layout_mode = 2
@@ -39,39 +73,136 @@ text = "Battle Duck
 Survivors"
 horizontal_alignment = 1
 
-[node name="Status" type="Label" parent="Margin/Content" unique_id=1847356681]
-layout_mode = 2
-text = "CORE_MENU_STATUS"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Description" type="Label" parent="Margin/Content" unique_id=1652297852]
-layout_mode = 2
-text = "CORE_MENU_DESCRIPTION"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Language" type="Button" parent="Margin/Content" unique_id=1159877492]
-custom_minimum_size = Vector2(0, 104)
-layout_mode = 2
-text = "LANGUAGE_BUTTON"
-
-[node name="DamageNumbers" type="CheckButton" parent="Margin/Content"]
-custom_minimum_size = Vector2(0, 104)
-layout_mode = 2
-text = "SHOW_DAMAGE_NUMBERS"
-script = ExtResource("3")
-
-[node name="MapSelect" type="OptionButton" parent="Margin/Content"]
-custom_minimum_size = Vector2(0, 104)
-layout_mode = 2
-
 [node name="Play" type="Button" parent="Margin/Content" unique_id=2087906770]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
-text = "CORE_PLAY"
+text = "CAMPAIGN_TITLE"
+
+[node name="Shop" type="Button" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 104)
+text = "SUPPLY_SHOP"
+
+[node name="SettingsButton" type="Button" parent="Margin/Content" unique_id=1159877492]
+theme_override_constants/icon_max_width = 43
+icon = ExtResource("settings_art")
+expand_icon = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+text = "SETTINGS_TITLE"
 
 [node name="Quit" type="Button" parent="Margin/Content" unique_id=1377286162]
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 text = "QUIT_BUTTON"
+
+[node name="Maps" type="VBoxContainer" parent="Margin"]
+unique_name_in_owner = true
+theme_override_constants/separation = 14
+
+[node name="Bar" type="HBoxContainer" parent="Margin/Maps"]
+theme_override_constants/separation = 20
+
+[node name="Badge" type="TextureRect" parent="Margin/Maps/Bar"]
+custom_minimum_size = Vector2(78, 78)
+texture = ExtResource("brand")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Brand" type="Label" parent="Margin/Maps/Bar"]
+text = "Battle Duck Survivors"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 42
+
+[node name="Balance" type="Label" parent="Margin/Maps/Bar"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.98, 0.81, 0.50, 1)
+
+[node name="Stage" type="VBoxContainer" parent="Margin/Maps"]
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Number" type="Label" parent="Margin/Maps/Stage"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.96, 0.85, 0.64, 1)
+
+[node name="MapTitle" type="Label" parent="Margin/Maps/Stage"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 72
+
+[node name="Preview" type="Control" parent="Margin/Maps/Stage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 610)
+mouse_filter = 2
+script = ExtResource("preview")
+
+[node name="Status" type="Label" parent="Margin/Maps/Stage"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 34
+
+[node name="MapDetail" type="Label" parent="Margin/Maps"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 32
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Maps"]
+theme_override_constants/separation = 16
+
+[node name="Previous" type="Button" parent="Margin/Maps/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 120)
+text = "‹"
+
+[node name="Prepare" type="Button" parent="Margin/Maps/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"BattleButton"
+text = "CAMPAIGN_PREPARE"
+
+[node name="Following" type="Button" parent="Margin/Maps/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 120)
+text = "›"
+
+[node name="Line" type="HSeparator" parent="Margin/Maps"]
+
+[node name="Nav" type="HBoxContainer" parent="Margin/Maps"]
+theme_override_constants/separation = 16
+
+[node name="MenuButton" type="Button" parent="Margin/Maps/Nav"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 108)
+text = "MENU_BUTTON"
+
+[node name="RouteShop" type="Button" parent="Margin/Maps/Nav"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.65
+custom_minimum_size = Vector2(0, 108)
+icon = ExtResource("store")
+expand_icon = true
+theme_override_constants/icon_max_width = 82
+text = "SUPPLY_SHOP"
+
+[node name="Arsenal" type="VBoxContainer" parent="Margin"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("arsenal")
+
+[node name="Settings" parent="." instance=ExtResource("3")]
+
+[node name="Spotlight" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("spotlight")
+
+[node name="SaveError" type="AcceptDialog" parent="."]
+dialog_text = "RESULT_PROFILE_ERROR"

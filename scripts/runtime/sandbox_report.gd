@@ -11,6 +11,7 @@ var last_error: Error = OK
 var totals: Dictionary
 var wave_totals: Dictionary
 var live_damage: Dictionary = {}
+var ability_samples: Dictionary[String, Vector2i] = {}
 var _damage_start: float = 0.0
 var _elapsed: float = 0.0
 var _source_kinds: Dictionary[int, String] = {}
@@ -34,6 +35,7 @@ func configure(session_level: Node2D, options: Dictionary) -> void:
 		if slot.building.is_headquarters():
 			_headquarters = slot
 	level.enemy_created.connect(_watch_enemy)
+	level.effects.ability_sampled.connect(_measure_ability)
 	level.session.wave_started.connect(_start_wave)
 	level.session.phase_changed.connect(_phase_changed)
 	level.session.wave_completed.connect(_complete_wave)
@@ -45,7 +47,7 @@ func capture_configuration(options: Dictionary) -> void:
 	var source_hash := FileAccess.get_sha256(map.scene_file_path) if FileAccess.file_exists(map.scene_file_path) else ""
 	var layout: Array = []
 	for slot: BuildingSlot in level.construction.slots:
-		layout.append([slot.slot_id, map.get_path_to(slot), slot.global_transform, slot.building, slot.unlock_wave, slot.runtime_state, slot.health.state.purchased_upgrades, slot.invested_coins])
+		layout.append([slot.slot_id, map.get_path_to(slot), slot.global_transform, slot.building, slot.unlock_wave, slot.required_hq_upgrade, slot.runtime_state, slot.health.state.purchased_upgrades, slot.invested_coins])
 	for node: Node2D in map.find_children("*", "SpawnRegion", true, false):
 		var region := node as SpawnRegion
 		layout.append([region.region_id, region.spawn_group, region.global_transform, region.shape, region.size])
@@ -112,6 +114,11 @@ func _measure_damage(event: DamageEvent, amount: float, _critical: bool) -> void
 		wave_totals.damage[source] = float(wave_totals.damage.get(source, 0.0)) + amount
 
 
+func _measure_ability(id: StringName, metric: StringName, value: int) -> void:
+	var key := "%s · %s" % [id, metric]
+	ability_samples[key] = ability_samples.get(key, Vector2i.ZERO) + Vector2i(value, 1)
+
+
 func _increment(name: String, amount: int = 1) -> void:
 	totals[name] = int(totals[name]) + amount
 	if not wave_totals.is_empty():
@@ -164,6 +171,7 @@ func write_session(outcome: String = "snapshot") -> Error:
 
 func reset_damage() -> void:
 	live_damage.clear()
+	ability_samples.clear()
 	_damage_start = _elapsed
 
 

@@ -118,11 +118,12 @@ func _selected(picker: OptionButton) -> Variant:
 func _build_session() -> void:
 	var row := _row("Map and session")
 	var maps: Array[PackedScene] = []
-	for entry: String in ResourceLoader.list_directory("res://scenes/maps"):
-		if entry.ends_with(".tscn"):
-			var map := load("res://scenes/maps/" + entry) as PackedScene
-			if map != null:
-				maps.append(map)
+	for directory: String in ["res://scenes/maps", "res://scenes/maps/campaign"]:
+		for entry: String in ResourceLoader.list_directory(directory):
+			if entry.ends_with(".tscn"):
+				var map := load(directory.path_join(entry)) as PackedScene
+				if map != null:
+					maps.append(map)
 	var map_picker := _picker(row, maps)
 	_button(row, "Open map", func() -> void: sandbox.open_map(_selected(map_picker)))
 	_button(row, "Restart", level._restart)
@@ -209,7 +210,22 @@ func _build_player() -> void:
 	row = _row("Ability and rank (0 removes)")
 	var ability := _picker(row, sandbox.library)
 	var ability_rank := _number(row, 1, 0, 1000)
-	_button(row, "Set ability rank", func() -> void: sandbox.set_ability_rank(_selected(ability), int(ability_rank.value)))
+	var details := Label.new()
+	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var refresh := func() -> void:
+		var selected := _selected(ability) as AbilityData
+		if selected != null:
+			ability_rank.max_value = selected.level_cap()
+			var stats: StatBlock = level.perks.ability_stats(selected, selected.id == level.loadout.starting_id)
+			details.text = AbilityDescriptions.current_details(selected, maxi(1, int(ability_rank.value)), stats)
+	ability.item_selected.connect(func(_index: int) -> void: refresh.call())
+	ability_rank.value_changed.connect(func(_value: float) -> void: refresh.call())
+	_button(row, "Set ability rank", func() -> void:
+		sandbox.set_ability_rank(_selected(ability), int(ability_rank.value))
+		refresh.call()
+	)
+	_rows.add_child(details)
+	refresh.call()
 	row = _row("Perk")
 	var perk := _picker(row, sandbox.perk_library)
 	_button(row, "Grant", func() -> void: sandbox.set_perk(_selected(perk), true))
@@ -337,6 +353,9 @@ func _update_meter() -> void:
 	for source: String in sandbox.report.live_damage:
 		var damage: float = sandbox.report.live_damage[source]
 		lines.append("%s · %.2f damage · %.2f DPS" % [source, damage, damage / seconds if seconds > 0.0 else 0.0])
+	for source: String in sandbox.report.ability_samples:
+		var sample: Vector2i = sandbox.report.ability_samples[source]
+		lines.append("%s · %d/%d · %.2f per sample" % [source, sample.x, sample.y, float(sample.x) / sample.y])
 	for weapon: AutoWeapon in level.weapons.values():
 		if weapon.enabled:
 			lines.append("%s · cooldown %.2f s" % [weapon.ability.id, weapon.cooldown_remaining])
@@ -356,10 +375,19 @@ func _draw_geometry() -> void:
 		_geometry.draw_polyline(points, color, 2.0, true)
 	for weapon: AutoWeapon in level.weapons.values():
 		if weapon.enabled:
-			var start := _geometry.to_local(weapon.muzzle.global_position)
-			var radius := weapon.search_range(weapon.current_values())
-			_geometry.draw_arc(start, radius, 0.0, TAU, 64, Color.YELLOW, 1.0)
-			_geometry.draw_line(start, start + weapon.muzzle.global_transform.x.normalized() * radius, Color.YELLOW, 1.0)
+			var start := _geometry.to_local(weapon.owner_health.global_position)
+			var values := weapon.current_values()
+			if weapon.ability.delivery == AbilityData.Delivery.ORBIT:
+				_geometry.draw_arc(start, weapon.owner_stats.resolve(&"area", values.orbit_radius), 0.0, TAU, 64, Color.YELLOW, 1.0)
+				if values.orbit_outer_radius > 0.0:
+					_geometry.draw_arc(start, weapon.owner_stats.resolve(&"area", values.orbit_outer_radius), 0.0, TAU, 64, Color.LIGHT_BLUE, 1.0)
+				if is_instance_valid(weapon.orbit):
+					for point: Vector2 in weapon.orbit._points:
+						_geometry.draw_arc(start + point, values.blade_radius, 0.0, TAU, 24, Color.YELLOW, 1.0)
+			elif weapon.ability.targeting != AbilityData.Targeting.SELF:
+				var radius := weapon.search_range(values)
+				_geometry.draw_arc(start, radius, 0.0, TAU, 64, Color.YELLOW, 1.0)
+				_geometry.draw_line(start, start + weapon.last_aim_direction * radius, Color.YELLOW, 1.0)
 	for enemy: EnemyController in level.map.find_children("*", "EnemyController", true, false):
 		var point := _geometry.to_local(enemy.global_position)
 		_geometry.draw_arc(point, enemy.data.collision_radius, 0.0, TAU, 24, Color.ORANGE, 1.0)

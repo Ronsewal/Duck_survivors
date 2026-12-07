@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/gravity_mine_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/abilities/gravity_mine_states.png" id="phase_texture"]
+[ext_resource type="Texture2D" path="res://assets/effects/gravity_chevron.png" id="detail_texture"]
+[ext_resource type="Resource" path="res://data/abilities/landmine.tres" id="base"]
+[ext_resource type="Script" path="res://data/types/research_requirement.gd" id="research"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 40
+area_radius = 66
+mine_arm_time = 0.3
+cooldown = 3.3
+mine_trigger_radius = 26
+lifetime = 12
+deployable_kind = 0
+mine_pull_duration = 0.65
+mine_pull_radius = 100
+mine_pull_speed = 100
+
+[sub_resource type="Resource" id="ArmoryTraining"]
+script = ExtResource("research")
+building_id = &"armory"
+upgrade_id = &"armory_training_1"
+
+[resource]
+script = ExtResource("ability")
+delivery = 6
+targeting = 7
+levels = Array[ExtResource("level")]([SubResource("Rank1")])
+evolution_from = ExtResource("base")
+research_requirements = Array[ExtResource("research")]([SubResource("ArmoryTraining")])
+icon = ExtResource("icon")
+projectile_color = Color(0.72, 0.52, 0.98, 1)
+targets_flying = false
+phase_pivot = Vector2(64, 64)
+phase_texture = ExtResource("phase_texture")
+detail_texture = ExtResource("detail_texture")
+id = &"gravity_mine"
+display_name = "GRAVITY_MINE"
+description = "GRAVITY_MINE_DESCRIPTION"

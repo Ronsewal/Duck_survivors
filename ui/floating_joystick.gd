@@ -91,6 +91,7 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	if active_pointer == -1:
 		return
-	draw_circle(origin, radius, Color(0.07, 0.15, 0.13, 0.4))
-	draw_arc(origin, radius, 0, TAU, 64, Color(0.94, 0.84, 0.58, 0.5), 3, true)
-	draw_circle(knob, radius * 0.35, Color(0.94, 0.84, 0.58, 0.7))
+	var base_size := Vector2.ONE * radius * 2
+	var knob_size := base_size * 0.35
+	draw_texture_rect(preload("res://assets/ui/controls/joystick_base.png"), Rect2(origin - base_size / 2, base_size), false)
+	draw_texture_rect(preload("res://assets/ui/controls/joystick_knob.png"), Rect2(knob - knob_size / 2, knob_size), false)

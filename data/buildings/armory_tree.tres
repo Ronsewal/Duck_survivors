@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+[gd_resource type="Resource" script_class="UpgradeTree" format=3 uid="uid://b8hblu5dwwbbw"]
 
-[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_node"]
-[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" uid="uid://bwudrtpxet52r" path="res://data/types/upgrade_node_data.gd" id="1_node"]
+[ext_resource type="Script" uid="uid://d2krhggubmjw2" path="res://data/types/defense_data.gd" id="2_fbbla"]
+[ext_resource type="Script" uid="uid://caq1h0kufjt4k" path="res://data/types/upgrade_tree.gd" id="2_tree"]
 [ext_resource type="Resource" path="res://data/perks/damage_training.tres" id="3_perk"]
-[ext_resource type="Script" path="res://data/types/perk_assignment.gd" id="4_perk_script"]
+[ext_resource type="Script" uid="uid://dkh08pmslt2wc" path="res://data/types/perk_assignment.gd" id="4_perk_script"]
+[ext_resource type="Script" uid="uid://bn2a2ck87cbtk" path="res://data/types/perk_data.gd" id="5_0fitk"]
 
 [sub_resource type="Resource" id="Assignment_damage"]
 script = ExtResource("4_perk_script")
@@ -12,34 +14,40 @@ value = 2.0
 
 [sub_resource type="Resource" id="Node_0"]
 script = ExtResource("1_node")
-id = &"armory_training_1"
 cost = 50
 starting_weapon_rank = 2
-display_name = "UPGRADE_TRAINING"
-stat_changes = {&"max_health": 50.0}
+stat_changes = Dictionary[StringName, float]({
+&"max_health": 50.0
+})
 perk_assignments = Array[ExtResource("4_perk_script")]([SubResource("Assignment_damage")])
+id = &"armory_training_1"
+display_name = "UPGRADE_TRAINING"
 
 [sub_resource type="Resource" id="Node_1"]
 script = ExtResource("1_node")
-id = &"armory_heavy"
 cost = 70
-starting_weapon_rank = 3
-display_name = "ARMORY_WEAPON_TUNING"
 prerequisites = Array[StringName]([&"armory_training_1"])
-stat_changes = {&"max_health": 100.0}
+starting_weapon_rank = 3
+stat_changes = Dictionary[StringName, float]({
+&"max_health": 100.0
+})
 preview_color = Color(0.62, 0.43, 0.29, 1)
+id = &"armory_heavy"
+display_name = "ARMORY_WEAPON_TUNING"
 
 [sub_resource type="Resource" id="Node_2"]
 script = ExtResource("1_node")
-id = &"armory_light"
 cost = 95
-starting_weapon_rank = 4
-display_name = "ARMORY_WEAPON_AFFIX"
 prerequisites = Array[StringName]([&"armory_heavy"])
-stat_changes = {&"armor": 0.15}
+starting_weapon_rank = 4
+stat_changes = Dictionary[StringName, float]({
+&"armor": 0.15
+})
 preview_color = Color(0.38, 0.63, 0.64, 1)
+id = &"armory_light"
+display_name = "ARMORY_WEAPON_AFFIX"
 
 [resource]
 script = ExtResource("2_tree")
-id = &"armory_tree"
 nodes = Array[ExtResource("1_node")]([SubResource("Node_0"), SubResource("Node_1"), SubResource("Node_2")])
+id = &"armory_tree"

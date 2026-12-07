@@ -3,6 +3,20 @@
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
 [ext_resource type="Texture2D" path="res://assets/abilities/starting/shotgun.png" id="icon"]
+[ext_resource type="Script" path="res://data/types/weapon_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/shotgun.svg" id="weapon"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/projectiles.svg" id="shots"]
+
+[sub_resource type="Resource" id="weapon_art"]
+script = ExtResource("art")
+texture = ExtResource("weapon")
+offset = Vector2(3, 0)
+sprite_scale = 0.5
+
+[sub_resource type="AtlasTexture" id="projectile"]
+atlas = ExtResource("shots")
+region = Rect2(64, 0, 64, 64)
+filter_clip = true
 
 [sub_resource type="Resource" id="rank_1"]
 script = ExtResource("level")
@@ -57,8 +71,10 @@ requires_line_of_sight = true
 armory_affix = "SHOTGUN_AFFIX"
 armory_affix_description = "SHOTGUN_AFFIX_DESC"
 icon = ExtResource("icon")
+weapon_art = SubResource("weapon_art")
+projectile_texture = SubResource("projectile")
 projectile_color = Color(0.98, 0.67, 0.43, 1)
-projectile_radius = 2.4
+projectile_radius = 3.8
 id = &"starter_shotgun"
 display_name = "START_SHOTGUN"
 description = "START_SHOTGUN_DESC"

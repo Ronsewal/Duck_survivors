@@ -47,12 +47,12 @@ func _draw() -> void:
 		_draw_ability(ability.levels[rank - 1])
 
 
-func _scale(extent: float) -> void:
+func _scale(extent: float, mirror: bool = false) -> void:
 	var zoom := minf(size.x, size.y) * 0.43 / maxf(20, extent)
 	if zoom <= 0 or not is_finite(zoom):
 		zoom = 1.0
 	_line_width = 1.25 / zoom
-	draw_set_transform(size * 0.5, 0, Vector2.ONE * zoom)
+	draw_set_transform(size * 0.5, 0, Vector2(-zoom if mirror else zoom, zoom))
 
 
 func _ring(center: Vector2, radius: float, color: Color) -> void:
@@ -67,14 +67,17 @@ func _draw_enemy() -> void:
 		attack_extent = enemy_attack.charge_speed * enemy_attack.dash_duration()
 	var extent := maxf(maxf(enemy.leash_radius, enemy.detection_radius), maxf(attack_extent, enemy.collision_radius))
 	var dimensions := Vector2.ZERO
-	if enemy.sprite != null:
-		dimensions = enemy.sprite.get_size() * enemy.sprite_scale
+	var picture := ActorSprite.preview_texture(enemy.sprite, enemy.sprite_frames, &"idle")
+	if picture != null:
+		dimensions = picture.get_size() * enemy.sprite_scale
 		var sprite_extent := dimensions * 0.5 + enemy.sprite_offset.abs()
 		extent = maxf(extent, maxf(sprite_extent.x, sprite_extent.y))
-	_scale(extent)
-	if enemy.sprite != null:
-		draw_texture_rect(enemy.sprite, Rect2(enemy.sprite_offset - dimensions * 0.5, dimensions), false)
+	if picture != null:
+		_scale(extent, enemy.mirror_facing and _look.x < -0.01)
+		draw_texture_rect(picture, Rect2(enemy.sprite_offset - dimensions * 0.5, dimensions), false)
+		_scale(extent)
 	else:
+		_scale(extent)
 		draw_circle(Vector2.ZERO, maxf(0, enemy.collision_radius), enemy.preview_color)
 		var face := _look * enemy.face_offset
 		for side: float in [-1.0, 1.0]:
@@ -101,11 +104,27 @@ func _draw_enemy() -> void:
 
 func _draw_ability(level: AbilityLevelData) -> void:
 	var reach := level.attack_range
+	if ability.delivery == AbilityData.Delivery.BEAM and (level.beam_flash_duration > 0.0 or level.beam_scan_duration > 0.0):
+		reach = level.beam_length
 	var aim_point := _look * reach * 0.55 if ability.targeting != AbilityData.Targeting.SELF else Vector2.ZERO
-	var extent := maxf(reach, maxf(level.beam_length, maxf(level.area_radius + aim_point.length(), level.orbit_radius + level.blade_radius)))
+	var extent := reach
+	match ability.delivery:
+		AbilityData.Delivery.ORBIT:
+			extent = maxf(level.orbit_radius, level.orbit_outer_radius) + level.blade_radius
+		AbilityData.Delivery.AREA, AbilityData.Delivery.AURA:
+			extent = maxf(reach, level.area_radius + aim_point.length())
+		AbilityData.Delivery.DEPLOYABLE:
+			extent = maxf(level.area_radius + aim_point.length(), level.mine_pull_radius if level.mine_pull_duration > 0.0 else 0.0)
+		AbilityData.Delivery.CHAIN:
+			extent = maxf(reach, aim_point.length() + level.chain_jump_range)
+		AbilityData.Delivery.BEAM:
+			extent = maxf(reach, level.beam_length)
+		AbilityData.Delivery.MELEE:
+			extent = maxf(reach, level.breath_core_range if level.breath_core_duration > 0.0 else 0.0)
 	_scale(extent)
 	draw_circle(Vector2.ZERO, _line_width * 4.0, Color("edf6f8"))
-	_ring(Vector2.ZERO, reach, DETECTION)
+	if ability.targeting != AbilityData.Targeting.SELF:
+		_ring(Vector2.ZERO, reach, DETECTION)
 	match ability.delivery:
 		AbilityData.Delivery.PROJECTILE:
 			var projectile_reach := maxf(0, minf(reach, level.projectile_speed * level.lifetime))
@@ -120,19 +139,44 @@ func _draw_ability(level: AbilityLevelData) -> void:
 				_ring(aim_point, level.impact_area_radius, ATTACK)
 		AbilityData.Delivery.MELEE:
 			var angle := deg_to_rad(level.swing_degrees)
-			draw_arc(Vector2.ZERO, reach, _look.angle() - angle * 0.5, _look.angle() + angle * 0.5, 36, ATTACK, _line_width * 2, true)
+			var origin := ability.attack_offset(_look)
+			_sector(origin, reach, angle, ATTACK)
+			if level.breath_core_duration > 0.0:
+				_sector(origin, level.breath_core_range, deg_to_rad(level.breath_core_degrees), DETECTION)
 		AbilityData.Delivery.AREA, AbilityData.Delivery.DEPLOYABLE:
 			_ring(aim_point, level.area_radius, ATTACK)
 			draw_circle(aim_point, _line_width * 2, ATTACK)
+			if level.mine_trigger_radius > 0.0:
+				_ring(aim_point, level.mine_trigger_radius, DETECTION)
+			if level.mine_pull_duration > 0.0:
+				_ring(aim_point, level.mine_pull_radius, Color("c5a3ed"))
 		AbilityData.Delivery.AURA:
 			_ring(Vector2.ZERO, level.area_radius, ATTACK)
 		AbilityData.Delivery.ORBIT:
 			_ring(Vector2.ZERO, level.orbit_radius, ATTACK)
+			if level.orbit_outer_radius > 0.0:
+				_ring(Vector2.ZERO, level.orbit_outer_radius, DETECTION)
 			var count := clampi(level.amount, 1, 48)
 			for index: int in count:
 				_ring(_look.rotated(TAU * index / count) * level.orbit_radius, level.blade_radius, ATTACK)
 		AbilityData.Delivery.CHAIN:
-			draw_line(Vector2.ZERO, aim_point, ATTACK, _line_width * 2, true)
+			draw_line(ability.attack_offset(_look), aim_point, ATTACK, _line_width * 2, true)
 			_ring(aim_point, level.chain_jump_range, ATTACK)
+			if level.chain_link_duration > 0.0:
+				draw_line(aim_point, aim_point + _look * level.chain_jump_range, Color(ATTACK, 0.5), level.chain_link_width, true)
 		AbilityData.Delivery.BEAM:
-			draw_line(Vector2.ZERO, _look * level.beam_length, Color(ATTACK, 0.35), maxf(1, level.beam_width), true)
+			var origin := ability.attack_offset(_look)
+			draw_line(origin, origin + _look * level.beam_length, Color(ATTACK, 0.35), maxf(1, level.beam_width), true)
+			if level.beam_scan_duration > 0.0:
+				var sector_start := deg_to_rad(level.beam_scan_min_degrees)
+				var sector_end := deg_to_rad(level.beam_scan_max_degrees)
+				draw_arc(origin, level.beam_length, _look.angle() + sector_start, _look.angle() + sector_end, 24, DETECTION, _line_width, true)
+				draw_arc(origin, level.beam_length, _look.angle() - sector_end, _look.angle() - sector_start, 24, DETECTION, _line_width, true)
+
+
+func _sector(origin: Vector2, radius: float, angle: float, color: Color) -> void:
+	var start := _look.angle() - angle * 0.5
+	var end := start + angle
+	draw_arc(origin, radius, start, end, 36, color, _line_width * 2, true)
+	draw_line(origin, origin + Vector2.from_angle(start) * radius, color, _line_width, true)
+	draw_line(origin, origin + Vector2.from_angle(end) * radius, color, _line_width, true)

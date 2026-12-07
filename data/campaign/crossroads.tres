@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CampaignMap" format=3]
+
+[ext_resource type="Script" path="res://data/types/campaign_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/maps/campaign/crossroads.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "crossroads"
+title_key = "CAMPAIGN_CROSSROADS"
+scene = ExtResource("2")
+wave_count = 6
+milestone_waves = PackedInt32Array(3, 5)
+repeat_win_tokens = 12

@@ -139,7 +139,6 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	fixture.kill_all(level)
 	await preload("res://tests/session_suite.gd").settle(tree)
 	var placement: SpawnPlacement = level.spawn_placement
-	placement.visible_rect = func() -> Rect2: return Rect2(-1000, -1000, 1, 1)
 	var region := SpawnRegion.new()
 	region.spawn_group = &"formation_fixture"
 	region.shape = SpawnRegion.Shape.POINT
@@ -152,7 +151,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	wave.events.assign([formed])
 	wave.max_alive_enemies = 1
 	scheduler.choose_position = placement.choose
-	check.call(scheduler.validate_wave(wave), "Whole off-camera formation validates against actual map")
+	check.call(scheduler.validate_wave(wave), "Whole formation validates against actual map")
 	scheduler.begin_wave(1, wave)
 	level.session.phase = SessionController.Phase.NIGHT
 	level.session.elapsed = 0
@@ -163,15 +162,18 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	scheduler._physics_process(0)
 	check.call(scheduler.records.size() == 3 and scheduler.records[0].position == Vector2(1036, 300) and scheduler.records[2].position == Vector2(1164, 300), "Formation keeps shared anchor and spacing while draining through alive cap")
 	fixture.kill_all(level)
+	var player: PlayerController = level.player
+	var original_position := player.global_position
+	player.global_position = Vector2(1164, 300)
 	await preload("res://tests/session_suite.gd").settle(tree)
-	placement.visible_rect = func() -> Rect2: return Rect2(1150, 280, 100, 40)
-	check.call(not scheduler.validate_wave(wave), "Formation cannot put an outer member inside camera even when anchor is hidden")
+	check.call(not scheduler.validate_wave(wave), "Formation cannot put an outer member on the player even when the anchor is free")
 	scheduler.begin_wave(1, wave)
 	fixture.tick(level, 0)
 	check.call(scheduler.queue.size() == 3 and scheduler.records.is_empty(), "Blocked formation retains every unit without scattering")
-	placement.visible_rect = func() -> Rect2: return Rect2(-1000, -1000, 1, 1)
+	player.global_position = original_position
+	await preload("res://tests/session_suite.gd").settle(tree)
 	scheduler._physics_process(0)
-	check.call(scheduler.records.size() == 1 and scheduler.queue.size() == 2, "Formation resumes when camera frees its full footprint")
+	check.call(scheduler.records.size() == 1 and scheduler.queue.size() == 2, "Formation resumes when its full footprint is clear")
 	level.queue_free()
 	await tree.process_frame
 

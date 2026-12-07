@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
 [ext_resource type="Texture2D" path="res://assets/abilities/starting/pistol.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/projectiles/pistol_bullet.png" id="bullet"]
+[ext_resource type="Resource" path="res://data/art/twin_pistol.tres" id="twin_art"]
 
 [sub_resource type="Resource" id="rank_1"]
 script = ExtResource("level")
@@ -38,6 +40,7 @@ attack_range = 340
 amount = 2
 muzzle_spacing = 12
 spread_degrees = 2
+weapon_art = ExtResource("twin_art")
 
 [resource]
 script = ExtResource("ability")
@@ -46,8 +49,9 @@ requires_line_of_sight = true
 armory_affix = "TWIN_PISTOL"
 armory_affix_description = "SIDEARM_AFFIX_DESC"
 icon = ExtResource("icon")
+projectile_texture = ExtResource("bullet")
 projectile_color = Color(0.96, 0.82, 0.51, 1)
-projectile_radius = 3
+projectile_radius = 7
 id = &"starter_pistol"
 display_name = "PISTOL"
 description = "SIDEARM_DESC"

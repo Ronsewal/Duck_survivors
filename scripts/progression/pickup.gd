@@ -3,6 +3,12 @@ extends Node2D
 
 enum Kind { EXPERIENCE, HEALTH, MAGNET }
 
+const TEXTURES := [
+	preload("res://assets/pickups/experience.png"),
+	preload("res://assets/pickups/health.png"),
+	preload("res://assets/pickups/magnet.png"),
+]
+
 var kind: Kind = Kind.EXPERIENCE
 var amount: float = 1.0
 var manager: LootManager
@@ -41,14 +47,6 @@ func collect() -> void:
 
 
 func _draw() -> void:
-	match kind:
-		Kind.EXPERIENCE:
-			draw_colored_polygon(PackedVector2Array([Vector2(0, -10), Vector2(7, 0), Vector2(0, 10), Vector2(-7, 0)]), Color("92dce0"))
-		Kind.HEALTH:
-			draw_rect(Rect2(-10, -10, 20, 20), Color("553b35"))
-			draw_line(Vector2(-7, 0), Vector2(7, 0), Color("ecad98"), 5)
-			draw_line(Vector2(0, -7), Vector2(0, 7), Color("ecad98"), 5)
-		Kind.MAGNET:
-			draw_arc(Vector2.ZERO, 8, 0, PI, 16, Color("abd2ea"), 5)
-			draw_line(Vector2(-8, 0), Vector2(-8, -8), Color("e1b27e"), 5)
-			draw_line(Vector2(8, 0), Vector2(8, -8), Color("e1b27e"), 5)
+	var picture: Texture2D = TEXTURES[kind]
+	var size := picture.get_size() * 0.4
+	draw_texture_rect(picture, Rect2(-size / 2, size), false)

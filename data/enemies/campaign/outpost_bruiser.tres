@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BossData" format=3]
+
+[ext_resource type="Script" path="res://data/types/boss_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/enemies/boss.png" id="sprite"]
+[ext_resource type="Texture2D" path="res://assets/enemies/icons/boss.png" id="icon"]
+[ext_resource type="Resource" path="res://data/enemies/boss_melee.tres" id="melee"]
+[ext_resource type="Resource" path="res://data/enemies/boss_ranged.tres" id="ranged"]
+[ext_resource type="Resource" path="res://data/enemies/boss_loot.tres" id="loot"]
+
+[resource]
+script = ExtResource("script")
+sprite = ExtResource("sprite")
+sprite_scale = 0.45
+sprite_offset = Vector2(0, -43.2)
+preview_icon = ExtResource("icon")
+preview_color = Color(0.71, 0.32, 0.3, 1)
+max_health = 1250.0
+movement_speed = 50.0
+collision_radius = 36.0
+hitbox_radius = 34.0
+face_offset = 12.0
+attack = ExtResource("melee")
+second_attack = ExtResource("ranged")
+loot = ExtResource("loot")
+id = &"outpost_bruiser"
+display_name = "CAMPAIGN_OUTPOST_BRUISER"

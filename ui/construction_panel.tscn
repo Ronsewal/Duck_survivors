@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://ui/construction_panel.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/coin.png" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="PanelStyle"]
 bg_color = Color(0.06, 0.12, 0.105, 1)
@@ -10,6 +11,32 @@ content_margin_left = 32.0
 content_margin_right = 32.0
 content_margin_top = 20.0
 content_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxFlat" id="CardStyle"]
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+bg_color = Color(0.075, 0.145, 0.13, 0.98)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.51, 0.47, 0.3, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+shadow_color = Color(0.025, 0.045, 0.035, 0.4)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="IconTile"]
+bg_color = Color(0.16, 0.23, 0.19, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
 
 [node name="Construction" type="Control"]
 layout_mode = 3
@@ -63,45 +90,54 @@ autowrap_mode = 3
 [node name="Panel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = 12
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -370.0
+offset_left = -310.0
+offset_right = 310.0
+offset_top = -16.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("PanelStyle")
+mouse_filter = 0
+theme_override_styles/panel = SubResource("CardStyle")
 
 [node name="Content" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="Header" type="HBoxContainer" parent="Panel/Content"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Icon" type="Control" parent="Panel/Content/Header"]
-custom_minimum_size = Vector2(64, 64)
+[node name="Icon" type="Panel" parent="Panel/Content/Header"]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
+theme_override_styles/panel = SubResource("IconTile")
 
 [node name="Heading" type="VBoxContainer" parent="Panel/Content/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 2
 
 [node name="Title" type="Label" parent="Panel/Content/Header/Heading"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 35
 text_overrun_behavior = 3
 
 [node name="Details" type="Label" parent="Panel/Content/Header/Heading"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
-autowrap_mode = 3
+theme_override_colors/font_color = Color(0.81, 0.87, 0.79, 1)
+theme_override_font_sizes/font_size = 28
+text_overrun_behavior = 3
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Content"]
+visible = false
 layout_mode = 2
-size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
 mouse_filter = 0
@@ -109,7 +145,12 @@ mouse_filter = 0
 [node name="Body" type="VBoxContainer" parent="Panel/Content/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
+
+[node name="Health" type="Label" parent="Panel/Content/Scroll/Body"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+autowrap_mode = 3
 
 [node name="Description" type="Label" parent="Panel/Content/Scroll/Body"]
 layout_mode = 2
@@ -125,7 +166,23 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="Sell" type="Button" parent="Panel/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+
+[node name="UpgradePreview" type="Label" parent="Panel/Content"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.81, 0.87, 0.79, 1)
+theme_override_font_sizes/font_size = 26
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
 [node name="Reason" type="Label" parent="Panel/Content"]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.83, 0.57, 1)
 theme_override_font_sizes/font_size = 25
@@ -133,10 +190,39 @@ autowrap_mode = 3
 
 [node name="Actions" type="HBoxContainer" parent="Panel/Content"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 12
 
 [node name="Action" type="Button" parent="Panel/Content/Actions"]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"BattleButton"
+theme_override_constants/icon_max_width = 34
 theme_override_font_sizes/font_size = 32
+icon = ExtResource("2")
+icon_alignment = 2
+
+[node name="QuickUpgrade" type="Button" parent="Panel/Content/Actions"]
+visible = false
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BattleButton"
+theme_override_constants/icon_max_width = 34
+theme_override_font_sizes/font_size = 32
+icon = ExtResource("2")
+icon_alignment = 2
+
+[node name="UpgradeList" type="Button" parent="Panel/Content/Actions"]
+visible = false
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BattleButton"
+theme_override_font_sizes/font_size = 30
+
+[node name="More" type="Button" parent="Panel/Content/Actions"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28

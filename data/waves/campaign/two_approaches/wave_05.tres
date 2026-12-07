@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="event"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="runner"]
+[ext_resource type="Resource" path="res://data/enemies/shooter.tres" id="shooter"]
+
+[sub_resource type="Resource" id="walker_north"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 1.5217391304348
+max_total_count = 24
+id = &"two_approaches_05_walker_north"
+
+[sub_resource type="Resource" id="walker_west"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 1.5217391304348
+max_total_count = 24
+id = &"two_approaches_05_walker_west"
+
+[sub_resource type="Resource" id="runner_north"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 3.8888888888889
+max_total_count = 10
+id = &"two_approaches_05_runner_north"
+
+[sub_resource type="Resource" id="runner_west"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 3.8888888888889
+max_total_count = 10
+id = &"two_approaches_05_runner_west"
+
+[sub_resource type="Resource" id="shooter_north"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("shooter")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"two_approaches_05_shooter_north"
+
+[sub_resource type="Resource" id="shooter_west"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("shooter")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"two_approaches_05_shooter_west"
+
+[resource]
+script = ExtResource("wave")
+spawn_duration = 60.0
+max_alive_enemies = 200
+reward_override = 0
+events = Array[ExtResource("event")]([SubResource("walker_north"), SubResource("walker_west"), SubResource("runner_north"), SubResource("runner_west"), SubResource("shooter_north"), SubResource("shooter_west")])
+seed = 5
+id = &"two_approaches_05"
+display_name = "Wave 5"

@@ -1,0 +1,223 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/grass_tuft.png" id="grass"]
+[ext_resource type="Texture2D" path="res://assets/environment/flowers_lilac.png" id="lilac"]
+[ext_resource type="Texture2D" path="res://assets/environment/flowers_white.png" id="white"]
+[ext_resource type="Texture2D" path="res://assets/environment/rock_small.png" id="rock"]
+[ext_resource type="Texture2D" path="res://assets/environment/lantern.png" id="lantern"]
+
+[node name="OutpostDetails" type="Node2D"]
+y_sort_enabled = true
+
+[node name="Detail0" type="Sprite2D" parent="."]
+position = Vector2(708, 947)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail1" type="Sprite2D" parent="."]
+position = Vector2(947, 1170)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail2" type="Sprite2D" parent="."]
+position = Vector2(1080, 1278)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail3" type="Sprite2D" parent="."]
+position = Vector2(1500, 1295)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail4" type="Sprite2D" parent="."]
+position = Vector2(1785, 958)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail5" type="Sprite2D" parent="."]
+position = Vector2(1500, 1745)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail6" type="Sprite2D" parent="."]
+position = Vector2(670, 1538)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail7" type="Sprite2D" parent="."]
+position = Vector2(1855, 1472)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail8" type="Sprite2D" parent="."]
+position = Vector2(1382, 845)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail9" type="Sprite2D" parent="."]
+position = Vector2(1180, 792)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="Detail10" type="Sprite2D" parent="."]
+position = Vector2(1085, 1540)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("white")
+
+[node name="Detail11" type="Sprite2D" parent="."]
+position = Vector2(1520, 1085)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("white")
+
+[node name="Detail12" type="Sprite2D" parent="."]
+position = Vector2(1695, 1708)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("white")
+
+[node name="Detail13" type="Sprite2D" parent="."]
+position = Vector2(911, 1328)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("lilac")
+
+[node name="Detail14" type="Sprite2D" parent="."]
+position = Vector2(1692, 1260)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("lilac")
+
+[node name="Detail15" type="Sprite2D" parent="."]
+position = Vector2(1120, 1035)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("lilac")
+
+[node name="Detail16" type="Sprite2D" parent="."]
+position = Vector2(1158, 1710)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("lilac")
+
+[node name="Detail17" type="Sprite2D" parent="."]
+position = Vector2(935, 1135)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+
+[node name="Detail18" type="Sprite2D" parent="."]
+position = Vector2(1610, 946)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+
+[node name="Detail19" type="Sprite2D" parent="."]
+position = Vector2(1055, 1696)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+
+[node name="Detail20" type="Sprite2D" parent="."]
+position = Vector2(1655, 1615)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+
+[node name="Detail21" type="Sprite2D" parent="."]
+position = Vector2(1165, 1250)
+scale = Vector2(0.45, 0.45)
+offset = Vector2(0, -104)
+texture = ExtResource("lantern")
+
+[node name="Detail22" type="Sprite2D" parent="."]
+position = Vector2(1395, 1250)
+scale = Vector2(0.45, 0.45)
+offset = Vector2(0, -104)
+texture = ExtResource("lantern")
+
+[node name="SouthBendGrass" type="Sprite2D" parent="."]
+position = Vector2(1112, 1560)
+scale = Vector2(0.36, 0.36)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="SouthBendFlowers" type="Sprite2D" parent="."]
+position = Vector2(1144, 1585)
+scale = Vector2(0.3, 0.3)
+offset = Vector2(0, -48)
+texture = ExtResource("lilac")
+flip_h = true
+
+[node name="SouthBendStone" type="Sprite2D" parent="."]
+position = Vector2(1402, 1562)
+scale = Vector2(0.34, 0.34)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+
+[node name="SouthBendWhiteFlowers" type="Sprite2D" parent="."]
+position = Vector2(1440, 1576)
+scale = Vector2(0.32, 0.32)
+offset = Vector2(0, -48)
+texture = ExtResource("white")
+
+[node name="EastTrailGrass" type="Sprite2D" parent="."]
+position = Vector2(1995, 1438)
+scale = Vector2(0.41, 0.41)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+flip_h = true
+
+[node name="EastTrailFlowers" type="Sprite2D" parent="."]
+position = Vector2(2038, 1416)
+scale = Vector2(0.37, 0.37)
+offset = Vector2(0, -48)
+texture = ExtResource("white")
+
+[node name="NortheastStone" type="Sprite2D" parent="."]
+position = Vector2(2086, 551)
+scale = Vector2(0.42, 0.42)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+
+[node name="NortheastGrass" type="Sprite2D" parent="."]
+position = Vector2(2118, 592)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="NortheastFlowers" type="Sprite2D" parent="."]
+position = Vector2(2032, 584)
+scale = Vector2(0.3, 0.3)
+offset = Vector2(0, -48)
+texture = ExtResource("lilac")
+
+[node name="SouthwestStone" type="Sprite2D" parent="."]
+position = Vector2(360, 1950)
+scale = Vector2(0.41, 0.41)
+offset = Vector2(0, -30)
+texture = ExtResource("rock")
+flip_h = true
+
+[node name="SouthwestGrass" type="Sprite2D" parent="."]
+position = Vector2(318, 1939)
+scale = Vector2(0.38, 0.38)
+offset = Vector2(0, -48)
+texture = ExtResource("grass")
+
+[node name="SouthwestFlowers" type="Sprite2D" parent="."]
+position = Vector2(434, 1989)
+scale = Vector2(0.34, 0.34)
+offset = Vector2(0, -48)
+texture = ExtResource("white")

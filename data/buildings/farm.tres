@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/buildings/ruins.png" id="ruins_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/farm.png" id="building_art"]
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_15jll"]
 [ext_resource type="Script" path="res://data/types/building_data.gd" id="2_tigsq"]
 
@@ -7,6 +9,10 @@
 
 [resource]
 script = ExtResource("2_tigsq")
+texture = ExtResource("building_art")
+destroyed_texture = ExtResource("ruins_art")
+visual_scale = Vector2(0.48, 0.48)
+visual_offset = Vector2(0, -35.52)
 upgrades = ExtResource("upgrade_tree")
 modules = Array[int]([2])
 construction_cost = 80

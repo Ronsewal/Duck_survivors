@@ -1,19 +1,27 @@
-[gd_resource type="Resource" script_class="BossData" load_steps=5 format=3]
-[ext_resource type="Script" path="res://data/types/boss_data.gd" id="1"]
+[gd_resource type="Resource" script_class="BossData" format=3 uid="uid://dadm3mtcmkupn"]
+
+[ext_resource type="Texture2D" path="res://assets/enemies/boss.png" id="body_art"]
+[ext_resource type="Script" uid="uid://c6133l5xttwsa" path="res://data/types/boss_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://diimbhvxssxsc" path="res://data/types/boss_phase_data.gd" id="1_8tydd"]
 [ext_resource type="Resource" path="res://data/enemies/boss_melee.tres" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/boss_ranged.tres" id="3"]
 [ext_resource type="Resource" path="res://data/enemies/boss_loot.tres" id="4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/icons/boss.png" id="icon"]
+
 [resource]
 script = ExtResource("1")
-id = &"boss"
-display_name = "Outpost Breaker"
+sprite = ExtResource("body_art")
+sprite_scale = 0.45
+sprite_offset = Vector2(0.0, -43.2)
+second_attack = ExtResource("3")
 max_health = 2500.0
 movement_speed = 50.0
 collision_radius = 36.0
 hitbox_radius = 34.0
-preview_color = Color(0.71, 0.32, 0.30, 1)
+preview_icon = ExtResource("icon")
+preview_color = Color(0.71, 0.32, 0.3, 1)
 face_offset = 12.0
-phase_health_ratio = 0.5
 attack = ExtResource("2")
-second_attack = ExtResource("3")
 loot = ExtResource("4")
+id = &"boss"
+display_name = "Outpost Breaker"

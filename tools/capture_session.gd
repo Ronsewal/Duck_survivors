@@ -57,10 +57,10 @@ func capture(suffix: String, prefix: String = "w04") -> void:
 
 
 func _check_day_hud(level: Node, locale: String) -> bool:
-	var preview_prefix := "Состав волны: " if locale == "ru" else "Incoming: "
-	var enemy_name := "Ходок" if locale == "ru" else "Walker"
+	var heading := "Состав волны:" if locale == "ru" else "Incoming:"
 	var battle_text := "В бой!" if locale == "ru" else "Battle!"
-	if not require(level.preview_status.is_visible_in_tree() and level.preview_status.text.begins_with(preview_prefix) and level.preview_status.text.contains(enemy_name + " ×"), "Day HUD shows localized enemy types and counts in " + locale):
+	var title := level.preview_status.get_node("Heading") as Label
+	if not require(level.preview_status.is_visible_in_tree() and title.tr(title.text) == heading and level.preview_status.get_child_count() > 1, "Day HUD shows the localized wave heading and enemies in " + locale):
 		return false
 	if not require(level.start_button.is_visible_in_tree() and level.start_button.icon == null and level.tr(level.start_button.text) == battle_text, "Day start shows its localized label without an icon in " + locale):
 		return false
@@ -73,9 +73,7 @@ func _check_day_hud(level: Node, locale: String) -> bool:
 	await frames()
 	if not require(pointer_ignored, "Pressing the coins button never activates the world joystick"):
 		return false
-	var economy := level.construction.economy as EconomyService
-	var expected_forecast: String = level.tr("ECONOMY_FORECAST") % [economy.forecast(), economy.forecast_reward()]
-	if not require(level.forecast_status.is_visible_in_tree() and level.forecast_status.text == expected_forecast, "Coins open the localized forecast with current production and reward"):
+	if not require(not level.forecast_status.is_visible_in_tree(), "Tapping the balance leaves preparation free of the forecast"):
 		return false
 	await capture("day_" + locale, "u01")
 	level.debug_wave.value = level.session.last_wave
@@ -85,13 +83,12 @@ func _check_day_hud(level: Node, locale: String) -> bool:
 	var slots: Control = level.get_node("HUD/Layout/Slots")
 	if not require(level.warning_status.text == level.tr("SESSION_BOSS_WARNING") and level.preview_status.is_visible_in_tree(), "Final wave shows localized boss and enemy composition"):
 		return false
-	if not require(info.get_global_rect().end.y <= slots.get_global_rect().position.y and info.get_global_rect().end.y <= level.threats.get_global_rect().position.y, "Expanded forecast and boss preview leave the slots and edge markers clear"):
+	if not require(info.get_global_rect().end.y <= slots.get_global_rect().position.y and info.get_global_rect().end.y <= level.threats.get_global_rect().position.y, "Boss preview leaves the slots and edge markers clear"):
 		return false
 	await capture("boss_" + locale, "u01")
 	level.debug_wave.value = 1
 	level._debug_select_wave()
-	await click(level.coins_button)
-	return require(not level.forecast_status.visible and level.joystick.active_pointer == -1, "Second coins click closes the forecast without moving the player")
+	return true
 
 
 func _check_world_movement(level: Node) -> bool:
@@ -134,20 +131,34 @@ func _check_world_movement(level: Node) -> bool:
 
 
 func _run() -> void:
-	LocaleSettings.initialize(self)
-	TranslationServer.set_locale("ru")
+	var settings_path := "user://capture_settings_%d.json" % OS.get_process_id()
+	LocaleSettings.initialize(self, settings_path)
+	CampaignProfile.load_profile("user://capture_campaign_%s.json" % CampaignProfile.new_battle_id())
 	var menu := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(menu)
 	current_scene = menu
 	await frames()
 	await capture("menu_ru")
-	await click(menu.get_node("Margin/Content/Language"))
+	await click(menu.get_node("%MenuButton"))
+	await click(menu.get_node("Margin/Content/SettingsButton"))
+	var menu_settings := menu.get_node("Settings")
+	await capture("settings_ru", "u03")
+	await click(menu_settings.get_node("%English"))
 	if not require(TranslationServer.get_locale() == "en", "Main menu language click changes Russian to English"):
 		return
-	await click(menu.get_node("Margin/Content/Language"))
+	await click(menu_settings.get_node("%Russian"))
 	if not require(TranslationServer.get_locale() == "ru", "Main menu language click changes English back to Russian"):
 		return
+	await click(menu_settings.get_node("%Back"))
 	await click(menu.get_node("Margin/Content/Play"))
+	await capture("map_select_ru", "u04")
+	await click(menu.get_node("%Prepare"), true)
+	await click(menu.get_node("%Arsenal/Start"), true)
+	if not require(current_scene.get("campaign_index") == 0, "Campaign launches First Line from preparation"):
+		return
+	# The HUD captures below use the ten-wave outpost and its 400-coin starting budget.
+	change_scene_to_file("res://scenes/core_level.tscn")
+	await scene_changed
 	var level := current_scene
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
@@ -158,7 +169,7 @@ func _run() -> void:
 		return
 	level.player.set_physics_process(false)
 	var farm := level.get_node("Map/Objects/Farm") as BuildingSlot
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	level.player.camera.reset_smoothing()
 	level.player.camera.force_update_scroll()
 	await frames(10)
@@ -187,22 +198,48 @@ func _run() -> void:
 		return
 	await capture("pause_ru")
 	var pause_content := level.get_node("HUD/Layout/Pause/Center/Panel/Content")
-	for button: Button in pause_content.find_children("*", "Button", false, false):
-		if button.text == "LANGUAGE_BUTTON":
-			await click(button)
-			break
+	var details := pause_content.get_node("Details") as TabContainer
+	var tabs := details.get_tab_bar()
+	for index: int in [1, 2, 0]:
+		var tab_center := tabs.get_global_transform_with_canvas() * tabs.get_tab_rect(index).get_center()
+		pointer_button(tab_center, true, true)
+		await process_frame
+		pointer_button(tab_center, false, true)
+		await frames()
+		if not require(details.current_tab == index and paused, "Tap on tab %d at %s selected tab %d" % [index, tab_center, details.current_tab]):
+			return
+		if index == 1:
+			await capture("abilities_ru", "u03")
+	await click(pause_content.get_node("SettingsButton"), true)
+	var pause_settings := level.get_node("HUD/Layout/Pause/Settings")
+	await click(pause_settings.get_node("%English"))
 	if not require(TranslationServer.get_locale() == "en", "Clicking the pause language control switches the session to English"):
 		return
+	await click(pause_settings.get_node("%Back"))
 	await capture("pause_en")
+	await click(pause_content.get_node("Menu"))
+	var confirm := level.get_node("HUD/Layout/Pause/Confirm")
+	if not require(paused and confirm.is_visible_in_tree(), "Leaving shows confirmation over the paused wave"):
+		return
+	await capture("confirm_en", "u03")
+	await click(confirm.get_node("Panel/Content/Cancel"))
 	await click(level.get_node("HUD/Layout/Pause/Center/Panel/Content/Resume"))
 	await capture("night_en")
+	var target: EnemyController = level.spawn_enemy(preload("res://data/enemies/walker.tres"), Vector2(1450, 1240))
+	if not require(target != null, "Results fixture spawns a target for the player's weapon"):
+		return
+	var shot: DamageEvent = level.weapon.damage_snapshot(level.weapon.ability.levels[0])
+	shot.damage = 1.0e6
+	target.health.receive(shot)
 	var hq := level.get_node("Map/Objects/Hq") as BuildingSlot
 	hq.health.receive(DamageEvent.new(1000000, HealthComponent.Team.ENEMY))
 	await frames()
 	await capture("defeat_en")
 	if not require(level.result_panel.visible, "Defeat opens report"):
 		return
-	await click(level.result_title.get_parent().get_child(2))
+	if not require("Pistol" in level.result_panel.get_node("%Sources").text and int(level.result_panel.get_node("%Kills").text) >= 1, "English defeat report shows the weapon that dealt the damage and its kill"):
+		return
+	await click(level.result_panel.get_node("%Restart"))
 	level = current_scene
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
@@ -215,6 +252,16 @@ func _run() -> void:
 	if not require(paused and level.get_node("HUD/Layout/LevelUp").visible, "Core Level Up pauses the session"):
 		return
 	await capture("level_up_en")
+	var cards := level.get_node("HUD/Layout/LevelUp/Center/Panel/Content")
+	level.experience.add_experience(level.experience.next_threshold())
+	var remaining: int = level.experience.pending_levelups
+	var rerolls: int = level.choices.rerolls_remaining
+	await click(cards.get_node("Actions/Reroll"), true)
+	if not require(paused and level.choices.rerolls_remaining == rerolls - 1 and level.experience.pending_levelups == remaining, "Touch reroll spends one charge while preserving pending levels"):
+		return
+	await click(cards.get_node("Actions/Skip"))
+	if not require(paused and level.experience.pending_levelups == remaining - 1, "Skip moves to the next pending level"):
+		return
 	await click(level.get_node("HUD/Layout/LevelUp/Center/Panel/Content/Card0"))
 	if not require(not paused, "Actual ability card resumes the session"):
 		return
@@ -230,5 +277,15 @@ func _run() -> void:
 	if not require(level.result_panel.visible and level.session.phase == SessionController.Phase.VICTORY, "Final completion opens victory report"):
 		return
 	await capture("victory_en")
-	print("W04 and U01 real inputs and portrait session UI passed")
+	await click(level.result_panel.get_node("%Restart"))
+	level = current_scene
+	level.pause_controller.pause_on_focus_loss = false
+	level.pause_controller.reset()
+	await click(level.get_node("HUD/Layout/Header/Row/Pause"))
+	await click(level.get_node("HUD/Layout/Pause/Center/Panel/Content/Menu"))
+	await click(level.get_node("HUD/Layout/Pause/Confirm/Panel/Content/Leave"), true)
+	if not require(current_scene.scene_file_path == "res://scenes/main.tscn" and not paused, "Confirmed exit returns to the main menu"):
+		return
+	DirAccess.remove_absolute(settings_path)
+	print("W04 and U01–U04 real inputs and portrait session UI passed")
 	quit(0)

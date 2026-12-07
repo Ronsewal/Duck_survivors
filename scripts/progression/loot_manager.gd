@@ -3,6 +3,7 @@ extends Node2D
 
 var player: PlayerController
 var experience: ExperienceProgress
+var drop_bounds: Rect2
 var available_xp: float = 0.0
 var collected_xp: float = 0.0
 var enabled: bool = true
@@ -25,6 +26,8 @@ func spawn(kind: Pickup.Kind, amount: float, point: Vector2) -> Pickup:
 	pickup.kind = kind
 	pickup.amount = amount
 	pickup.manager = self
+	if drop_bounds.has_area():
+		point = point.clamp(drop_bounds.position, drop_bounds.end)
 	pickup.position = to_local(point)
 	if kind == Pickup.Kind.EXPERIENCE:
 		available_xp += amount

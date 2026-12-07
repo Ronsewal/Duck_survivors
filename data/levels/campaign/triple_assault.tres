@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://data/types/level_data.gd" id="level"]
+[ext_resource type="Resource" path="res://data/economy/default_economy.tres" id="economy"]
+[ext_resource type="Resource" path="res://data/player/default_player.tres" id="player"]
+[ext_resource type="Resource" path="res://data/waves/campaign/triple_assault/sequence.tres" id="sequence"]
+
+[resource]
+script = ExtResource("level")
+navigation_clearance = 40.0
+player_bounds = Rect2(480, 576, 1600, 1568)
+building_interaction_distance = 24.0
+building_interaction_close_margin = 6.0
+starting_coins = 300
+player = ExtResource("player")
+economy = ExtResource("economy")
+wave_sequence = ExtResource("sequence")
+id = &"triple_assault"
+display_name = "CAMPAIGN_TRIPLE_ASSAULT"

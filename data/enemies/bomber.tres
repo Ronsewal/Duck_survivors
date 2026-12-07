@@ -1,16 +1,23 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
-[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="1"]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://jcwi4fqyjkmg"]
+
+[ext_resource type="Texture2D" path="res://assets/enemies/bomber.png" id="body_art"]
+[ext_resource type="Script" uid="uid://4e6lnktppuwx" path="res://data/types/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/attacks/suicide_blast.tres" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/runner_loot.tres" id="3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/icons/bomber.png" id="icon"]
+
 [resource]
 script = ExtResource("1")
-id = &"bomber"
-display_name = "Bomber"
+sprite = ExtResource("body_art")
+sprite_scale = 0.32
+sprite_offset = Vector2(0.0, -30.72)
 max_health = 35.0
 movement_speed = 110.0
 collision_radius = 17.0
 hitbox_radius = 15.0
+preview_icon = ExtResource("icon")
 preview_color = Color(0.74, 0.64, 0.22, 1)
-show_damage_numbers = true
 attack = ExtResource("2")
 loot = ExtResource("3")
+id = &"bomber"
+display_name = "Bomber"

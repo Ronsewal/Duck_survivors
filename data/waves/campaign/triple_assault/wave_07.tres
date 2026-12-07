@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="event"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="runner"]
+[ext_resource type="Resource" path="res://data/enemies/shooter.tres" id="shooter"]
+[ext_resource type="Resource" path="res://data/enemies/tank.tres" id="tank"]
+
+[sub_resource type="Resource" id="walker_north"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 1.6666666666667
+max_total_count = 22
+id = &"triple_assault_07_walker_north"
+
+[sub_resource type="Resource" id="walker_west"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 1.7500000000000
+max_total_count = 21
+id = &"triple_assault_07_walker_west"
+
+[sub_resource type="Resource" id="walker_east"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"east"
+start_time = 5.0
+end_time = 40.0
+interval = 1.7500000000000
+max_total_count = 21
+id = &"triple_assault_07_walker_east"
+
+[sub_resource type="Resource" id="runner_north"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 3.8888888888889
+max_total_count = 10
+id = &"triple_assault_07_runner_north"
+
+[sub_resource type="Resource" id="runner_west"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 4.3750000000000
+max_total_count = 9
+id = &"triple_assault_07_runner_west"
+
+[sub_resource type="Resource" id="runner_east"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"east"
+start_time = 5.0
+end_time = 40.0
+interval = 4.3750000000000
+max_total_count = 9
+id = &"triple_assault_07_runner_east"
+
+[sub_resource type="Resource" id="shooter_north"]
+script = ExtResource("event")
+enemy = ExtResource("shooter")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 35.0000000000000
+max_total_count = 2
+id = &"triple_assault_07_shooter_north"
+
+[sub_resource type="Resource" id="shooter_west"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("shooter")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"triple_assault_07_shooter_west"
+
+[sub_resource type="Resource" id="shooter_east"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("shooter")
+spawn_group = &"east"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"triple_assault_07_shooter_east"
+
+[sub_resource type="Resource" id="tank_north"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"triple_assault_07_tank_north"
+
+[sub_resource type="Resource" id="tank_west"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"triple_assault_07_tank_west"
+
+[resource]
+script = ExtResource("wave")
+spawn_duration = 60.0
+max_alive_enemies = 200
+reward_override = 0
+events = Array[ExtResource("event")]([SubResource("walker_north"), SubResource("walker_west"), SubResource("walker_east"), SubResource("runner_north"), SubResource("runner_west"), SubResource("runner_east"), SubResource("shooter_north"), SubResource("shooter_west"), SubResource("shooter_east"), SubResource("tank_north"), SubResource("tank_west")])
+seed = 7
+id = &"triple_assault_07"
+display_name = "Wave 7"

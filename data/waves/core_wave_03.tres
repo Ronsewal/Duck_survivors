@@ -1,43 +1,34 @@
-[gd_resource type="Resource" script_class="WaveData" format=3]
+[gd_resource type="Resource" script_class="WaveData" format=3 uid="uid://v62e4nu4w2s0"]
 
-[ext_resource type="Script" path="res://data/types/wave_data.gd" id="1"]
-[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2"]
+[ext_resource type="Script" uid="uid://dpmeusxuprift" path="res://data/types/wave_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://b8hftwpge8rto" path="res://data/types/spawn_event.gd" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/walker.tres" id="3"]
+[ext_resource type="Script" uid="uid://4e6lnktppuwx" path="res://data/types/enemy_data.gd" id="3_xq7wb"]
 [ext_resource type="Resource" path="res://data/enemies/runner.tres" id="4"]
 
 [sub_resource type="Resource" id="Event_1"]
 script = ExtResource("2")
-id = &"wave_03_walker"
 enemy = ExtResource("3")
-kind = 0
-spawn_group = &"north"
-start_time = 0.0
 end_time = 55.0
 interval = 5.0
 count = 2
 max_total_count = 24
+id = &"wave_03_walker"
 
 [sub_resource type="Resource" id="Event_2"]
 script = ExtResource("2")
-id = &"wave_03_runner"
 enemy = ExtResource("4")
-kind = 0
 spawn_group = &"west"
 start_time = 7.0
 end_time = 56.0
 interval = 7.0
-count = 1
 max_total_count = 8
+id = &"wave_03_runner"
 
 [resource]
 script = ExtResource("1")
+max_alive_enemies = 60
+events = Array[ExtResource("2")]([SubResource("Event_1"), SubResource("Event_2")])
+seed = 103
 id = &"core_wave_03"
 display_name = "Quick Feet"
-spawn_duration = 60.0
-max_alive_enemies = 60
-seed = 103
-health_multiplier = 1.0
-damage_multiplier = 1.0
-speed_multiplier = 1.0
-xp_multiplier = 1.0
-events = Array[ExtResource("2")]([SubResource("Event_1"), SubResource("Event_2")])

@@ -94,7 +94,7 @@ static func production_research_checks(tree: SceneTree, check: Callable) -> void
 	level.pause_controller.reset()
 	var service: ConstructionService = level.construction
 	service.set_phase(ConstructionService.Phase.DAY)
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	check.call(service.purchase_upgrade(farm, switch_role.id, farm.transaction_revision).is_empty(), "Graph can replace an income-producing module with Research in a day transaction")
 	check.call(farm.module_host.production_amount() == 0 and level.research.allows(ability), "Conversion switches both income and the live research requirement")
 	var revision: int = level.navigation.revision

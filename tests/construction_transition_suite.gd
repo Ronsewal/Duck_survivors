@@ -23,16 +23,18 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var turret := map.get_node("Objects/Turret") as BuildingSlot
 	check.call(map.validate_layout().is_empty(), "Existing map has no interaction-zone conflicts after spacing slots")
 	var old_position := turret.position
-	turret.position = farm.position + Vector2(310, 0)
+	var half_widths := (farm.building.footprint.x + turret.building.footprint.x) / 2
+	turret.position = farm.position + Vector2(half_widths + 10, 0)
 	turret.unlock_wave = 99
 	var issues := map.validate_layout()
 	check.call(not issues.is_empty() and farm.zone_conflict and turret.zone_conflict, "Future slots participate in zone-overlap validation and both conflicts are highlighted")
-	turret.position = farm.position + Vector2(325, 0)
+	turret.position = farm.position + Vector2(half_widths + 34, 0)
 	map.validate_layout()
 	check.call(not farm.zone_conflict, "Separated zones clear conflict highlighting")
 	turret.rotation = PI / 4
 	turret.scale = Vector2(1.5, 1)
-	check.call(not map.validate_layout().is_empty(), "Zone validation accounts for rotated and scaled footprints")
+	issues = map.validate_layout()
+	check.call(not issues.is_empty() and farm.zone_conflict and turret.zone_conflict, "Rotating and scaling a footprint can bring its closing zone into conflict")
 	turret.rotation = 0
 	turret.scale = Vector2.ONE
 	turret.position = old_position
@@ -45,13 +47,13 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	map.data.building_interaction_close_margin = 12
 	map.data.building_interaction_distance = INF
 	check.call(not map.data.validate().is_empty(), "Nonfinite interaction distances are rejected")
-	map.data.building_interaction_distance = 100
+	map.data.building_interaction_distance = 0
 	service.set_phase(ConstructionService.Phase.DAY)
 	player.set_physics_process(false)
 	var rock := map.get_node("Objects/Rock0") as StaticBody2D
 	var farm_position := farm.position
 	farm.position = rock.position
-	player.position = farm.position + Vector2(0, 100)
+	player.global_position = farm.global_position
 	await settle(tree)
 	check.call(service.build_error(farm) == &"BUILD_BLOCKED", "Day construction still rejects overlapping environment obstacles")
 	var original_building := farm.building
@@ -113,8 +115,9 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(player.try_revive() and player.collision_mask == 65, "Day revival preserves daytime building passage")
 	map.position = Vector2(3000, 600)
 	map.rotation = 0.2
-	player.position = farm.position
+	player.global_position = farm.to_global(Vector2(10, 5))
 	await settle(tree)
+	check.call(level.construction_ui.selected == farm, "Opening follows the transformed footprint")
 	check.call(service.set_phase(ConstructionService.Phase.NIGHT) and NightPlacement.admissible(player.global_position, player, service.slots, map), "Safe entry uses transformed map bounds and global footprint geometry")
 	level.queue_free()
 	await settle(tree)

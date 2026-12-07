@@ -6,6 +6,7 @@ extends GameData
 @export var ability: AbilityData
 @export_range(1, 100) var ability_level: int = 1
 @export var muzzle_offset: Vector2 = Vector2(45, 0)
+@export var weapon_art: WeaponArt
 @export var minimum_range: float = 0.0
 ## Zero uses the ability's resolved range.
 @export var maximum_range: float = 0.0

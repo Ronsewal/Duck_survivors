@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scripts/test_level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/maps/test_map.tscn" id="2"]
@@ -21,6 +21,16 @@
 [ext_resource type="PackedScene" path="res://ui/construction_panel.tscn" id="16"]
 [ext_resource type="Resource" path="res://data/abilities/twin_pistol.tres" id="17"]
 
+[ext_resource type="Resource" path="res://data/abilities/chain_lightning.tres" id="chain_lightning"]
+[ext_resource type="Resource" path="res://data/abilities/laser_beam.tres" id="laser_beam"]
+[ext_resource type="Resource" path="res://data/abilities/landmine.tres" id="landmine"]
+[ext_resource type="Resource" path="res://data/abilities/dragon_breath.tres" id="dragon_breath"]
+[ext_resource type="Resource" path="res://data/abilities/storm_net.tres" id="storm_net"]
+[ext_resource type="Resource" path="res://data/abilities/steel_tide.tres" id="steel_tide"]
+[ext_resource type="Resource" path="res://data/abilities/scanning_beam.tres" id="scanning_beam"]
+[ext_resource type="Resource" path="res://data/abilities/gravity_mine.tres" id="gravity_mine"]
+[ext_resource type="Resource" path="res://data/abilities/ancient_dragon_breath.tres" id="ancient_dragon_breath"]
+
 [sub_resource type="StyleBoxFlat" id="HeaderStyle"]
 bg_color = Color(0.06, 0.12, 0.105, 0.94)
 border_width_bottom = 3
@@ -33,8 +43,8 @@ content_margin_bottom = 28.0
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("1")
 sandbox_enemies = Array[ExtResource("9")]([ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("18"), ExtResource("19"), ExtResource("20")])
-sandbox_abilities = Array[ExtResource("12")]([ExtResource("10"), ExtResource("11")])
-research_abilities = Array[ExtResource("12")]([ExtResource("17")])
+sandbox_abilities = Array[ExtResource("12")]([ExtResource("10"), ExtResource("11"), ExtResource("chain_lightning"), ExtResource("laser_beam"), ExtResource("landmine"), ExtResource("dragon_breath")])
+research_abilities = Array[ExtResource("12")]([ExtResource("17"), ExtResource("storm_net"), ExtResource("steel_tide"), ExtResource("scanning_beam"), ExtResource("gravity_mine"), ExtResource("ancient_dragon_breath")])
 
 [node name="Map" parent="." instance=ExtResource("2")]
 

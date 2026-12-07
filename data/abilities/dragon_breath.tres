@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/dragon_breath_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/effects/dragon_breath_fan.png" id="phase_texture"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 6
+attack_range = 105
+swing_degrees = 60
+cooldown = 2.8
+duration = 0.75
+breath_ticks = 3
+
+[sub_resource type="Resource" id="Rank2"]
+script = ExtResource("level")
+damage = 6
+attack_range = 125
+swing_degrees = 60
+cooldown = 2.8
+duration = 0.75
+breath_ticks = 3
+
+[sub_resource type="Resource" id="Rank3"]
+script = ExtResource("level")
+damage = 8
+attack_range = 125
+swing_degrees = 60
+cooldown = 2.8
+duration = 0.75
+breath_ticks = 3
+
+[sub_resource type="Resource" id="Rank4"]
+script = ExtResource("level")
+damage = 8
+attack_range = 125
+swing_degrees = 75
+cooldown = 2.8
+duration = 0.75
+breath_ticks = 3
+
+[sub_resource type="Resource" id="Rank5"]
+script = ExtResource("level")
+damage = 8
+attack_range = 125
+swing_degrees = 75
+cooldown = 2.4
+duration = 0.75
+breath_ticks = 3
+
+[resource]
+script = ExtResource("ability")
+delivery = 7
+targeting = 0
+levels = Array[ExtResource("level")]([SubResource("Rank1"), SubResource("Rank2"), SubResource("Rank3"), SubResource("Rank4"), SubResource("Rank5")])
+icon = ExtResource("icon")
+projectile_color = Color(1, 0.66, 0.33, 1)
+phase_texture = ExtResource("phase_texture")
+phase_frames = 4
+phase_fps = 12
+phase_pivot = Vector2(8, 64)
+attack_origin_offset = Vector2(10, -1)
+id = &"dragon_breath"
+display_name = "DRAGON_BREATH"
+description = "DRAGON_BREATH_DESCRIPTION"

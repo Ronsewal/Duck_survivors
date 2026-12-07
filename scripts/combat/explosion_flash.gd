@@ -5,6 +5,11 @@ var radius: float = 72.0
 var remaining: float = 0.25
 
 
+func _ready() -> void:
+	add_to_group(LocaleSettings.OPTIONAL_EFFECTS_GROUP)
+	ArtFeedback.sparks(self, Vector2.ZERO, 0, 180, Color("ffbb68"))
+
+
 func _physics_process(delta: float) -> void:
 	remaining -= delta
 	queue_redraw()
@@ -14,5 +19,6 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var progress: float = clampf(remaining / 0.25, 0, 1)
-	draw_circle(Vector2.ZERO, radius * (1.0 - progress * 0.4), Color(1, 0.55, 0.2, progress * 0.15))
-	draw_arc(Vector2.ZERO, radius * (1.0 - progress * 0.4), 0, TAU, 48, Color(1, 0.73, 0.35, progress), 3, true)
+	var reach := radius * (1.0 - progress * 0.4)
+	var size := Vector2.ONE * 2.0 * reach
+	draw_texture_rect(preload("res://assets/effects/explosion.png"), Rect2(-size / 2, size), false, Color(1, 1, 1, progress))

@@ -13,6 +13,7 @@ signal enemy_created(enemy: EnemyController)
 @export var starting_weapon_override: AbilityData
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const SessionReport = preload("res://scripts/runtime/session_report.gd")
 var player: PlayerController
 var registry: TargetRegistry
 var navigation: WorldNavigation
@@ -31,15 +32,16 @@ var construction: ConstructionService
 var perks: PerkSystem
 var research: ResearchSystem
 var session: SessionController
+var session_report: SessionReport
 var scheduler: SpawnScheduler
 var spawn_placement: SpawnPlacement
-var _perk_label: Label
 var _debug_disabled: Dictionary[StringName, bool] = {}
 var debug_view: bool = false
 var god_mode: bool = false
 var kills: int = 0
 var _metrics_timer: float = 0.0
 var _damage_numbers: Node2D
+var _starter_art: WeaponArt
 var debug_free_combat: bool = false
 var session_seed: int = 20261206
 var session_first_wave: int = 1
@@ -48,11 +50,12 @@ var spawn_seed_override: Variant = null
 @onready var map: LevelMap = get_node_or_null("Map") as LevelMap
 @onready var joystick: FloatingJoystick = $HUD/Layout/Joystick
 @onready var construction_ui: ConstructionPanel = $HUD/Layout/Construction
-@onready var _damage_number_toggle: CheckButton = $HUD/Layout/Pause/Center/Panel/Content/DamageNumbers
+@onready var pause_panel := $HUD/Layout/Pause
+var settings: LocaleSettings
 
 
 func _enter_tree() -> void:
-	LocaleSettings.initialize(get_tree())
+	settings = LocaleSettings.initialize(get_tree())
 	if map_scene == null:
 		return
 	var replacement := map_scene.instantiate()
@@ -90,7 +93,13 @@ func _ready() -> void:
 	if starter != null:
 		player.data = player.data.duplicate()
 		player.data.starting_ability = starter
-	player.world_bounds = map.data.bounds
+	var starting_ability := player.data.starting_ability
+	if starting_ability.weapon_art == null and not starting_ability.armory_affix.is_empty() and starting_ability.icon != null and starting_ability.id != &"starter_pistol":
+		_starter_art = WeaponArt.new()
+		_starter_art.texture = starting_ability.icon
+		_starter_art.sprite_scale = 0.42
+	player.world_bounds = map.global_transform * map.data.effective_player_bounds()
+	player.has_perimeter = map.data.player_bounds.has_area()
 	player.position = $Map/Objects.to_local(map.get_node("PlayerSpawn").global_position)
 	$Map/Objects.add_child(player)
 	player.joystick = joystick
@@ -115,14 +124,14 @@ func _ready() -> void:
 	_damage_numbers = Node2D.new()
 	_damage_numbers.name = "DamageNumbers"
 	add_child(_damage_numbers)
-	_damage_number_toggle.toggled.connect(_toggle_damage_numbers)
+	settings.changed.connect(_on_setting_changed)
 	effects = EffectSystem.new()
 	effects.name = "Effects"
 	effects.registry = registry
 	effects.rng.seed = session_seed
 	add_child(effects)
 	for slot: BuildingSlot in buildings:
-		slot.configure_modules(registry, projectiles, effects, buildings)
+		slot.configure_modules(registry, projectiles, effects, buildings, player, navigation)
 	weapon = AutoWeapon.new()
 	weapon.ability = player.data.starting_ability
 	weapon.owner_health = player.health
@@ -132,7 +141,6 @@ func _ready() -> void:
 	weapon.effects_system = effects
 	weapon.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
 	weapon.enabled = combat_enabled
-	weapon.aim_changed.connect(player.aim)
 	player.life_state_changed.connect(_player_life_changed)
 	add_child(weapon)
 	weapons[weapon.ability.id] = weapon
@@ -148,7 +156,6 @@ func _ready() -> void:
 		extra.effects_system = effects
 		extra.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
 		extra.enabled = false
-		extra.aim_changed.connect(player.aim)
 		add_child(extra)
 		weapons[ability.id] = extra
 	experience = ExperienceProgress.new(player.data.experience)
@@ -157,6 +164,8 @@ func _ready() -> void:
 	loot.name = "Pickups"
 	loot.player = player
 	loot.experience = experience
+	if map.data.player_bounds.has_area():
+		loot.drop_bounds = player.world_bounds.grow(-player.data.collision_radius)
 	loot.rng.seed = session_seed
 	add_child(loot)
 	_update_experience()
@@ -168,6 +177,7 @@ func _ready() -> void:
 	pause_controller = PauseController.new()
 	add_child(pause_controller)
 	pause_controller.changed.connect(_pause_changed)
+	pause_controller.back_requested.connect(_back_requested)
 	loadout.changed.connect(_sync_loadout)
 	player.stats.changed.connect(_refresh_slots)
 	choices.updated.connect(_update_level_up)
@@ -176,12 +186,12 @@ func _ready() -> void:
 		$HUD/Layout/LevelUp/Center/Panel/Content.get_node("Card%d" % index).pressed.connect(_choose_card.bind(index))
 	$HUD/Layout/LevelUp/Center/Panel/Content/Actions/Reroll.pressed.connect(_reroll)
 	$HUD/Layout/LevelUp/Center/Panel/Content/Actions/Skip.pressed.connect(_skip)
-	$HUD/Layout/Pause/Center/Panel/Content/Resume.pressed.connect(pause_controller.resume_manual)
-	$HUD/Layout/Pause/Center/Panel/Content/Menu.pressed.connect(_open_menu)
+	pause_panel.resume_requested.connect(pause_controller.resume_manual)
+	pause_panel.exit_confirmed.connect(_open_menu)
 	$HUD/Layout/Header/Row/Pause.pressed.connect(_request_pause)
 	_sync_loadout()
 	configure_camera()
-	$HUD/Layout/Header/Row/Menu.pressed.connect(_open_menu)
+	$HUD/Layout/Header/Row/Menu.pressed.connect(_confirm_exit)
 	$HUD/Layout/Header/Row/Restart.pressed.connect(_restart)
 	var debug_panel: Control = $HUD/Layout/Footer/Content/Debug
 	debug_panel.visible = OS.is_debug_build()
@@ -221,16 +231,11 @@ func _ready() -> void:
 		_refresh_armory_rank()
 	perks.changed.connect(_perks_changed)
 	perks.changed.connect(construction_ui.invalidate_values)
-	var perk_scroll := ScrollContainer.new()
-	perk_scroll.custom_minimum_size = Vector2(0, 300)
-	perk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_perk_label = Label.new()
-	_perk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_perk_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_perk_label.add_theme_font_size_override("font_size", 25)
-	perk_scroll.add_child(_perk_label)
-	$HUD/Layout/Pause/Center/Panel/Content.add_child(perk_scroll)
-	$HUD/Layout/Pause/Center/Panel/Content.move_child(perk_scroll, 1)
+	var details := preload("res://ui/pause_details.gd").new()
+	details.name = "Details"
+	details.configure(player, loadout, perks)
+	pause_panel.content.add_child(details)
+	pause_panel.content.move_child(details, 1)
 	_perks_changed()
 	# Preserve the M1/M2 combat sandbox; the debug switch opens preparation.
 	construction.set_phase(ConstructionService.Phase.NIGHT)
@@ -249,12 +254,13 @@ func enable_session() -> void:
 	session.phase_changed.connect(_session_phase_changed)
 	session.ended.connect(_stop_simulation)
 	session.configure(construction, registry, session_first_wave, session_last_wave)
+	session_report = SessionReport.new()
+	session_report.name = "SessionReport"
+	add_child(session_report)
+	session_report.configure(self)
 	spawn_placement = SpawnPlacement.new()
 	spawn_placement.map = map
 	spawn_placement.navigation = navigation
-	spawn_placement.visible_rect = func() -> Rect2:
-		var viewport := get_viewport()
-		return viewport.get_canvas_transform().affine_inverse() * viewport.get_visible_rect()
 	scheduler = SpawnScheduler.new()
 	scheduler.seed_override = spawn_seed_override
 	add_child(scheduler)
@@ -293,10 +299,16 @@ func _configure_world_boundary() -> void:
 		var old_wall := map.get_node_or_null("Boundary%d" % index) as StaticBody2D
 		if old_wall != null:
 			old_wall.free()
+	_add_boundary(&"WorldBoundary", map.data.bounds, 1)
+	if map.data.player_bounds != Rect2():
+		_add_boundary(&"PlayerPerimeter", map.data.player_bounds, PlayerController.PERIMETER_LAYER)
+
+
+func _add_boundary(boundary_name: StringName, bounds: Rect2, layer: int) -> void:
 	var boundary := StaticBody2D.new()
-	boundary.name = "WorldBoundary"
+	boundary.name = boundary_name
+	boundary.collision_layer = layer
 	boundary.collision_mask = 0
-	var bounds: Rect2 = map.data.bounds
 	var center := bounds.get_center()
 	var thickness := 128.0
 	var horizontal_size := Vector2(bounds.size.x + 2.0 * thickness, thickness)
@@ -321,6 +333,14 @@ func _open_menu() -> void:
 	pause_controller.reset()
 	player.reset_input()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func _confirm_exit() -> void:
+	if defeated or _session_ended():
+		_open_menu()
+	else:
+		_request_pause()
+		pause_panel.confirm_exit()
 
 
 func _restart() -> void:
@@ -356,7 +376,7 @@ func spawn_enemy(enemy_data: EnemyData, point: Vector2) -> EnemyController:
 
 
 func _show_damage_number(_event: DamageEvent, actual: float, critical: bool, target: HealthComponent) -> void:
-	if not _damage_number_toggle.button_pressed or actual <= 0:
+	if not settings.enabled(LocaleSettings.DAMAGE_NUMBERS) or actual <= 0:
 		return
 	var number := DamageNumber.new()
 	number.amount = actual
@@ -365,8 +385,8 @@ func _show_damage_number(_event: DamageEvent, actual: float, critical: bool, tar
 	_damage_numbers.add_child(number)
 
 
-func _toggle_damage_numbers(enabled: bool) -> void:
-	if not enabled:
+func _on_setting_changed(key: StringName) -> void:
+	if key == LocaleSettings.DAMAGE_NUMBERS and not settings.enabled(key):
 		for number: Node in _damage_numbers.get_children():
 			number.queue_free()
 
@@ -383,20 +403,30 @@ func _stop_simulation(victory: bool) -> void:
 	if construction != null:
 		construction.set_phase(ConstructionService.Phase.ENDED)
 	if pause_controller != null:
+		pause_controller.session_finished = true
 		pause_controller.reset()
 	$HUD/Layout/LevelUp.visible = false
 	$HUD/Layout/Pause.visible = false
 	player.reset_input()
 	player.input_enabled = false
 	player.set_physics_process(false)
+	if player.visual.frames_visual != null:
+		player.visual.frames_visual.pause()
 	joystick.enabled = false
 	for active_weapon: AutoWeapon in weapons.values():
 		active_weapon.enabled = false
+		active_weapon.cancel_attached_attacks()
+	for attack: Node in projectiles.get_children():
+		if attack is CanvasItem:
+			attack.hide()
+		attack.queue_free()
 	projectiles.process_mode = Node.PROCESS_MODE_DISABLED
 	effects.process_mode = Node.PROCESS_MODE_DISABLED
 	loot.enabled = false
 	for actor: EnemyController in $Map/Objects.find_children("*", "EnemyController", true, false):
 		actor.simulation_enabled = false
+	for soldier: SoldierController in $Map/Objects.find_children("*", "SoldierController", true, false):
+		soldier.set_physics_process(false)
 	%Title.text = "SESSION_VICTORY" if victory else "HQ_DESTROYED"
 
 
@@ -479,6 +509,7 @@ func _sync_loadout() -> void:
 		if ability_id in loadout.retired_ids:
 			var previous: AutoWeapon = weapons[ability_id]
 			previous.enabled = false
+			previous.cancel_attached_attacks()
 			if previous.orbit != null:
 				previous.orbit.queue_free()
 			previous.queue_free()
@@ -493,7 +524,6 @@ func _sync_loadout() -> void:
 			extra.projectile_parent = projectiles
 			extra.effects_system = effects
 			extra.muzzle = player.get_node("WeaponPivot/Muzzle") as Node2D
-			extra.aim_changed.connect(player.aim)
 			add_child(extra)
 			weapons[ability_id] = extra
 		weapons[ability_id].ability_level = loadout.levels[ability_id]
@@ -503,6 +533,17 @@ func _sync_loadout() -> void:
 		if toggle != null:
 			toggle.set_pressed_no_signal(weapons[ability_id].enabled)
 	weapon = weapons[loadout.starting_id]
+	if not weapon.aim_changed.is_connected(player.aim):
+		weapon.aim_changed.connect(player.aim)
+		weapon.swung.connect(player.swing_weapon)
+	var weapon_art: WeaponArt
+	if weapon.ability.delivery in [AbilityData.Delivery.PROJECTILE, AbilityData.Delivery.MELEE]:
+		weapon_art = weapon.current_values().weapon_art
+		if weapon_art == null:
+			weapon_art = weapon.ability.weapon_art
+	if weapon_art == null:
+		weapon_art = _starter_art if _starter_art != null else player.data.weapon_art
+	player.set_weapon_art(weapon_art)
 	if perks != null:
 		perks.starting_id = loadout.starting_id
 		perks.additional_damage_bonus = loadout.fallback_bonus if loadout.uses_armory else 0.0
@@ -521,8 +562,6 @@ func _refresh_slots() -> void:
 
 func _perks_changed() -> void:
 	_refresh_slots()
-	if _perk_label != null:
-		_perk_label.text = tr("PERK_SOURCES") + "\n" + perks.source_text()
 
 
 func _open_level_up(_count: int) -> void:
@@ -532,45 +571,40 @@ func _open_level_up(_count: int) -> void:
 
 func _update_level_up() -> void:
 	var showing: bool = progression_ui_enabled and experience.pending_levelups > 0 and not defeated and not _session_ended()
-	$HUD/Layout/LevelUp.visible = showing
 	pause_controller.set_reason(&"level_up", showing)
 	if not showing:
 		return
-	var content: VBoxContainer = $HUD/Layout/LevelUp/Center/Panel/Content
-	content.get_node("Pending").text = tr("LEVEL_UP_PENDING") % [experience.level, experience.pending_levelups]
-	for index: int in 3:
-		var card := content.get_node("Card%d" % index) as Button
-		card.visible = index < choices.offers.size() or (index == 0 and choices.fallback_available)
-		if index < choices.offers.size():
-			var ability: AbilityData = choices.offers[index]
-			var replaces_starting: bool = ability.evolution_from != null and ability.evolution_from.id == loadout.starting_id
-			card.text = AbilityDescriptions.preview(ability, loadout.levels.get(ability.id, 0), perks.ability_stats(ability, replaces_starting) if perks != null else player.stats)
-			if ability.evolution_from != null and not loadout.levels.has(ability.id):
-				card.text = tr("EVOLUTION_FROM") % tr(ability.evolution_from.display_name) + "\n" + card.text
-		elif index == 0 and choices.fallback_available:
-			card.text = tr("FALLBACK_DAMAGE") % player.data.fallback_damage_bonus
-	content.get_node("Actions/Reroll").text = tr("REROLL_BUTTON") % choices.rerolls_remaining
-	content.get_node("Actions/Reroll").disabled = choices.rerolls_remaining <= 0 or choices.fallback_available
+	$HUD/Layout/LevelUp.render(choices, player.stats, perks)
 
 
 func _choose_card(index: int) -> void:
-	if choices.fallback_available:
+	if not $HUD/Layout/LevelUp.is_visible_in_tree():
+		return
+	if choices.fallback_available and index == 0:
 		choices.choose_fallback()
 	elif index < choices.offers.size():
 		choices.choose(choices.offers[index].id)
 
 
 func _reroll() -> void:
-	choices.reroll()
+	if $HUD/Layout/LevelUp.is_visible_in_tree():
+		choices.reroll()
 
 
 func _skip() -> void:
-	choices.skip()
+	if $HUD/Layout/LevelUp.is_visible_in_tree():
+		choices.skip()
 
 
 func _request_pause() -> void:
-	_perks_changed()
 	pause_controller.set_reason(&"pause", true)
+
+
+func _back_requested() -> void:
+	if pause_panel.visible:
+		pause_panel.back()
+	elif not defeated and not _session_ended():
+		_request_pause()
 
 
 func _pause_changed(paused: bool) -> void:
@@ -578,7 +612,15 @@ func _pause_changed(paused: bool) -> void:
 	if paused:
 		construction_ui.close()
 	_update_player_input()
-	$HUD/Layout/Pause.visible = pause_controller.reasons.has(&"pause") or pause_controller.reasons.has(&"background")
+	pause_panel.visible = pause_controller.reasons.has(&"pause") or pause_controller.reasons.has(&"background")
+	var cards: Control = $HUD/Layout/LevelUp
+	cards.visible = pause_controller.reasons.has(&"level_up") and not pause_panel.visible
+	var modal: Control = pause_panel if pause_panel.visible else cards if cards.visible else null
+	$HUD/Layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if modal else Control.FOCUS_BEHAVIOR_INHERITED
+	for panel: Control in [cards, pause_panel]:
+		panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_ENABLED if panel == modal else Control.FOCUS_BEHAVIOR_INHERITED
+	if modal != null:
+		modal.move_to_front()
 
 
 func _debug_spawn(index: int) -> void:
@@ -617,6 +659,8 @@ func _set_god_mode(value: bool) -> void:
 func _player_life_changed(ghost: bool) -> void:
 	if ghost:
 		construction_ui.close()
+		for active_weapon: AutoWeapon in weapons.values():
+			active_weapon.cancel_attached_attacks()
 	if not ghost and god_mode:
 		player.health.invulnerability_remaining = 1.0e9
 
@@ -657,10 +701,15 @@ func can_prepare_base() -> bool:
 
 
 func _construction_phase_changed() -> void:
+	var night := construction.phase in [ConstructionService.Phase.NIGHT, ConstructionService.Phase.CLEANUP]
+	map.set_night_presentation(night)
 	if construction.phase == ConstructionService.Phase.DAY:
 		for attack: Node in projectiles.get_children():
 			if attack is AbilityField:
 				attack.retire()
+			elif attack is StormLinks or attack is ExplosionFlash or attack.is_in_group(LocaleSettings.OPTIONAL_EFFECTS_GROUP):
+				attack.hide()
+				attack.queue_free()
 			elif attack is KnockbackChain:
 				attack.set_physics_process(false)
 				attack.queue_free()
@@ -668,5 +717,6 @@ func _construction_phase_changed() -> void:
 				attack.impact_area = Vector4.ZERO
 	_sync_loadout()
 	for slot: BuildingSlot in construction.slots:
+		slot.set_night_presentation(night)
 		if slot.module_host != null:
 			slot.module_host.set_combat_enabled(_combat_active())

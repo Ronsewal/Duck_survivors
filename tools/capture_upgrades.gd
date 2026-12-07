@@ -88,16 +88,16 @@ func clickable(ui: ConstructionPanel, button: Button) -> bool:
 
 
 func approach(level: Node, slot: BuildingSlot) -> void:
-	level.player.position = slot.position + Vector2(0, 100)
+	level.player.global_position = slot.global_position
 	level.player.camera.reset_smoothing()
 	level.player.camera.force_update_scroll()
 	await frames(8)
 
 
-func check_armory_text(ui: ConstructionPanel, starting_hp: float, training: UpgradeNodeData) -> bool:
+func check_armory_text(ui: ConstructionPanel, starting_hp: float, training: UpgradeNodeData, tuning: UpgradeNodeData) -> bool:
 	var training_row := upgrade_row(ui, &"UPGRADE_TRAINING")
-	var heavy_row := upgrade_row(ui, &"UPGRADE_HEAVY")
-	if not require(training_row != null and heavy_row != null, "Armory must show training and its specialization branch"):
+	var tuning_row := upgrade_row(ui, StringName(tuning.display_name))
+	if not require(training_row != null and tuning_row != null, "Armory must show both training and weapon tuning"):
 		return false
 	var hp_change := "%d → %d" % [starting_hp, starting_hp + training.stat_changes[&"max_health"]]
 	var perk: PerkAssignment = training.perk_assignments[0]
@@ -107,9 +107,8 @@ func check_armory_text(ui: ConstructionPanel, starting_hp: float, training: Upgr
 	if not require(current_perk in ui.values.text and has_text(training_row, preview_perk) and has_text(training_row, ui.tr("BUILD_VALUE_HEALTH") % hp_change), "Current perk value and upgrade HP and perk previews must be localized"):
 		return false
 	var prerequisite := ui.tr("UPGRADE_AFTER") % ui.tr("UPGRADE_TRAINING")
-	var excludes := ui.tr("UPGRADE_EXCLUDES") % ui.tr("UPGRADE_LIGHT")
-	var heavy_buy := upgrade_button(ui, &"UPGRADE_HEAVY", ui.tr("UPGRADE_BUY"))
-	return require(heavy_buy != null and heavy_buy.disabled and has_text(heavy_row, prerequisite) and has_text(heavy_row, excludes), "Locked specialization must show its prerequisite and mutually exclusive branch")
+	var tuning_buy := upgrade_button(ui, StringName(tuning.display_name), ui.tr("UPGRADE_BUY"))
+	return require(tuning_buy != null and tuning_buy.disabled and has_text(tuning_row, prerequisite), "Locked tuning must show its prerequisite")
 
 
 func _run() -> void:
@@ -141,10 +140,11 @@ func _run() -> void:
 	if not require(armory.is_built() and armory.building.upgrades != null and not armory.building.upgrades.nodes.is_empty(), "Armory must have the real demo upgrade tree"):
 		return
 	var training := armory.building.upgrades.get_node_data(&"armory_training_1")
-	var heavy := armory.building.upgrades.get_node_data(&"armory_heavy")
+	var tuning := armory.building.upgrades.get_node_data(&"armory_heavy")
 	var production := farm.building.upgrades.get_node_data(&"farm_output")
-	if not require(training != null and heavy != null and production != null and production.max_purchases >= 2, "Demo upgrades must provide a prerequisite, a specialization and a repeatable farm improvement"):
+	if not require(training != null and tuning != null and production != null and production.max_purchases >= 2, "Demo upgrades must provide sequential weapon upgrades and a repeatable farm improvement"):
 		return
+	await click(ui.more.get_global_rect().get_center())
 	var scroll := ui.get_node("Panel/Content/Scroll") as ScrollContainer
 	for locale: String in ["ru", "en"]:
 		TranslationServer.set_locale(locale)
@@ -152,11 +152,11 @@ func _run() -> void:
 		await frames()
 		if not require(root.get_visible_rect().encloses(ui.panel.get_global_rect()), "Upgrade panel must fit the portrait viewport in %s" % locale):
 			return
-		if not check_armory_text(ui, armory.building.max_health, training):
+		if not check_armory_text(ui, armory.building.max_health, training, tuning):
 			return
 		await capture("available_" + locale)
-		await show_control(ui, upgrade_row(ui, &"UPGRADE_HEAVY"))
-		if not require(scroll.scroll_vertical > 0, "The specialization must be reachable by scrolling in %s" % locale):
+		await show_control(ui, upgrade_row(ui, StringName(tuning.display_name)))
+		if not require(scroll.scroll_vertical > 0, "Weapon tuning must be reachable by scrolling in %s" % locale):
 			return
 		await capture("conditions_" + locale)
 	if not require(level.player.input_enabled and level.joystick.enabled, "Upgrades must preserve world movement"):
@@ -182,20 +182,17 @@ func _run() -> void:
 		return
 	if not require(ui.reason.text == ui.tr("BUILD_STALE"), "Stale button must report the revision error"):
 		return
-	var specialize := upgrade_button(ui, &"UPGRADE_HEAVY", ui.tr("UPGRADE_BUY"))
-	if specialize == null:
+	var tune := upgrade_button(ui, StringName(tuning.display_name), ui.tr("UPGRADE_BUY"))
+	if tune == null:
 		return
-	await show_control(ui, specialize)
-	if not require(clickable(ui, specialize), "Buying training must unlock its specialization"):
+	await show_control(ui, tune)
+	if not require(clickable(ui, tune), "Buying training must unlock weapon tuning"):
 		return
-	await click(specialize.get_global_rect().get_center())
+	await click(tune.get_global_rect().get_center())
 	await frames()
-	var alternative := upgrade_button(ui, &"UPGRADE_LIGHT", ui.tr("UPGRADE_BUY"))
-	if not require(alternative != null and alternative.disabled and has_text(upgrade_row(ui, &"UPGRADE_LIGHT"), ui.tr("UPGRADE_EXCLUSIVE")), "Buying heavy specialization must disable its exclusive sibling"):
+	if not require(ui.sell.visible and ui.sell.text == ui.tr("BUILD_SELL") % (armory.building.construction_cost + training.cost + tuning.cost), "Sale must show construction and both upgrade payments"):
 		return
-	if not require(ui.action.text == ui.tr("BUILD_SELL") % (armory.building.construction_cost + training.cost + heavy.cost), "Sale must show construction and both upgrade payments"):
-		return
-	var reset := upgrade_button(ui, &"UPGRADE_TRAINING", ui.tr("UPGRADE_REFUND") % (training.cost + heavy.cost))
+	var reset := upgrade_button(ui, &"UPGRADE_TRAINING", ui.tr("UPGRADE_REFUND") % (training.cost + tuning.cost))
 	if reset == null:
 		return
 	await show_control(ui, reset)
@@ -225,6 +222,8 @@ func check_repeatable_upgrade(level: Node, farm: BuildingSlot, production: Upgra
 	await frames()
 	if not require(farm.is_built(), "The farm construction button must build the farm"):
 		return false
+	await create_timer(0.45).timeout
+	await click(ui.upgrade_list.get_global_rect().get_center())
 	var base_output := farm.building.production_per_night
 	var added_output := int(production.stat_changes[&"production_per_night"])
 	var balance_before := service.wallet.balance

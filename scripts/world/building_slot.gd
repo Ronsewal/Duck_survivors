@@ -5,6 +5,7 @@ extends Node2D
 
 enum InitialState { EMPTY, BUILT, DESTROYED }
 
+const EMPTY_PLOT_Z_INDEX := -1
 const FOOTPRINT_COLOR := Color("f2d38a")
 const MOVEMENT_COLLISION_COLOR := Color("ff9c7d")
 const DAMAGE_COLLISION_COLOR := Color("86e5cc")
@@ -18,6 +19,8 @@ signal modifiers_changed(slot: BuildingSlot)
 @export var slot_id: StringName
 @export var building: BuildingData
 @export_range(1, 100) var unlock_wave: int = 1
+## If assigned, the headquarters must own this upgrade. Otherwise use unlock_wave.
+@export var required_hq_upgrade: StringName
 @export var initial_state: InitialState = InitialState.EMPTY
 @export var initial_upgrades: Array[StringName] = []
 @export_range(0, 1000000000) var initial_paid_coins: int = 0
@@ -34,8 +37,6 @@ var transaction_revision: int = 0
 var runtime_destroyed: bool:
 	get:
 		return runtime_state == InitialState.DESTROYED
-var highlight: Color = Color.TRANSPARENT
-var interaction_radius: float = 0.0
 var preview_selected: bool = false
 var geometry_preview: bool = false:
 	set(value):
@@ -48,14 +49,18 @@ var geometry_preview: bool = false:
 var zone_conflict: bool = false
 var _hitbox: HitboxComponent
 var _bar: WorldHealthBar
-var _sprite: Sprite2D
+var _sprite: ActorSprite
+var _night_overlay: Sprite2D
+var _night: bool = false
 var _geometry_overlay: Node2D
+var _building_z_index: int
 
 
 func _ready() -> void:
 	queue_redraw()
 	if Engine.is_editor_hint() or building == null:
 		return
+	_building_z_index = z_index
 	runtime_state = initial_state
 	invested_coins = initial_paid_coins if initial_state != InitialState.EMPTY else 0
 	health = HealthComponent.new()
@@ -67,6 +72,7 @@ func _ready() -> void:
 	health.configure(state, stats, HealthComponent.Team.ALLY, HealthComponent.Category.BUILDING)
 	health.target_radius = minf(building.damage_size().x, building.damage_size().y) / 2
 	health.died.connect(_on_destroyed)
+	health.damaged.connect(_on_hit)
 	add_child(health)
 	var hit_shape := RectangleShape2D.new()
 	hit_shape.size = building.damage_size()
@@ -86,13 +92,13 @@ func _ready() -> void:
 	collider.shape = shape
 	physics_body.add_child(collider)
 	add_child(physics_body)
-	_sprite = Sprite2D.new()
-	_sprite.scale = building.visual_scale
-	_sprite.position = building.visual_offset
+	_sprite = ActorSprite.new()
 	add_child(_sprite)
+	_night_overlay = Sprite2D.new()
+	_night_overlay.hide()
+	add_child(_night_overlay)
 	_geometry_overlay = Node2D.new()
 	_geometry_overlay.name = "ConstructionGeometry"
-	_geometry_overlay.z_index = 1
 	_geometry_overlay.visible = geometry_preview
 	_geometry_overlay.draw.connect(_draw_construction_geometry)
 	add_child(_geometry_overlay)
@@ -106,12 +112,18 @@ func is_built() -> bool:
 	return runtime_state == InitialState.BUILT
 
 
-func configure_modules(registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem, buildings: Array[BuildingSlot]) -> void:
+func is_unlocked(wave: int, hq_upgrades: Array[StringName]) -> bool:
+	if required_hq_upgrade.is_empty():
+		return wave >= unlock_wave
+	return required_hq_upgrade in hq_upgrades
+
+
+func configure_modules(registry: TargetRegistry, projectiles: Node2D, effects: EffectSystem, buildings: Array[BuildingSlot], player: PlayerController, navigation: WorldNavigation) -> void:
 	if module_host != null:
 		return
 	module_host = BuildingModules.new()
 	add_child(module_host)
-	module_host.configure(self, registry, projectiles, effects, buildings)
+	module_host.configure(self, registry, projectiles, effects, buildings, player, navigation)
 	_watch_weapon_geometry()
 
 
@@ -140,6 +152,8 @@ func distance_to(world_point: Vector2) -> float:
 	var half := building.footprint / 2
 	var local := to_local(world_point)
 	var closest := local.clamp(-half, half)
+	if local == closest:
+		return 0.0
 	return world_point.distance_to(to_global(closest))
 
 
@@ -194,6 +208,9 @@ func _sell() -> void:
 
 func _sync_state(deferred: bool = true) -> void:
 	var built: bool = is_built()
+	var empty := runtime_state == InitialState.EMPTY
+	z_index = EMPTY_PLOT_Z_INDEX if empty else _building_z_index
+	_geometry_overlay.z_index = 0 if empty else 1
 	if not built:
 		health.state.health = 0
 	health.targetable = built and building.targetable
@@ -208,8 +225,19 @@ func _sync_state(deferred: bool = true) -> void:
 		_hitbox.collision_layer = damage_layer
 	_bar.visible = built
 	var presentation: BuildingData = effective_building if effective_building != null else building
-	_sprite.texture = presentation.destroyed_texture if runtime_destroyed else presentation.texture
-	_sprite.visible = runtime_state != InitialState.EMPTY and _sprite.texture != null
+	var picture := presentation.destroyed_texture if runtime_destroyed else presentation.texture
+	var offset := presentation.visual_offset + (presentation.destroyed_visual_shift if runtime_destroyed else Vector2.ZERO)
+	_sprite.configure(picture, presentation.sprite_frames, offset, presentation.visual_scale)
+	_night_overlay.texture = presentation.night_overlay
+	_night_overlay.position = presentation.visual_offset
+	_night_overlay.scale = presentation.visual_scale
+	_night_overlay.visible = _night and built and presentation.night_overlay != null
+	var animation := &"destroyed" if runtime_destroyed else &"built"
+	_sprite.pose(animation, animation, false, 0, 0)
+	if empty:
+		_sprite.clear_pose()
+	_bar.position.y = minf(-building.footprint.y / 2, _sprite.top_at_rest()) - 8
+	_bar.z_index = 1
 	if module_host != null:
 		module_host.sync()
 	queue_redraw()
@@ -219,6 +247,17 @@ func _sync_state(deferred: bool = true) -> void:
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		queue_redraw()
+
+
+func set_night_presentation(night: bool) -> void:
+	_night = night
+	_night_overlay.visible = night and is_built() and _night_overlay.texture != null
+
+
+func _on_hit(_event: DamageEvent, amount: float, _critical: bool) -> void:
+	if amount > 0:
+		ArtFeedback.flash(self)
+		_sprite.hit_flash()
 
 
 func validate_configuration() -> PackedStringArray:
@@ -232,8 +271,11 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("Unlock wave must be positive and paid coins nonnegative")
 	if initial_state == InitialState.EMPTY and (initial_paid_coins != 0 or not initial_upgrades.is_empty()):
 		errors.append("An empty slot cannot have investments or upgrades")
-	if building.is_headquarters() and initial_state != InitialState.BUILT:
-		errors.append("HQ must start built")
+	if building.is_headquarters():
+		if initial_state == InitialState.DESTROYED:
+			errors.append("HQ cannot start destroyed")
+		elif initial_state == InitialState.EMPTY and unlock_wave != 1:
+			errors.append("An empty HQ must be available from wave 1")
 	if building.upgrades != null:
 		errors.append_array(building.upgrades.validate())
 		errors.append_array(building.upgrades.selection_errors(initial_upgrades))
@@ -253,41 +295,61 @@ func _draw() -> void:
 		return
 	var state: InitialState = initial_state if Engine.is_editor_hint() else runtime_state
 	var rect := Rect2(-building.footprint / 2, building.footprint)
-	var zone_radius: float = interaction_radius
 	if Engine.is_editor_hint():
 		var level := get_parent()
 		while level != null and not level is LevelMap:
 			level = level.get_parent()
 		if level != null and level.data != null:
-			zone_radius = level.data.building_interaction_distance + level.data.building_interaction_close_margin
-	if zone_radius > 0:
-		for polygon: PackedVector2Array in Geometry2D.offset_polygon(footprint_polygon(), zone_radius, Geometry2D.JOIN_ROUND):
-			var local := global_transform.affine_inverse() * polygon
-			local.append(local[0])
-			draw_polyline(local, Color("ef7067") if zone_conflict else Color(0.95, 0.83, 0.54, 0.6), 1.5, true)
-	if zone_conflict:
-		draw_rect(rect.grow(6), Color("ef7067"), false, 4)
-	if highlight.a > 0:
-		draw_rect(rect.grow(8), highlight, false, 3)
+			var radius: float = level.data.building_interaction_distance + level.data.building_interaction_close_margin
+			if radius > 0:
+				for polygon: PackedVector2Array in Geometry2D.offset_polygon(footprint_polygon(), radius, Geometry2D.JOIN_ROUND):
+					var local := global_transform.affine_inverse() * polygon
+					local.append(local[0])
+					draw_polyline(local, Color("ef7067") if zone_conflict else Color(0.95, 0.83, 0.54, 0.6), 1.5, true)
+		if zone_conflict:
+			draw_rect(rect.grow(6), Color("ef7067"), false, 4)
+	_draw_building(rect, state)
+
+
+func _draw_building(rect: Rect2, state: InitialState) -> void:
+	if building.square_foundation:
+		var side := maxf(rect.size.x, rect.size.y) + 16.0
+		var square := Rect2(-Vector2.ONE * side / 2.0, Vector2.ONE * side)
+		draw_rect(square, Color("33352f"))
+		draw_rect(square.grow(-3), Color("a6a096"))
+		draw_rect(square.grow(-8), Color("77766d"))
+	if Engine.is_editor_hint() and state != InitialState.EMPTY:
+		var ruined := state == InitialState.DESTROYED
+		var picture := ActorSprite.preview_texture(building.destroyed_texture if ruined else building.texture,
+			building.sprite_frames, &"destroyed" if ruined else &"built")
+		if picture != null:
+			ArtFeedback.draw_shadow(self, building.shadow_offset, building.shadow_radii)
+			var offset := building.visual_offset + (building.destroyed_visual_shift if ruined else Vector2.ZERO)
+			draw_set_transform(offset, 0, building.visual_scale)
+			draw_texture(picture, -picture.get_size() / 2)
+			draw_set_transform(Vector2.ZERO)
+			return
 	if state == InitialState.DESTROYED:
-		draw_rect(rect, Color("42514a"))
+		if not _has_art():
+			draw_rect(rect, Color("42514a"))
 		return
 	if state == InitialState.EMPTY:
+		if not building.square_foundation:
+			var plot := preload("res://assets/buildings/empty_plot.png")
+			var plot_size := plot.get_size() * 0.48
+			draw_texture_rect(plot, Rect2(Vector2(0, -23.04) - plot_size / 2, plot_size), false)
 		if preview_selected:
-			if building.texture != null:
+			var preview := ActorSprite.preview_texture(building.texture, building.sprite_frames, &"built")
+			if preview != null:
 				draw_set_transform(building.visual_offset, 0, building.visual_scale)
-				draw_texture(building.texture, -building.texture.get_size() / 2, Color(1, 1, 1, 0.3))
+				draw_texture(preview, -preview.get_size() / 2, Color(1, 1, 1, 0.3))
 				draw_set_transform(Vector2.ZERO)
 			else:
 				draw_rect(rect, Color(building.preview_color, 0.3))
-		draw_rect(rect, Color(0.8, 0.83, 0.62, 0.07))
-		draw_rect(rect, Color(0.8, 0.83, 0.62, 0.55), false, 2)
-		draw_line(Vector2(-10, 0), Vector2(10, 0), Color("b4c598"), 2)
-		draw_line(Vector2(0, -10), Vector2(0, 10), Color("b4c598"), 2)
 		return
-	if _sprite != null and _sprite.texture != null:
+	ArtFeedback.draw_shadow(self, building.shadow_offset, building.shadow_radii)
+	if _has_art():
 		return
-	draw_rect(Rect2(rect.position + Vector2(8, 12), rect.size), Color(0.06, 0.14, 0.12, 0.35))
 	draw_rect(rect.grow(4), Color("1d342f"))
 	var paint: Color = effective_building.preview_color if effective_building != null else building.preview_color
 	draw_rect(rect, paint)
@@ -296,9 +358,10 @@ func _draw() -> void:
 		draw_rect(Rect2(-15, 5, 30, rect.size.y / 2 - 5), Color("233f37"))
 		draw_line(Vector2(-28, -25), Vector2(28, -25), Color("f2d38a"), 8)
 		draw_line(Vector2(0, -45), Vector2(0, -5), Color("f2d38a"), 8)
-	if module_host != null:
-		for weapon: DefenseWeapon in module_host.weapons:
-			draw_line(Vector2.ZERO, weapon.pivot.transform * weapon.muzzle.position, Color("f2d38a"), 8, true)
+
+
+func _has_art() -> bool:
+	return _sprite != null and ((_sprite.visible and _sprite.texture != null) or (_sprite.frames_visual != null and _sprite.frames_visual.visible))
 
 
 func _watch_weapon_geometry() -> void:
@@ -415,11 +478,16 @@ func upgrade_configuration(selected: Array[StringName]) -> BuildingData:
 				result.defenses.clear()
 			elif kind == BuildingData.Module.HEALING:
 				result.healing = null
+			elif kind == BuildingData.Module.GARRISON:
+				result.garrison = null
 			elif kind == BuildingData.Module.PRODUCTION:
 				result.production_per_night = 0
 		for kind: BuildingData.Module in node.add_modules:
 			if kind not in result.modules:
 				result.modules.append(kind)
+		if not node.remove_defenses.is_empty():
+			result.defenses = result.defenses.filter(func(defense: DefenseData) -> bool:
+				return defense == null or defense.id not in node.remove_defenses)
 		result.defenses.append_array(node.add_defenses)
 		if node.healing != null:
 			result.healing = node.healing

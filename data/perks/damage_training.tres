@@ -1,8 +1,10 @@
 [gd_resource type="Resource" script_class="PerkData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/icons/perk_damage.png" id="perk_art"]
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_2cuom"]
 
 [resource]
 script = ExtResource("1_2cuom")
+icon = ExtResource("perk_art")
 id = &"damage_training"
 display_name = "PERK_DAMAGE_TRAINING"

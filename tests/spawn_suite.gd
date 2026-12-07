@@ -52,7 +52,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	wave.spawn_duration = 0.3
 	wave.max_alive_enemies = 2
 	wave.events.assign([interval])
-	# Isolate schedule/queue tests from camera and physics placement.
+	# Isolate schedule and queue tests from physics placement.
 	scheduler.choose_position = func(_event: SpawnEvent, _enemy: EnemyData, rng: RandomNumberGenerator, _wait: float) -> Vector2:
 		return Vector2(1000 + rng.randf_range(-50, 50), 300)
 	check.call(level.session.start_wave(), "Configured scheduler accepts a valid wave")
@@ -94,7 +94,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	kill_all(level)
 	# Invalid placement never consumes a pending unit and cannot finish a wave.
 	scheduler.choose_position = func(_event: SpawnEvent, _enemy: EnemyData, _rng: RandomNumberGenerator, _wait: float) -> Vector2: return Vector2.INF
-	check.call(not scheduler.validate_wave(wave) and not scheduler.last_error.is_empty(), "No off-camera position reports invalid level before wave start")
+	check.call(not scheduler.validate_wave(wave) and not scheduler.last_error.is_empty(), "No valid position reports invalid level before wave start")
 	scheduler.begin_wave(1, wave)
 	level.session.elapsed = 0.3
 	scheduler._physics_process(0)
@@ -135,12 +135,9 @@ static func run(tree: SceneTree, check: Callable) -> void:
 				valid = valid and (absf(absf(point.x) - 100) < 0.001 or absf(absf(point.y) - 50) < 0.001)
 		check.call(valid, "Rotated shape %d samples remain on/in configured rectangle" % shape)
 	region.queue_free()
-	# Real placement checks radius, map bounds, buildings, rocks and camera.
+	# Real placement checks radius, map bounds and occupied positions.
 	var placement: SpawnPlacement = level.spawn_placement
-	placement.visible_rect = func() -> Rect2: return Rect2(-100, -100, 3000, 3000)
-	check.call(not placement.choose(interval, interval.enemy, rng, 100).is_finite(), "Strict camera policy never falls back to visible spawn after waiting")
-	placement.visible_rect = func() -> Rect2: return Rect2(-1000, -1000, 10, 10)
-	check.call(placement.choose(interval, interval.enemy, rng, 0).is_finite(), "Off-camera free region yields valid spawn")
+	check.call(placement.choose(interval, interval.enemy, rng, 0).is_finite(), "Free region yields a valid spawn")
 	check.call(not placement.valid(Vector2(1, 1), interval.enemy), "Enemy radius must fit within map bounds")
 	var hq: BuildingSlot = level.get_node("Map/Objects/Hq")
 	check.call(not placement.valid(hq.global_position, interval.enemy), "Placement rejects occupied building footprint")

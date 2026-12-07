@@ -64,7 +64,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	await settle(tree)
 	var service: ConstructionService = level.construction
 	service.set_phase(ConstructionService.Phase.DAY)
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	await settle(tree)
 	var starting: int = service.wallet.balance
 	check.call(peer.health.state.max_health == data.max_health + 10 and service.wallet.balance == starting, "Initial upgrades apply effective stats without charging the wallet")
@@ -80,6 +80,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	service.set_phase(ConstructionService.Phase.NIGHT)
 	check.call(not service.purchase_upgrade(farm, &"root", farm.transaction_revision).is_empty() and service.wallet.balance == starting, "Nighttime upgrade commands cannot spend coins")
 	service.set_phase(ConstructionService.Phase.DAY)
+	level.player.global_position = farm.global_position
 	var revision: int = farm.transaction_revision
 	check.call(not service.purchase_upgrade(farm, &"root", revision + 1).is_empty() and service.wallet.balance == starting, "A stale upgrade command leaves coins and purchases unchanged")
 	service.wallet.exchange(-starting)
@@ -119,7 +120,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var before_sale: int = service.wallet.balance
 	check.call(service.sell(farm, farm.transaction_revision).is_empty() and service.wallet.balance == before_sale + 42, "Sale refunds base investment plus retained upgrades without refunding reset nodes twice")
 	check.call(farm.upgrade_payments.is_empty() and farm.health.state.purchased_upgrades.is_empty(), "Sale clears all upgrade runtime ledgers")
-	level.player.position = peer.position + Vector2(0, 100)
+	level.player.global_position = peer.global_position
 	var before_free: int = service.wallet.balance
 	check.call(service.reset_upgrade(peer, &"independent", peer.transaction_revision).is_empty() and service.wallet.balance == before_free, "Resetting a free initial upgrade never creates currency")
 	check.call(peer.health.state.max_health == data.max_health and peer.initial_upgrades == [&"independent"], "Reset removes initial runtime effects without mutating authoring presets")
@@ -127,6 +128,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.queue_free()
 	await settle(tree)
 	await effect_checks(tree, check)
+	await gatling_checks(tree, check)
 	await preload("res://tests/fixtures/x03/example_suite.gd").run(tree, check)
 
 
@@ -208,7 +210,7 @@ static func effect_checks(tree: SceneTree, check: Callable) -> void:
 	await settle(tree)
 	var service: ConstructionService = level.construction
 	service.set_phase(ConstructionService.Phase.DAY)
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	check.call(service.purchase_upgrade(farm, &"armed", farm.transaction_revision).is_empty() and farm.module_host.weapons.size() == 1, "Adding a defense module creates its configured weapon")
 	var weapon: DefenseWeapon = farm.module_host.weapons[0]
 	check.call(not weapon.enabled and weapon.owner_health == farm.health and farm._sprite.texture == texture and farm.effective_building.preview_color == armed.preview_color, "Upgrade replaces runtime presentation and creates a building-owned defense inactive during day")
@@ -219,6 +221,7 @@ static func effect_checks(tree: SceneTree, check: Callable) -> void:
 	check.call(not weapon.enabled and farm.restore() and weapon.enabled and farm.module_host.weapons.size() == 1, "Destruction and restoration disable and restore the upgrade-added defense without duplication")
 	check.call(not service.purchase_upgrade(farm, &"peaceful", farm.transaction_revision).is_empty() and weapon.enabled, "Night rejects module changes while retaining the active restored defense")
 	service.set_phase(ConstructionService.Phase.DAY)
+	level.player.global_position = farm.global_position
 	check.call(not weapon.enabled, "Returning to day deactivates the restored defense before transactions")
 	check.call(service.purchase_upgrade(farm, &"peaceful", farm.transaction_revision).is_empty() and farm.module_host.weapons.is_empty() and not weapon.enabled, "Removing the defense module clears and disables its existing weapons")
 	await settle(tree)
@@ -227,7 +230,62 @@ static func effect_checks(tree: SceneTree, check: Callable) -> void:
 	service.set_phase(ConstructionService.Phase.NIGHT)
 	check.call(farm.module_host.weapons[0].enabled and not service.reset_upgrade(farm, &"armed", farm.transaction_revision).is_empty(), "Rebuilt defense activates at night while night rejects upgrade resets")
 	service.set_phase(ConstructionService.Phase.DAY)
+	level.player.global_position = farm.global_position
 	check.call(service.reset_upgrade(farm, &"armed", farm.transaction_revision).is_empty() and farm.module_host.weapons.is_empty() and farm._sprite.texture == data.texture and farm.effective_building.preview_color == data.preview_color, "Resetting the defense upgrade restores base weapons, texture and color")
 	check.call(data.defenses.is_empty() and BuildingData.Module.DEFENSE not in data.modules and data.texture != texture, "Defense and presentation effects leave the authoring resource unchanged")
+	level.queue_free()
+	await settle(tree)
+
+
+static func gatling_checks(tree: SceneTree, check: Callable) -> void:
+	var level := (load("res://scenes/test_level.tscn") as PackedScene).instantiate()
+	level.combat_enabled = false
+	level.progression_ui_enabled = false
+	var turret := level.get_node("Map/Objects/Turret") as BuildingSlot
+	turret.initial_state = BuildingSlot.InitialState.BUILT
+	tree.root.add_child(level)
+	level.pause_controller.pause_on_focus_loss = false
+	level.pause_controller.reset()
+	level.player.set_physics_process(false)
+	var service: ConstructionService = level.construction
+	service.set_phase(ConstructionService.Phase.DAY)
+	level.player.global_position = turret.global_position
+	await settle(tree)
+	var upgrade_id := &"gatling_turret"
+	var upgrades := turret.building.upgrades.nodes
+	check.call(upgrades.size() == 1 and upgrades[0].id == upgrade_id, "The turret offers only the Gatling upgrade")
+	var base := turret.module_host.weapons[0]
+	var base_defense := base.config
+	var bought := service.purchase_upgrade(turret, upgrade_id, turret.transaction_revision).is_empty()
+	var mounts := turret.module_host.weapons
+	var replaced := bought and mounts.size() == 1 and mounts[0] != base and base.is_queued_for_deletion() and not base.enabled
+	check.call(replaced, "Purchasing Gatling replaces the only base mount")
+	if replaced:
+		var gun := mounts[0]
+		gun.set_physics_process(false)
+		var uzi := (load("res://data/abilities/starting/uzi.tres") as AbilityData).levels[0]
+		check.call(is_equal_approx(gun.current_values().cooldown, uzi.cooldown) and gun.current_values().damage > uzi.damage,
+			"Gatling matches the base Uzi cooldown and deals more damage per bullet")
+		level.combat_enabled = true
+		service.set_phase(ConstructionService.Phase.NIGHT)
+		for weapon: AutoWeapon in level.weapons.values():
+			weapon.enabled = false
+		var enemy: EnemyController = level.spawn_enemy(load("res://data/enemies/walker.tres"), turret.global_position + Vector2(200, 0))
+		check.call(enemy != null, "Gatling has a test target in range")
+		if enemy != null:
+			enemy.set_physics_process(false)
+			enemy.attack_controller.set_physics_process(false)
+			await settle(tree)
+			var damage: Array[float] = []
+			gun.fired.connect(func(shot: Projectile) -> void: damage.append(shot.event.damage))
+			gun._physics_process(0.01)
+			gun._physics_process(uzi.cooldown - 0.01)
+			check.call(damage.size() == 1, "Gatling waits for its cooldown before the next shot")
+			gun._physics_process(0.02)
+			check.call(damage == [15.0, 15.0], "Gatling fires rapid projectiles with the upgraded damage")
+		service.set_phase(ConstructionService.Phase.DAY)
+		level.player.global_position = turret.global_position
+		check.call(service.reset_upgrade(turret, upgrade_id, turret.transaction_revision).is_empty()
+			and mounts.size() == 1 and mounts[0].config == base_defense, "Resetting Gatling restores the original turret mount")
 	level.queue_free()
 	await settle(tree)

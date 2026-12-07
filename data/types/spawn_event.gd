@@ -15,6 +15,8 @@ enum Formation { RANDOM, LINE, COLUMN, CLUSTER, ARC, CIRCLE }
 @export var interval: float = 2.0
 @export var count: int = 1
 @export var max_total_count: int = 30
+## For a single boss or guaranteed elite, warn this many seconds before the scheduled spawn.
+@export var warning_lead_time: float = 0.0
 @export_group("Progressive intensity")
 ## Linear interpolation by batch index, including both endpoints.
 @export var progressive_batches: int = 5
@@ -54,6 +56,10 @@ func validate() -> PackedStringArray:
 		errors.append("Enemy reference and spawn group are required")
 	if not is_finite(start_time) or not is_finite(end_time) or not is_finite(interval) or start_time < 0 or end_time < start_time or interval <= 0 or count <= 0 or max_total_count <= 0:
 		errors.append("Invalid spawn schedule or count")
+	if not is_finite(warning_lead_time) or warning_lead_time < 0 or warning_lead_time > start_time:
+		errors.append("Warning lead time must fit before the scheduled start")
+	elif warning_lead_time > 0 and (kind != Kind.SINGLE or planned_count() != 1 or (not has_boss() and elite_chance != 1.0)):
+		errors.append("Advance warnings require a single boss or guaranteed elite")
 	for value: float in [health_override, damage_override, speed_override, xp_override]:
 		if not is_finite(value) or (value < 0 and value != -1):
 			errors.append("Stat overrides must be -1 or finite nonnegative values")
@@ -121,6 +127,10 @@ func templates() -> Array[EnemyData]:
 	if elite_chance > 0 and elite_enemy != null:
 		result.append(elite_enemy)
 	return result
+
+
+func has_boss() -> bool:
+	return templates().any(func(template: EnemyData) -> bool: return template is BossData)
 
 
 func formation_offsets(amount: int) -> Array[Vector2]:

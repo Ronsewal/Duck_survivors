@@ -8,7 +8,8 @@ signal knocked_back(impulse: Vector2)
 signal stun_changed(stunned: bool)
 
 enum Team { ALLY, ENEMY, NEUTRAL }
-enum Category { PLAYER = 1, ENEMY = 2, BUILDING = 4 }
+enum Category { PLAYER = 1, ENEMY = 2, BUILDING = 4, SOLDIER = 8 }
+const MOBILE_ALLIES: int = Category.PLAYER | Category.SOLDIER
 
 var state: EntityState
 var stats: StatBlock

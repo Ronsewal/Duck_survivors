@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/abilities/chain_lightning_icon.png" id="icon"]
+[ext_resource type="Texture2D" path="res://assets/abilities/lightning_emitter.png" id="emitter_texture"]
+[ext_resource type="Texture2D" path="res://assets/effects/lightning_node.png" id="phase_texture"]
+
+[sub_resource type="Resource" id="Rank1"]
+script = ExtResource("level")
+damage = 18
+amount = 3
+chain_jump_range = 90
+cooldown = 2.4
+chain_damage_multiplier = 0.85
+attack_range = 280
+chain_flash_duration = 0.12
+
+[sub_resource type="Resource" id="Rank2"]
+script = ExtResource("level")
+damage = 22
+amount = 3
+chain_jump_range = 90
+cooldown = 2.4
+chain_damage_multiplier = 0.85
+attack_range = 280
+chain_flash_duration = 0.12
+
+[sub_resource type="Resource" id="Rank3"]
+script = ExtResource("level")
+damage = 22
+amount = 3
+chain_jump_range = 110
+cooldown = 2.4
+chain_damage_multiplier = 0.85
+attack_range = 280
+chain_flash_duration = 0.12
+
+[sub_resource type="Resource" id="Rank4"]
+script = ExtResource("level")
+damage = 22
+amount = 4
+chain_jump_range = 110
+cooldown = 2.4
+chain_damage_multiplier = 0.85
+attack_range = 280
+chain_flash_duration = 0.12
+
+[sub_resource type="Resource" id="Rank5"]
+script = ExtResource("level")
+damage = 22
+amount = 4
+chain_jump_range = 110
+cooldown = 2.0
+chain_damage_multiplier = 0.85
+attack_range = 280
+chain_flash_duration = 0.12
+
+[resource]
+script = ExtResource("ability")
+delivery = 4
+targeting = 0
+levels = Array[ExtResource("level")]([SubResource("Rank1"), SubResource("Rank2"), SubResource("Rank3"), SubResource("Rank4"), SubResource("Rank5")])
+icon = ExtResource("icon")
+projectile_color = Color(0.45, 0.82, 1, 1)
+emitter_texture = ExtResource("emitter_texture")
+phase_texture = ExtResource("phase_texture")
+emitter_pivot = Vector2(32, 64)
+emitter_exit = Vector2(124, 64)
+emitter_scale = 0.19
+attack_origin_offset = Vector2(-7, 0)
+id = &"chain_lightning"
+display_name = "CHAIN_LIGHTNING"
+description = "CHAIN_LIGHTNING_DESCRIPTION"

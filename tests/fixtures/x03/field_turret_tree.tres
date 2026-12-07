@@ -1,8 +1,11 @@
-[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+[gd_resource type="Resource" script_class="UpgradeTree" format=3 uid="uid://crasy0mh4836n"]
 
-[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_node"]
-[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="2_tree"]
-[ext_resource type="Script" path="res://data/types/healing_data.gd" id="3_healing"]
+[ext_resource type="Script" uid="uid://bwudrtpxet52r" path="res://data/types/upgrade_node_data.gd" id="1_node"]
+[ext_resource type="Script" uid="uid://d2krhggubmjw2" path="res://data/types/defense_data.gd" id="2_5ywb3"]
+[ext_resource type="Script" uid="uid://caq1h0kufjt4k" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" uid="uid://ko3kvu3frq4v" path="res://data/types/healing_data.gd" id="3_healing"]
+[ext_resource type="Script" uid="uid://dkh08pmslt2wc" path="res://data/types/perk_assignment.gd" id="4_auie3"]
+[ext_resource type="Script" uid="uid://bn2a2ck87cbtk" path="res://data/types/perk_data.gd" id="5_tg18j"]
 
 [sub_resource type="Resource" id="Healing_field_repair"]
 script = ExtResource("3_healing")
@@ -11,23 +14,25 @@ health_per_second = 12.0
 
 [sub_resource type="Resource" id="Node_field_repair"]
 script = ExtResource("1_node")
-id = &"field_repair"
-display_name = "Field repairs"
 cost = 20
 add_modules = Array[int]([6])
 healing = SubResource("Healing_field_repair")
+id = &"field_repair"
+display_name = "Field repairs"
 
 [sub_resource type="Resource" id="Node_defense_specialization"]
 script = ExtResource("1_node")
-id = &"defense_specialization"
-display_name = "Defense specialization"
 cost = 10
 prerequisites = Array[StringName]([&"field_repair"])
-stat_changes = {&"armor": 0.15}
+stat_changes = Dictionary[StringName, float]({
+&"armor": 0.15
+})
 remove_modules = Array[int]([6])
 remove_perks = Array[StringName]([&"local_defense_training"])
+id = &"defense_specialization"
+display_name = "Defense specialization"
 
 [resource]
 script = ExtResource("2_tree")
-id = &"field_turret_tree"
 nodes = Array[ExtResource("1_node")]([SubResource("Node_field_repair"), SubResource("Node_defense_specialization")])
+id = &"field_turret_tree"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CampaignMap" format=3]
+
+[ext_resource type="Script" path="res://data/types/campaign_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/maps/campaign/first_line.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "first_line"
+title_key = "CAMPAIGN_FIRST_LINE"
+scene = ExtResource("2")
+wave_count = 5
+milestone_waves = PackedInt32Array(2, 4)
+repeat_win_tokens = 10

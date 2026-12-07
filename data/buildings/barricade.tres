@@ -1,10 +1,17 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/buildings/ruins.png" id="ruins_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/barricade.png" id="building_art"]
 [ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_fa4f0"]
 [ext_resource type="Script" path="res://data/types/building_data.gd" id="2_mskv1"]
 
 [resource]
 script = ExtResource("2_mskv1")
+square_foundation = true
+texture = ExtResource("building_art")
+destroyed_texture = ExtResource("ruins_art")
+visual_scale = Vector2(0.48, 0.48)
+visual_offset = Vector2(0, -35.52)
 max_health = 600.0
 modules = Array[int]([4])
 construction_cost = 50

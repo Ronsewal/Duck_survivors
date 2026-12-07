@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="DefenseData" format=3]
+
+[ext_resource type="Script" path="res://data/types/defense_data.gd" id="defense"]
+[ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
+[ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
+[ext_resource type="Resource" path="res://data/art/turret_top.tres" id="weapon_art"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/projectiles.svg" id="shots"]
+
+[sub_resource type="AtlasTexture" id="Bullet"]
+atlas = ExtResource("shots")
+region = Rect2(0, 0, 64, 64)
+filter_clip = true
+
+[sub_resource type="Resource" id="GatlingLevel"]
+script = ExtResource("level")
+damage = 15.0
+cooldown = 0.18
+attack_range = 350.0
+projectile_speed = 760.0
+lifetime = 0.6
+knockback = 32.0
+
+[sub_resource type="Resource" id="GatlingShot"]
+script = ExtResource("ability")
+levels = Array[ExtResource("level")]([SubResource("GatlingLevel")])
+projectile_texture = SubResource("Bullet")
+projectile_color = Color(0.66, 0.95, 0.63, 1)
+projectile_radius = 5.5
+id = &"turret_gatling_shot"
+display_name = "UPGRADE_GATLING"
+
+[resource]
+script = ExtResource("defense")
+weapon_art = ExtResource("weapon_art")
+id = &"turret_gatling_defense"
+display_name = "UPGRADE_GATLING"
+ability = SubResource("GatlingShot")

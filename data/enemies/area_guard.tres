@@ -1,17 +1,24 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
-[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="1"]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://bcptg15senotu"]
+
+[ext_resource type="Texture2D" path="res://assets/enemies/area_guard.png" id="body_art"]
+[ext_resource type="Script" uid="uid://4e6lnktppuwx" path="res://data/types/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/attacks/area_slam.tres" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/tank_loot.tres" id="3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/icons/area_guard.png" id="icon"]
+
 [resource]
 script = ExtResource("1")
-id = &"area_guard"
-display_name = "Area Guard"
+sprite = ExtResource("body_art")
+sprite_scale = 0.36
+sprite_offset = Vector2(0.0, -34.56)
 max_health = 180.0
 movement_speed = 55.0
 collision_radius = 24.0
 hitbox_radius = 22.0
+preview_icon = ExtResource("icon")
 preview_color = Color(0.39, 0.57, 0.79, 1)
 elite = true
-show_damage_numbers = true
 attack = ExtResource("2")
 loot = ExtResource("3")
+id = &"area_guard"
+display_name = "Area Guard"

@@ -8,10 +8,14 @@ MENU_BUTTON,Menu,Меню
 RESTART_BUTTON,Restart,Заново
 EXPLORATION_TITLE,COMBAT TEST,ПРОВЕРКА БОЯ
 EXPLORATION_HELP,WASD / arrows • Drag on the ground for joystick\nAdd enemies with the buttons. Shooting is automatic.,WASD / стрелки • Потяни по земле для джойстика\nДобавь врагов кнопками. Утка стреляет сама.
+HQ,HQ,Штаб
 FARM,Farm,Ферма
 TURRET,Turret,Турель
 BARRICADE,Barricade,Баррикада
 ARMORY,Armory,Оружейная
+BARRACKS,Barracks,Казарма
+BARRACKS_DESCRIPTION,Trains soldiers who escort the hero.,Готовит солдат для сопровождения героя.
+GUARD,Guard,Солдат
 HQ_DESTROYED,HQ DESTROYED,ШТАБ РАЗРУШЕН
 SANDBOX_METRICS,Enemies: %d   Shots: %d   Kills: %d,Враги: %d   Снаряды: %d   Убито: %d
 SANDBOX_METRICS_EMPTY,Enemies: 0   Shots: 0   Kills: 0,Враги: 0   Снаряды: 0   Убито: 0
@@ -46,12 +50,12 @@ PAUSE_TITLE,PAUSED,ПАУЗА
 RESUME_BUTTON,Resume,Продолжить
 SHOW_DAMAGE_NUMBERS,Show damage numbers,Показывать цифры урона
 COUNT_CHANGE,Amount %d → %d,Количество %d → %d
-RADIUS_CHANGE,Radius %.0f → %.0f,Радиус %.0f → %.0f
+RADIUS_CHANGE,Radius %.0f → %.0f units,Радиус %.0f → %.0f ед.
 PIERCE_CHANGE,Pierce %d → %d,Пробитие %d → %d
 THEORETICAL_DPS,Direct DPS %.1f (ideal hits on one target),Прямой DPS %.1f (идеальные попадания по одной цели)
 EMPTY_ABILITY_SLOT,Empty ability slot,Свободный слот способности
 COUNT_VALUE,Amount %d,Количество %d
-RADIUS_VALUE,Radius %.0f,Радиус %.0f
+RADIUS_VALUE,Radius %.0f units,Радиус %.0f ед.
 PIERCE_VALUE,Pierce %d,Пробитие %d
 INTERVAL_CHANGE,Interval %.2f → %.2f s,Интервал %.2f → %.2f сек.
 ABILITY_COOLDOWN_VALUE,Cooldown %.2f s,Перезарядка %.2f сек.
@@ -64,14 +68,14 @@ ABILITY_HOMING_VALUE,Steering %.2f rad/s,Наведение %.2f рад/с
 ABILITY_HOMING_CHANGE,Steering %.2f → %.2f rad/s,Наведение %.2f → %.2f рад/с
 ABILITY_CHAIN_TARGETS_VALUE,Targets %d,Цели %d
 ABILITY_CHAIN_TARGETS_CHANGE,Targets %d → %d,Цели %d → %d
-ABILITY_JUMP_RANGE_VALUE,Jump range %.0f,Дальность скачка %.0f
-ABILITY_JUMP_RANGE_CHANGE,Jump range %.0f → %.0f,Дальность скачка %.0f → %.0f
+ABILITY_JUMP_RANGE_VALUE,Jump range %.0f units,Дальность скачка %.0f ед.
+ABILITY_JUMP_RANGE_CHANGE,Jump range %.0f → %.0f units,Дальность скачка %.0f → %.0f ед.
 ABILITY_JUMP_MULTIPLIER_VALUE,Jump damage ×%.2f,Урон скачка ×%.2f
 ABILITY_JUMP_MULTIPLIER_CHANGE,Jump damage ×%.2f → ×%.2f,Урон скачка ×%.2f → ×%.2f
-ABILITY_BEAM_LENGTH_VALUE,Beam length %.0f,Длина луча %.0f
-ABILITY_BEAM_LENGTH_CHANGE,Beam length %.0f → %.0f,Длина луча %.0f → %.0f
-ABILITY_BEAM_WIDTH_VALUE,Beam width %.0f,Ширина луча %.0f
-ABILITY_BEAM_WIDTH_CHANGE,Beam width %.0f → %.0f,Ширина луча %.0f → %.0f
+ABILITY_BEAM_LENGTH_VALUE,Beam length %.0f units,Длина луча %.0f ед.
+ABILITY_BEAM_LENGTH_CHANGE,Beam length %.0f → %.0f units,Длина луча %.0f → %.0f ед.
+ABILITY_BEAM_WIDTH_VALUE,Beam width %.0f units,Ширина луча %.0f ед.
+ABILITY_BEAM_WIDTH_CHANGE,Beam width %.0f → %.0f units,Ширина луча %.0f → %.0f ед.
 ABILITY_MINE,Mine,Мина
 ABILITY_TRAP,Trap,Ловушка
 ABILITY_TURRET,Turret,Турель
@@ -90,6 +94,15 @@ BUILD_STATE_DESTROYED,Destroyed,Разрушено
 BUILD_DETAILS,%s • HP %.0f/%.0f • Unlock wave %d,%s • HP %.0f/%.0f • Открытие: волна %d
 BUILD_BUY,Build — %d coins,Построить — %d монет
 BUILD_SELL,Sell — refund %d coins,Продать — вернуть %d монет
+BUILD_CARD_BUY,Build · %d,Построить · %d
+BUILD_CARD_UPGRADE,Upgrade · %d,Улучшить · %d
+BUILD_CARD_UPGRADES,Upgrades,Улучшения
+BUILD_CARD_DETAILS,Details,Подробнее
+BUILD_CARD_COLLAPSE,Collapse,Свернуть
+BUILD_CARD_MISSING_COINS,Additional coins needed — %d,Не хватает монет — %d
+BUILD_CARD_HP,%s HP,Прочность %s
+BUILD_CARD_DEFENSE,Attacks enemies,Атакует врагов
+BUILD_CARD_RESEARCH,Weapon upgrades,Улучшения оружия
 BUILD_CLOSE,Close,Закрыть
 BUILD_FIXED_TYPE,This slot has one fixed building type.,Тип здания задан этим слотом.
 BUILD_BUSY,Another transaction is in progress.,Операция уже выполняется.
@@ -99,6 +112,9 @@ BUILD_PAUSED,Resume the game first.,Сначала продолжи игру.
 BUILD_ALIVE_ONLY,Revive before interacting with buildings.,Дождись возрождения для взаимодействия со зданиями.
 BUILD_TOO_FAR,Move closer to the building slot.,Подойди ближе к слоту здания.
 BUILD_LOCKED,This slot is still locked.,Этот слот пока закрыт.
+BUILD_HQ_FIRST,Build HQ first.,Сначала построй штаб.
+BUILD_HQ_BUY,Build HQ,Построить штаб
+BUILD_UNLOCK_HQ,Upgrade HQ to unlock this site.,"Улучши штаб, чтобы открыть площадку."
 BUILD_UNLOCK_WAVE,Available from wave %d.,Доступно с волны %d.
 BUILD_OCCUPIED,This slot is already occupied.,Этот слот уже занят.
 BUILD_NO_COINS,Not enough coins.,Недостаточно монет.
@@ -110,6 +126,7 @@ UPGRADE_ROW,%s | %d/%d | %d coins,%s | %d/%d | %d монет
 UPGRADE_BUY,Upgrade,Улучшить
 UPGRADE_RESET,Reset,Сбросить
 UPGRADE_RESET_CASCADE,Refund all purchases of this node and its dependent upgrades.,Вернуть стоимость всех покупок этого узла и зависимых улучшений.
+UPGRADE_HQ_SLOTS_OCCUPIED,Sell all buildings on the affected sites before resetting this HQ upgrade.,"Продай все постройки на площадках, которые закроет сброс этого улучшения штаба."
 UPGRADE_INVALID,Unknown upgrade.,Неизвестное улучшение.
 UPGRADE_REQUIREMENTS,Required upgrades or buildings are missing or the wave is locked.,Не выполнены требования к улучшениям или зданиям либо не открыта волна.
 UPGRADE_EXCLUSIVE,Another branch has already been chosen.,Уже выбрана другая ветка.
@@ -122,6 +139,8 @@ UPGRADE_LIGHT,Light specialization,Легкая специализация
 UPGRADE_OUTPUT,Production +15 per night,Доход +15 за ночь
 UPGRADE_WALLS,Reinforced walls,Укрепленные стены
 UPGRADE_HQ_SECOND,Second wall tier,Второй ярус стен
+UPGRADE_GATLING,Gatling Gun,Пулемет Гатлинга
+UPGRADE_GATLING_DESCRIPTION,Fires at the Uzi's rate with more damage per shot.,"Стреляет так же быстро, как Узи, и наносит больше урона за попадание."
 PERK_SOURCES,Combat perk sources,Источники боевых перков
 PERK_ACTIVE,Active,Активен
 PERK_SOURCE_OFF,Building inactive,Здание не действует
@@ -157,6 +176,8 @@ SESSION_PREPARE,Approach a building slot to build or upgrade. No time limit.,П�
 SESSION_REMAINING,Enemies: %d · Queued: %d,Враги: %d · В очереди: %d
 SESSION_REPORT,Wave %d/%d\nKills: %d · Level: %d\nCoins: %d,Волна %d/%d\nУбито: %d · Уровень: %d\nМонеты: %d
 SESSION_BOSS_WARNING,Boss incoming!,Приближается босс!
+SESSION_BOSS_DIRECTION,Boss incoming · %s,Приближается босс · %s
+SESSION_ELITE_DIRECTION,Elite tank incoming · %s,Приближается элитный танк · %s
 SESSION_DIRECTION,Attack direction: %s,Направление атаки: %s
 DEBUG_SELECT_WAVE,Debug: select wave (day),Debug: выбрать волну (днём)
 DIRECTION_NORTH,north,север
@@ -166,7 +187,7 @@ DIRECTION_WEST,west,запад
 HUD_XP,Level %d · XP %s/%d,Ур. %d · XP %s/%d
 HUD_WAVE,Wave %d/%d · %s,Волна %d/%d · %s
 HUD_HEADQUARTERS,HQ %d/%d,Штаб %d/%d
-HUD_ENEMIES,Incoming: %s,Состав волны: %s
+HUD_ENEMIES,Incoming:,Состав волны:
 Walker,Walker,Ходок
 Runner,Runner,Бегун
 Tank,Tank,Танк
@@ -190,6 +211,9 @@ BUILD_VALUE_MODULE_3,Combat perks,Боевые перки
 BUILD_VALUE_MODULE_4,Fortification,Укрепление
 BUILD_VALUE_MODULE_5,Research,Исследования
 BUILD_VALUE_MODULE_6,Healing,Лечение
+BUILD_VALUE_MODULE_7,Garrison,Гарнизон
+BUILD_VALUE_GARRISON_SIZE,Soldiers %s,Солдат %s
+BUILD_VALUE_GARRISON_REPLACEMENT,Replacement every %s s,Пополнение раз в %s с
 BUILD_VALUE_DEFENSE,%s · Damage %s · Cooldown %s s · Range %s,%s · Урон %s · Перезарядка %s с · Дальность %s
 BUILD_VALUE_PERK,%s · %s %s · %s,%s · %s %s · %s
 BUILD_VALUE_PERK_RADIUS,Radius %s,Радиус %s
@@ -220,6 +244,85 @@ BUILD_VALUE_STAT_EXPERIENCE_MULTIPLIER,XP multiplier,Множитель опыт
 BUILD_VALUE_STAT_PICKUP_RADIUS,Pickup radius,Радиус подбора
 BUILD_VALUE_STAT_LUCK,Luck,Удача
 BUILD_VALUE_STAT_GHOST_DURATION,Ghost duration,Длительность призрака
+SETTINGS_TITLE,Settings,Настройки
+SETTINGS_LANGUAGE,Language,Язык
+SETTINGS_MUSIC,Music,Музыка
+SETTINGS_SOUND,Sound effects,Звуки
+SETTINGS_EFFECTS,Visual effects,Визуальные эффекты
+SETTINGS_SHAKE,Camera shake,Тряска камеры
+SETTINGS_VIBRATION,Vibration,Вибрация
+SETTINGS_BACK,Back,Назад
+LEAVE_SESSION_TITLE,Return to the main menu?,Выйти в главное меню?
+LEAVE_SESSION_MESSAGE,Your progress in this session will be lost.,Прогресс этой игры будет потерян.
+LEAVE_SESSION_CANCEL,Stay in game,Остаться в игре
+LEAVE_SESSION_MENU,Exit to main menu,Выйти в главное меню
+LEAVE_SESSION_ACCEPT,Leave game,Выйти из игры
+PAUSE_TAB_STATS,Stats,Характеристики
+PAUSE_TAB_ABILITIES,Abilities,Способности
+PAUSE_TAB_PERKS,Perks,Перки
+PAUSE_STAT_LEVEL,Level,Уровень
+PAUSE_STAT_HEALTH,Health,Здоровье
+PAUSE_PERK_SANDBOX,Sandbox,Песочница
+PAUSE_ABILITIES_EMPTY,No abilities,Нет способностей
+LEVEL_UP_FALLBACK_DESCRIPTION,No ability upgrades are available. Gain permanent damage for this run.,Улучшения способностей недоступны. Бонус к урону действует до конца игры.
+ABILITY_DELIVERY_DESCRIPTION_0,Fires projectiles.,Выпускает снаряды.
+ABILITY_DELIVERY_DESCRIPTION_1,Hits enemies in an area.,Поражает врагов в выбранной области.
+ABILITY_DELIVERY_DESCRIPTION_2,Hits nearby enemies within an aura.,Поражает ближайших врагов внутри ауры.
+ABILITY_DELIVERY_DESCRIPTION_3,Orbiting blades hit enemies on contact.,Вращающиеся клинки поражают врагов при касании.
+ABILITY_DELIVERY_DESCRIPTION_4,Chains hits between nearby enemies.,Поражает ближайших врагов цепными ударами.
+ABILITY_DELIVERY_DESCRIPTION_5,Hits enemies along a beam.,Поражает врагов лучом.
+ABILITY_DELIVERY_DESCRIPTION_6,Places a device that attacks enemies.,Устанавливает устройство для атаки врагов.
+ABILITY_EFFECT_0,Bonus damage %.1f,Доп. урон %.1f
+ABILITY_EFFECT_1,Burn %.1f every %.2f s for %.2f s,Горение %.1f каждые %.2f с в течение %.2f с
+ABILITY_EFFECT_2,Poison %.1f every %.2f s for %.2f s,Яд %.1f каждые %.2f с в течение %.2f с
+ABILITY_EFFECT_3,Slow %.0f%% for %.2f s,Замедление %.0f%% на %.2f с
+ABILITY_EFFECT_4,Stun for %.2f s,Оглушение на %.2f с
+ABILITY_EFFECT_5,Knockback %.1f,Отбрасывание %.1f
+ABILITY_EFFECT_6,Blast radius %.0f,Радиус взрыва %.0f
+ABILITY_EFFECT_7,Armor reduction %.0f%% for %.2f s,Снижение брони %.0f%% на %.2f с
+ABILITY_EFFECT_CHANCE,(%.0f%% chance),(шанс %.0f%%)
+ABILITY_EFFECT_REMOVED,Removes %s,Убирает эффект «%s»
+ABILITY_AURA_CONTACT,Contact aura,Контактная аура
+ABILITY_AURA_PERIODIC,Pulsing aura,Пульсирующая аура
+ABILITY_BLADE_RADIUS_VALUE,Blade radius %.0f,Радиус клинка %.0f
+ABILITY_BLADE_RADIUS_CHANGE,Blade radius %.0f → %.0f,Радиус клинка %.0f → %.0f
+MAP_SELECT,Choose a map,Выбор карты
+CAMPAIGN_TITLE,Campaign,Кампания
+CAMPAIGN_FIRST_LINE,First Line,Первый рубеж
+CAMPAIGN_TWO_APPROACHES,Two Approaches,Два подхода
+CAMPAIGN_CROSSROADS,Crossroads,Развилка
+CAMPAIGN_TRIPLE_ASSAULT,Triple Assault,Тройной натиск
+CAMPAIGN_LAST_BASTION,Last Bastion,Последний бастион
+CAMPAIGN_OUTPOST_BRUISER,Outpost Bruiser,Громила аванпоста
+CAMPAIGN_RAT_RAM,Rat Ram,Крысиный таран
+RESULT_NEXT,Next map,Следующая карта
+RESULT_WAVES,Waves cleared,Пройдено волн
+RESULT_TIME,Combat time,Время боя
+RESULT_KILLS,Kills,Убито врагов
+RESULT_LEVEL,Final level,Итоговый уровень
+RESULT_INCOME,Coins earned,Заработано монет
+RESULT_DEATHS,Player deaths,Смертей утки
+RESULT_DAMAGE,Damage by source,Урон по источникам
+RESULT_NO_DAMAGE,No damage dealt,Урона по врагам не было
+RESULT_OTHER,Other damage,Прочий урон
+RESULT_BUILDING_WEAPON,%s · %s,%s · %s
+RESULT_BUILDING_NUMBER,%s #%d,%s №%d
+Sandbox,Sandbox,Песочница
+RESULT_DAMAGE_ROW,%s — %s (%d%%),%s — %s (%d%%)
+TUTORIAL_MOVE_DESKTOP,Move with WASD or the arrow keys.,Двигайся клавишами WASD или стрелками.
+TUTORIAL_MOVE_TOUCH,Drag on the field to move.,"Потяни пальцем по полю, чтобы двигаться."
+TUTORIAL_BUILD_APPROACH,Approach a building site to open construction.,"Подойди к площадке, чтобы открыть строительство."
+TUTORIAL_BUILD_TARGET,Go to the marked building site.,Подойди к отмеченной площадке.
+TUTORIAL_APPROACH_HQ,Go to the HQ site.,Подойди к площадке штаба.
+TUTORIAL_APPROACH_FARM,Go to the farm site.,Подойди к площадке фермы.
+TUTORIAL_APPROACH_TURRET,Go to the turret site.,Подойди к площадке турели.
+TUTORIAL_BUILD_LOCKED,Build at the marked site first.,Сначала построй здание на отмеченной площадке.
+TUTORIAL_BUILD_HQ,Press Build HQ. It's free.,Нажми «Построить штаб». Это бесплатно.
+TUTORIAL_BUILD,Use Build to place a building.,Нажми «Построить» на панели площадки.
+TUTORIAL_BATTLE,Press Battle! when you're ready.,"Нажми «В бой!», когда будешь готов."
+TUTORIAL_INCOME_HQ,You earn coins from HQ and surviving farms at dawn. Upgrade HQ during preparation to open new building sites.,"На рассвете штаб и уцелевшие фермы приносят монеты. Улучшай штаб в фазе подготовки, чтобы открыть новые площадки."
+TUTORIAL_XP,Move near blue crystals to collect XP.,"Подойди к голубым кристаллам, чтобы подобрать опыт."
+TUTORIAL_LEVEL_UP,Choose a card to gain an upgrade.,"Выбери карточку, чтобы получить улучшение."
 START_WEAPON_TITLE,Starting weapon,Стартовое оружие
 START_WEAPON_BACK,Back,Назад
 SIDEARM_DESC,Reliable single shots,Надёжные одиночные выстрелы
@@ -247,3 +350,69 @@ SNIPER_AFFIX_DESC,After piercing enemies the shot can ricochet anywhere on the m
 ARMORY_WEAPON_TUNING,Weapon tuning,Настройка оружия
 ARMORY_WEAPON_AFFIX,Weapon enhancement,Усиление оружия
 ABILITY_DELIVERY_DESCRIPTION_7,An automatic melee swing.,Автоматический удар в ближнем бою.
+CHAIN_LIGHTNING,Chain Lightning,Цепная молния
+CHAIN_LIGHTNING_DESCRIPTION,Lightning loses some damage with every jump between enemies.,"Разряд перескакивает между врагами, теряя часть урона на каждом скачке."
+STORM_NET,Storm Net,Грозовая сеть
+STORM_NET_DESCRIPTION,Conductive links stay between struck enemies and shock each enemy crossing them once.,Между поражёнными врагами остаются дуги. Каждая новая цель получает один удар при пересечении сети.
+STEEL_TIDE,Steel Tide,Стальной прилив
+STEEL_TIDE_DESCRIPTION,The blades spiral outward and return every other revolution.,Каждый второй оборот лезвия расходятся по спирали и возвращаются.
+LASER_BEAM,Laser Beam,Лазерный луч
+LASER_BEAM_DESCRIPTION,A brief straight beam strikes enemies along its full length.,Короткая вспышка поражает врагов по всей длине луча.
+SCANNING_BEAM,Scanning Beam,Сканирующий луч
+SCANNING_BEAM_DESCRIPTION,The beam sweeps toward a second enemy and strikes each enemy in its path once.,Луч поворачивается к боковой цели и один раз поражает каждого врага на пути.
+LANDMINE,Landmine,Мина
+LANDMINE_DESCRIPTION,Places a mine that arms and explodes when a ground enemy approaches.,"Утка оставляет мину, которая взрывается при приближении наземного врага после взведения."
+GRAVITY_MINE,Gravity Mine,Гравитационная мина
+GRAVITY_MINE_DESCRIPTION,Pulls nearby ground enemies inward before exploding.,Перед взрывом мина стягивает наземных врагов к центру.
+DRAGON_BREATH,Dragon Breath,Дыхание дракона
+DRAGON_BREATH_DESCRIPTION,Three pulses of fire travel in a fixed direction as the duck moves.,"Три волны огня идут в одном направлении, пока утка перемещается."
+ANCIENT_DRAGON_BREATH,Ancient Dragon Breath,Дыхание древнего дракона
+ANCIENT_DRAGON_BREATH_DESCRIPTION,The fire narrows into a white core. Enemies hit by every pulse take a finishing hit.,"Пламя сужается до белой струи. Цель, получившая все тики обеих фаз, получает завершающий удар."
+BLADE_ORBIT_DESCRIPTION,Circling blades hit enemies as they pass.,Вращающиеся клинки поражают врагов при касании.
+ABILITY_OUTER_RADIUS_VALUE,Outer orbit %.0f units,Внешняя орбита %.0f ед.
+ABILITY_OUTER_RADIUS_CHANGE,Outer orbit %.0f → %.0f units,Внешняя орбита %.0f → %.0f ед.
+ABILITY_LINK_WIDTH_VALUE,Link width %.0f units,Ширина дуги %.0f ед.
+ABILITY_LINK_WIDTH_CHANGE,Link width %.0f → %.0f units,Ширина дуги %.0f → %.0f ед.
+ABILITY_LINK_DAMAGE_VALUE,Link damage %.1f,Урон дуги %.1f
+ABILITY_LINK_DAMAGE_CHANGE,Link damage %.1f → %.1f,Урон дуги %.1f → %.1f
+ABILITY_ARM_TIME_VALUE,Arming %.2f s,Взведение %.2f сек.
+ABILITY_ARM_TIME_CHANGE,Arming %.2f → %.2f s,Взведение %.2f → %.2f сек.
+ABILITY_FUSE_RADIUS_VALUE,Trigger radius %.0f units,Радиус взрывателя %.0f ед.
+ABILITY_FUSE_RADIUS_CHANGE,Trigger radius %.0f → %.0f units,Радиус взрывателя %.0f → %.0f ед.
+ABILITY_PULL_RADIUS_VALUE,Pull radius %.0f units,Радиус стяжки %.0f ед.
+ABILITY_PULL_DURATION_VALUE,Pull duration %.2f s,Стяжка %.2f сек.
+ABILITY_ANGLE_VALUE,Angle %.0f°,Угол %.0f°
+ABILITY_ANGLE_CHANGE,Angle %.0f° → %.0f°,Угол %.0f° → %.0f°
+ABILITY_WIDE_TICKS_VALUE,Fire pulses %d,Тики выдоха %d
+ABILITY_WIDE_TICKS_CHANGE,Fire pulses %d → %d,Тики выдоха %d → %d
+ABILITY_CORE_RANGE_VALUE,Core range %.0f units,Дальность струи %.0f ед.
+ABILITY_FINISH_DAMAGE_VALUE,Finishing hit %.1f,Завершающий удар %.1f
+ABILITY_DISTANCE_UNIT,units,ед.
+SUPPLY_SHOP,Supply shop,Лавка снабжения
+SUPPLY_BALANCE,◆ %d tokens,◆ %d жет.
+SUPPLY_EQUIP,Equip,Экипировать
+SUPPLY_EQUIPPED,Equipped,Выбрано
+SUPPLY_PRICE,%d tokens,%d жет.
+SUPPLY_BUY,Buy · %d,Купить · %d
+SUPPLY_REQUIRES,Clear “%s” to unlock.,После победы на карте «%s».
+SUPPLY_SHORT,Need %d more tokens.,Не хватает %d жет.
+SUPPLY_SKIP,Skip tutorial,Пропустить обучение
+CAMPAIGN_PREPARE,Prepare,Подготовиться
+CAMPAIGN_NUMBER,Level %d of %d,Уровень %d из %d
+CAMPAIGN_CLEARED,Cleared,Пройдено
+CAMPAIGN_AVAILABLE,Available,Доступно
+CAMPAIGN_LOCKED,Locked,Закрыто
+CAMPAIGN_WAVE_COUNT,%s · %d waves,%s · %d волн
+CAMPAIGN_WIN_REWARD,Victory reward · %d tokens,Награда за победу · %d жет.
+CAMPAIGN_MILESTONE,Next reward · %d tokens for wave %d,Следующая награда · %d жет. за волну %d
+CAMPAIGN_BEST,Best · %d / %d waves,Лучший результат · %d / %d волн
+RESULT_CAMPAIGN_MAP,Map,Карта
+RESULT_CAMPAIGN_SHOP,Supply shop,В лавку
+RESULT_CAMPAIGN_REPEAT,Retry,Повторить
+RESULT_SUPPLY_TOKENS,Supply tokens,Жетоны снабжения
+RESULT_TOKEN_BREAKDOWN,Milestones +%d · Victory +%d,Рубежи +%d · Победа +%d
+RESULT_UNLOCKED_MAP,Map unlocked · %s,Открыта карта «%s»
+RESULT_CAMPAIGN_COMPLETE,Campaign complete,Кампания пройдена
+RESULT_REACHED_WAVE,Wave reached,Достигнутая волна
+RESULT_PROFILE_ERROR,Could not save campaign progress.,Не удалось сохранить прогресс.
+RESULT_RETRY_SAVE,Retry save,Повторить сохранение

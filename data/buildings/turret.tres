@@ -1,15 +1,41 @@
-[gd_resource type="Resource" script_class="BuildingData" format=3]
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://bcwiuytkkaqk0"]
 
-[ext_resource type="Script" path="res://data/types/perk_data.gd" id="1_kg67j"]
-[ext_resource type="Script" path="res://data/types/building_data.gd" id="2_lpyx0"]
-[ext_resource type="Script" path="res://data/types/defense_data.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/buildings/ruins.png" id="ruins_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/turret_base.png" id="building_art"]
+[ext_resource type="Script" uid="uid://bscpj3ppgt7jt" path="res://data/types/building_data.gd" id="2_lpyx0"]
+[ext_resource type="Script" uid="uid://d2krhggubmjw2" path="res://data/types/defense_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/buildings/turret_defense.tres" id="4"]
+[ext_resource type="Resource" path="res://data/buildings/turret_gatling.tres" id="5_gatling"]
+[ext_resource type="Script" uid="uid://bwudrtpxet52r" path="res://data/types/upgrade_node_data.gd" id="6_3knrx"]
+[ext_resource type="Script" uid="uid://caq1h0kufjt4k" path="res://data/types/upgrade_tree.gd" id="7_ttjfh"]
+
+[sub_resource type="Resource" id="GatlingUpgrade"]
+script = ExtResource("6_3knrx")
+cost = 20
+remove_defenses = Array[StringName]([&"turret_defense"])
+add_defenses = Array[ExtResource("3")]([ExtResource("5_gatling")])
+id = &"gatling_turret"
+display_name = "UPGRADE_GATLING"
+description = "UPGRADE_GATLING_DESCRIPTION"
+
+[sub_resource type="Resource" id="Resource_jm5yb"]
+script = ExtResource("7_ttjfh")
+nodes = Array[ExtResource("6_3knrx")]([SubResource("GatlingUpgrade")])
+id = &"turret_tree"
 
 [resource]
 script = ExtResource("2_lpyx0")
+square_foundation = true
+texture = ExtResource("building_art")
+destroyed_texture = ExtResource("ruins_art")
+visual_scale = Vector2(0.45, 0.45)
+visual_offset = Vector2(0.0, 0.0)
+destroyed_visual_shift = Vector2(0, -33.3)
 max_health = 300.0
 modules = Array[int]([1])
 construction_cost = 100
+upgrades = SubResource("Resource_jm5yb")
 defenses = Array[ExtResource("3")]([ExtResource("4")])
 id = &"turret"
 display_name = "TURRET"
+description = "Simple turret"

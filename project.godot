@@ -12,8 +12,13 @@ config_version=5
 
 config/name="Battle Duck Survivors"
 run/main_scene="res://scenes/main.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/ui/bootstrap_icon.svg"
+config/icon="res://assets/ui/app_icon.png"
+
+[autoload]
+
+UiFeedback="*res://scripts/ui_feedback.gd"
 
 [display]
 

@@ -1,17 +1,24 @@
-[gd_resource type="Resource" script_class="BuildingData" format=3]
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dtb2400yw2pj4"]
 
-[ext_resource type="Script" path="res://data/types/perk_assignment.gd" id="1_q0h5h"]
+[ext_resource type="Texture2D" path="res://assets/buildings/ruins.png" id="ruins_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/armory.png" id="building_art"]
+[ext_resource type="Script" uid="uid://d2krhggubmjw2" path="res://data/types/defense_data.gd" id="1_o3i5g"]
+[ext_resource type="Script" uid="uid://dkh08pmslt2wc" path="res://data/types/perk_assignment.gd" id="1_q0h5h"]
 [ext_resource type="Resource" path="res://data/perks/damage_training.tres" id="2_6u48b"]
-[ext_resource type="Script" path="res://data/types/building_data.gd" id="3_o3i5g"]
-[ext_resource type="Resource" path="res://data/buildings/armory_tree.tres" id="4_2cvp5"]
+[ext_resource type="Script" uid="uid://bscpj3ppgt7jt" path="res://data/types/building_data.gd" id="3_o3i5g"]
+[ext_resource type="Resource" uid="uid://b8hblu5dwwbbw" path="res://data/buildings/armory_tree.tres" id="4_2cvp5"]
+[ext_resource type="Script" uid="uid://bn2a2ck87cbtk" path="res://data/types/perk_data.gd" id="4_l7m8j"]
 
 [sub_resource type="Resource" id="Assignment_damage"]
 script = ExtResource("1_q0h5h")
 perk = ExtResource("2_6u48b")
-value = 1.0
 
 [resource]
 script = ExtResource("3_o3i5g")
+texture = ExtResource("building_art")
+destroyed_texture = ExtResource("ruins_art")
+visual_scale = Vector2(0.52, 0.52)
+visual_offset = Vector2(0, -38.48)
 max_health = 200.0
 modules = Array[int]([3, 5])
 construction_cost = 120

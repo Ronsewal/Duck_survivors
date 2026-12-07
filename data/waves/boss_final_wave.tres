@@ -1,32 +1,32 @@
-[gd_resource type="Resource" script_class="WaveData" load_steps=7 format=3]
-[ext_resource type="Script" path="res://data/types/wave_data.gd" id="1"]
-[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="2"]
+[gd_resource type="Resource" script_class="WaveData" format=3 uid="uid://dfwbtxqgua6ek"]
+
+[ext_resource type="Script" uid="uid://dpmeusxuprift" path="res://data/types/wave_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://b8hftwpge8rto" path="res://data/types/spawn_event.gd" id="2"]
 [ext_resource type="Resource" path="res://data/enemies/boss.tres" id="3"]
+[ext_resource type="Script" uid="uid://4e6lnktppuwx" path="res://data/types/enemy_data.gd" id="3_uhdi8"]
 [ext_resource type="Resource" path="res://data/enemies/walker.tres" id="4"]
+
 [sub_resource type="Resource" id="Boss"]
 script = ExtResource("2")
-id = &"final_boss"
-enemy = ExtResource("3")
 kind = 3
-start_time = 0.0
+enemy = ExtResource("3")
 end_time = 0.0
-count = 1
 max_total_count = 1
-spawn_group = &"north"
+id = &"final_boss"
+
 [sub_resource type="Resource" id="Reinforcements"]
 script = ExtResource("2")
-id = &"final_reinforcements"
 enemy = ExtResource("4")
+spawn_group = &"south"
 start_time = 10.0
-end_time = 60.0
 interval = 10.0
 count = 3
 max_total_count = 18
-spawn_group = &"south"
+id = &"final_reinforcements"
+
 [resource]
 script = ExtResource("1")
-id = &"boss_final_wave"
-display_name = "Outpost Breaker"
-spawn_duration = 60.0
 max_alive_enemies = 40
 events = Array[ExtResource("2")]([SubResource("Boss"), SubResource("Reinforcements")])
+id = &"boss_final_wave"
+display_name = "Outpost Breaker"

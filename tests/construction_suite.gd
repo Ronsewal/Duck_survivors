@@ -54,7 +54,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(upgraded.initial_upgrades == [&"armory_training_1"], "Runtime upgrade collections cannot change scene presets")
 	check.call(ruins.runtime_destroyed and not TargetRegistry.eligible(ruins.health) and ruins.physics_body.collision_layer == 0, "Initially destroyed buildings start without collision or aggro")
 	check.call(farm.health.state.level == 0 and free.health.state.level == 1, "Empty building slots start at level zero; built presets start at level one")
-	player.position = farm.position + Vector2(0, 100)
+	player.global_position = farm.global_position
 	await settle(tree)
 	check.call(service.build(farm, 0) == &"BUILD_DAY_ONLY", "Night rejects construction")
 	service.set_phase(ConstructionService.Phase.CLEANUP)
@@ -67,7 +67,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	farm.unlock_wave = 1
 	player.position = Vector2(1280, 1800)
 	check.call(service.build(farm, 0) == &"BUILD_TOO_FAR", "Construction commands enforce interaction distance")
-	player.position = farm.position + Vector2(0, 100)
+	player.global_position = farm.global_position
 	player.health.receive(DamageEvent.new(10000, HealthComponent.Team.ENEMY))
 	check.call(service.build(farm, 0) == &"BUILD_ALIVE_ONLY", "Ghost cannot construct or sell")
 	check.call(player.try_revive(), "Construction fixture revives safely outside the footprint")
@@ -77,8 +77,6 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	player.position = farm.position
 	await settle(tree)
 	check.call(service.build_error(farm).is_empty(), "Daytime construction allows the living player inside the footprint")
-	player.position = farm.position + Vector2(0, 100)
-	await settle(tree)
 	var foreign := BuildingSlot.new()
 	foreign.building = farm.building
 	check.call(service.build(foreign, 0) == &"BUILD_INVALID_SLOT", "Commands cannot purchase a foreign slot or choose a different building type")
@@ -102,6 +100,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	service.set_phase(ConstructionService.Phase.NIGHT)
 	check.call(player.test_move(Transform2D(0, farm.position + Vector2(0, 100)), Vector2(0, -100)), "Night restores building collision for the player")
 	service.set_phase(ConstructionService.Phase.DAY)
+	player.global_position = farm.global_position
 	check.call(TargetRegistry.eligible(farm.health) and farm.get_node("Hitbox").collision_layer == 32, "New construction becomes a registered damage target")
 	farm.health.receive(DamageEvent.new(10, HealthComponent.Team.ENEMY))
 	check.call(farm.health.state.health == 140 and free.health.state.health == 150, "Damage to a built slot does not affect another slot of the same type")
@@ -114,6 +113,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	service.set_phase(ConstructionService.Phase.NIGHT)
 	check.call(service.sell(farm, farm.transaction_revision) == &"BUILD_DAY_ONLY", "Night also rejects selling an existing building")
 	service.set_phase(ConstructionService.Phase.DAY)
+	player.global_position = farm.global_position
 	var old_price: int = farm.building.construction_cost
 	farm.building.construction_cost = 999
 	check.call(service.sell(farm, farm.transaction_revision).is_empty() and service.wallet.balance == 200, "Sale refunds the recorded paid amount rather than the current template price")
@@ -134,20 +134,20 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(not TargetRegistry.eligible(farm.health) and level.navigation.walkable(farm.position), "Destroyed construction loses aggro and navigation blocking")
 	check.call(service.sell(farm, farm.transaction_revision).is_empty() and service.wallet.balance == 200, "Destroyed ordinary building can be sold for its actual investment")
 	for item: BuildingSlot in [free, paid, ruins]:
-		player.position = item.position + Vector2(0, 100)
+		player.global_position = item.global_position
 		await settle(tree)
 		var before: int = service.wallet.balance
 		var investment: int = item.invested_coins
 		check.call(service.sell(item, item.transaction_revision).is_empty() and service.wallet.balance == before + investment, "Preset %s refunds exactly %d historical coins" % [item.slot_id, investment])
 	check.call(service.wallet.balance == 260, "Free presets create no currency; explicit paid presets refund once")
-	player.position = hq.position + Vector2(0, 140)
+	player.global_position = hq.global_position
 	check.call(service.sell(hq, hq.transaction_revision) == &"BUILD_HQ_NO_SELL", "Headquarters is protected from sale")
 	service.wallet.exchange(-service.wallet.balance)
-	player.position = farm.position + Vector2(0, 100)
+	player.global_position = farm.global_position
 	await settle(tree)
 	check.call(service.build(farm, farm.transaction_revision) == &"BUILD_NO_COINS" and not farm.is_built(), "Insufficient funds leave both slot and balance unchanged")
 	service.wallet.exchange(200)
-	player.position = passthrough.position + Vector2(0, 100)
+	player.global_position = passthrough.global_position
 	await settle(tree)
 	check.call(service.build(passthrough, 0).is_empty(), "Data can configure a walkable building")
 	await settle(tree)
@@ -155,7 +155,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var damage_shape := passthrough.get_node("Hitbox").get_child(0) as CollisionShape2D
 	check.call((damage_shape.shape as RectangleShape2D).size == Vector2(40, 30), "Building hitbox is independent of movement footprint and graphics")
 	await ui_checks(tree, level, farm, check)
-	player.position = farm.position + Vector2(0, 100)
+	player.global_position = farm.global_position
 	service.set_phase(ConstructionService.Phase.DAY)
 	hq.health.receive(DamageEvent.new(10000, HealthComponent.Team.ENEMY))
 	check.call(level.defeated and service.phase == ConstructionService.Phase.ENDED and not ui.is_open(), "HQ defeat closes construction and ends its command authority immediately")
@@ -181,12 +181,16 @@ static func ui_checks(tree: SceneTree, level: Node2D, farm: BuildingSlot, check:
 	var ui: ConstructionPanel = level.construction_ui
 	var player: PlayerController = level.player
 	var service: ConstructionService = level.construction
-	player.position = farm.position + Vector2(0, 100)
+	var edge: float = farm.building.footprint.y / 2
+	player.global_position = farm.to_global(Vector2(0, edge + 1))
+	await settle(tree)
+	check.call(not ui.is_open(), "Standing just outside the footprint does not open construction")
+	player.global_position = farm.to_global(Vector2(0, edge - 1))
 	Input.action_press("move_right")
 	level.joystick.begin(0, Vector2(200, 900))
 	level.joystick.update_pointer(Vector2(260, 900))
 	await settle(tree)
-	check.call(ui.is_open() and ui.selected == farm, "Entering an unlocked zone automatically opens its construction menu")
+	check.call(ui.is_open() and ui.selected == farm, "Stepping inside the footprint automatically opens construction")
 	check.call(player.input_enabled and level.joystick.enabled and level.joystick.active_pointer == 0 and Input.is_action_pressed("move_right"), "Automatic opening preserves keyboard and continuous joystick input")
 	check.call(ui.get_node_or_null("Backdrop") == null and ui.get_node_or_null("Panel/Content/Actions/Close") == null, "Construction has neither a closing backdrop nor a close button")
 	player.reset_input()
@@ -195,21 +199,19 @@ static func ui_checks(tree: SceneTree, level: Node2D, farm: BuildingSlot, check:
 	var balance: int = service.wallet.balance
 	ui.action.pressed.emit()
 	check.call(farm.is_built() and service.wallet.balance == balance and ui.is_open(), "Rapid second UI tap cannot sell a purchase, and the menu stays open")
-	var edge: float = farm.building.footprint.y / 2
-	player.position = farm.position + Vector2(0, edge + service.map.data.building_interaction_distance + 1)
+	player.global_position = farm.to_global(Vector2(0, edge + 1))
 	await settle(tree)
-	check.call(ui.is_open() and service.sell_error(farm).is_empty(), "Close margin retains the menu and command admission just outside the opening radius")
+	check.call(ui.is_open() and service.sell_error(farm).is_empty(), "Close margin retains the menu and command admission just outside the footprint")
 	player.position.y += service.map.data.building_interaction_close_margin
 	await settle(tree)
 	check.call(not ui.is_open(), "Leaving the close margin automatically hides construction")
 	player.position.y -= service.map.data.building_interaction_close_margin
 	await settle(tree)
 	check.call(not ui.is_open(), "The hysteresis band does not reopen a dismissed menu")
-	player.position = farm.position + Vector2(0, 100)
-	await settle(tree)
 	service.set_phase(ConstructionService.Phase.NIGHT)
 	check.call(not ui.is_open(), "Changing to night immediately closes construction")
 	service.set_phase(ConstructionService.Phase.DAY)
+	player.global_position = farm.global_position
 	await settle(tree)
 	check.call(ui.is_open(), "Beginning day inside a zone automatically restores construction")
 	level.pause_controller.set_reason(&"pause", true)
@@ -233,7 +235,7 @@ static func ui_checks(tree: SceneTree, level: Node2D, farm: BuildingSlot, check:
 	check.call(ui.is_open(), "Reviving inside the zone automatically restores construction")
 	farm.unlock_wave = service.wave + 1
 	await settle(tree)
-	check.call(not farm.visible and not ui.is_open() and farm.interaction_radius == 0, "Future slots hide the platform, zone and menu")
+	check.call(not farm.visible and not ui.is_open(), "Future slots hide the platform and menu")
 	service.set_wave(farm.unlock_wave)
 	await settle(tree)
 	check.call(farm.visible and ui.is_open(), "Unlocking the current zone automatically reveals its menu")

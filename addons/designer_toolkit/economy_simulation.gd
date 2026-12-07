@@ -11,6 +11,7 @@ static func simulate(map: LevelMap, economy: EconomyData, actions: Array[Diction
 		return report
 	var balance := map.data.starting_coins if map.data.starting_coins >= 0 else economy.starting_coins
 	var slots: Dictionary[StringName, Dictionary] = {}
+	var headquarters_id: StringName
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
 		if slot.building == null or slot.slot_id.is_empty() or slots.has(slot.slot_id):
 			report.issues.append("Invalid or duplicate building slot %s" % slot.name)
@@ -18,6 +19,9 @@ static func simulate(map: LevelMap, economy: EconomyData, actions: Array[Diction
 		var owned := slot.initial_state != BuildingSlot.InitialState.EMPTY
 		slots[slot.slot_id] = {"slot": slot, "state": slot.initial_state,
 			"cost": slot.initial_paid_coins if owned else 0, "upgrades": slot.initial_upgrades.duplicate()}
+		if slot.building.is_headquarters():
+			headquarters_id = slot.slot_id
+	var headquarters: Dictionary = slots.get(headquarters_id, {})
 	var waves := map.data.wave_sequence.waves
 	var last_wave: int = map.data.wave_sequence.final_wave_from()
 	for action: Dictionary in actions:
@@ -33,7 +37,14 @@ static func simulate(map: LevelMap, economy: EconomyData, actions: Array[Diction
 		for action: Dictionary in actions:
 			if int(action.get("wave", 0)) != number or int(action.get("operation", -1)) == Operation.DESTROY:
 				continue
-			_apply_transaction(action, slots, row, report.issues)
+			if headquarters.get("state", BuildingSlot.InitialState.BUILT) == BuildingSlot.InitialState.EMPTY and StringName(action.get("slot", "")) != headquarters_id:
+				report.issues.append("Wave %d, %s: build HQ first" % [number, action.get("slot", "unknown slot")])
+				continue
+			var hq_upgrades: Array[StringName] = headquarters.upgrades if not headquarters.is_empty() else []
+			_apply_transaction(action, slots, hq_upgrades, row, report.issues)
+		if headquarters.get("state", BuildingSlot.InitialState.BUILT) == BuildingSlot.InitialState.EMPTY:
+			report.issues.append("Wave %d cannot start until HQ is built" % number)
+			break
 		for action: Dictionary in actions:
 			if int(action.get("wave", 0)) != number or int(action.get("operation", -1)) != Operation.DESTROY:
 				continue
@@ -84,7 +95,7 @@ static func _production(data: BuildingData) -> int:
 	return data.production_per_night if BuildingData.Module.PRODUCTION in data.modules else 0
 
 
-static func _apply_transaction(action: Dictionary, slots: Dictionary[StringName, Dictionary], row: Dictionary, issues: PackedStringArray) -> void:
+static func _apply_transaction(action: Dictionary, slots: Dictionary[StringName, Dictionary], hq_upgrades: Array[StringName], row: Dictionary, issues: PackedStringArray) -> void:
 	var id := StringName(action.get("slot", ""))
 	var prefix := "Wave %d, %s: " % [row.wave, id]
 	if not slots.has(id):
@@ -92,7 +103,7 @@ static func _apply_transaction(action: Dictionary, slots: Dictionary[StringName,
 		return
 	var state := slots[id]
 	var slot: BuildingSlot = state.slot
-	if int(row.wave) < slot.unlock_wave:
+	if not slot.is_unlocked(int(row.wave), hq_upgrades):
 		issues.append(prefix + "slot is locked")
 		return
 	var balance: int = row.start - row.build - row.upgrade + row.refund

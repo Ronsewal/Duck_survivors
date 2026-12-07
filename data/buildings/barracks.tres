@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://data/types/building_data.gd" id="building"]
+[ext_resource type="Script" path="res://data/types/garrison_data.gd" id="garrison"]
+[ext_resource type="Resource" path="res://data/soldiers/guard.tres" id="guard"]
+[ext_resource type="Texture2D" path="res://assets/buildings/armory.png" id="building_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/ruins.png" id="ruins_art"]
+
+[sub_resource type="Resource" id="Garrison"]
+script = ExtResource("garrison")
+soldier = ExtResource("guard")
+
+[resource]
+script = ExtResource("building")
+id = &"barracks"
+display_name = "BARRACKS"
+description = "BARRACKS_DESCRIPTION"
+footprint = Vector2(116, 90)
+texture = ExtResource("building_art")
+destroyed_texture = ExtResource("ruins_art")
+destroyed_visual_shift = Vector2(0, -33.3)
+visual_scale = Vector2(0.4, 0.4)
+visual_offset = Vector2(0, -18)
+max_health = 220.0
+construction_cost = 100
+modules = Array[int]([7])
+garrison = SubResource("Garrison")

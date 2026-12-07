@@ -3,6 +3,27 @@
 [ext_resource type="Script" path="res://data/types/ability_data.gd" id="ability"]
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
 [ext_resource type="Texture2D" path="res://assets/abilities/starting/uzi.png" id="icon"]
+[ext_resource type="Script" path="res://data/types/weapon_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/uzi.svg" id="weapon"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/projectiles.svg" id="shots"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/uzi_dual.svg" id="dual_weapon"]
+
+[sub_resource type="Resource" id="weapon_art"]
+script = ExtResource("art")
+texture = ExtResource("weapon")
+offset = Vector2(3, 0)
+sprite_scale = 0.5
+
+[sub_resource type="Resource" id="dual_weapon_art"]
+script = ExtResource("art")
+texture = ExtResource("dual_weapon")
+offset = Vector2(3, 0)
+sprite_scale = 0.5
+
+[sub_resource type="AtlasTexture" id="projectile"]
+atlas = ExtResource("shots")
+region = Rect2(0, 0, 64, 64)
+filter_clip = true
 
 [sub_resource type="Resource" id="rank_1"]
 script = ExtResource("level")
@@ -42,6 +63,7 @@ knockback = 32
 amount = 2
 muzzle_spacing = 12
 spread_degrees = 3
+weapon_art = SubResource("dual_weapon_art")
 
 [resource]
 script = ExtResource("ability")
@@ -50,8 +72,10 @@ requires_line_of_sight = true
 armory_affix = "UZI_AFFIX"
 armory_affix_description = "UZI_AFFIX_DESC"
 icon = ExtResource("icon")
+weapon_art = SubResource("weapon_art")
+projectile_texture = SubResource("projectile")
 projectile_color = Color(0.66, 0.95, 0.63, 1)
-projectile_radius = 2.3
+projectile_radius = 5.5
 id = &"starter_uzi"
 display_name = "START_UZI"
 description = "START_UZI_DESC"

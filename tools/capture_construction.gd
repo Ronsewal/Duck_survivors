@@ -36,7 +36,7 @@ func click(point: Vector2) -> void:
 func capture(suffix: String) -> void:
 	await frames()
 	await RenderingServer.frame_post_draw
-	var path := "res://.tools/b01a_%dx%d_%s.png" % [root.size.x, root.size.y, suffix]
+	var path := "res://.tools/construction_card_%dx%d_%s.png" % [root.size.x, root.size.y, suffix]
 	if root.get_texture().get_image().save_png(path) != OK:
 		push_error("Cannot save construction screenshot")
 	print("Screenshot: ", path)
@@ -59,7 +59,7 @@ func _run() -> void:
 	level.player.set_physics_process(false)
 	level.player.camera.position_smoothing_enabled = false
 	var farm := level.get_node("Map/Objects/Farm") as BuildingSlot
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	level.player.camera.reset_smoothing()
 	level.player.camera.force_update_scroll()
 	await frames(8)
@@ -71,6 +71,10 @@ func _run() -> void:
 		return
 	await capture("preparation")
 	if not require(ui.is_open() and ui.selected == farm and level.player.input_enabled and level.joystick.enabled, "Entering a day zone must open the panel without disabling movement"):
+		return
+	var compact_rect := ui.panel.get_global_rect()
+	var viewport := root.get_visible_rect()
+	if not require(viewport.encloses(compact_rect) and compact_rect.size.x < viewport.size.x and is_equal_approx(compact_rect.get_center().x, viewport.get_center().x), "The construction card must fit and be centered in the portrait viewport"):
 		return
 	# A world gesture outside the compact panel continues to move the player.
 	var origin := Vector2(240, 650)
@@ -97,30 +101,44 @@ func _run() -> void:
 		return
 	press.pressed = false
 	root.push_input(press, true)
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	await frames()
 	await capture("buy_ru")
 	TranslationServer.set_locale("en")
 	await capture("buy_en")
 	TranslationServer.set_locale("ru")
 	await frames()
+	var starting_balance: int = level.construction.wallet.balance
+	var construction_cost := farm.building.construction_cost
 	var action_point: Vector2 = ui.action.get_global_rect().get_center()
 	await click(action_point)
 	await click(action_point)
-	if not require(farm.is_built() and level.construction.wallet.balance == 120 and ui.selected == farm and level.joystick.active_pointer == -1, "GUI build must debit once despite rapid duplicate taps"):
+	if not require(farm.is_built() and level.construction.wallet.balance == starting_balance - construction_cost and ui.selected == farm and level.joystick.active_pointer == -1, "GUI build must debit once despite rapid duplicate taps"):
 		return
 	await capture("built")
+	var scroll := ui.get_node("Panel/Content/Scroll") as ScrollContainer
+	if not require(ui.upgrade_list.visible and not ui.sell.visible and not scroll.visible, "The farm must start with a collapsed card and separate access to its multiple upgrades"):
+		return
+	await create_timer(0.45).timeout
+	await click(ui.upgrade_list.get_global_rect().get_center())
+	if not require(scroll.visible and ui.panel.size.y > compact_rect.size.y and not ui.sell.visible, "Upgrades must expand the card and keep the sale out of the upgrade list"):
+		return
+	await capture("upgrades")
+	await click(ui.more.get_global_rect().get_center())
+	if not require(ui.sell.visible and ui.sell.text == ui.tr("BUILD_SELL") % construction_cost, "Details must show the exact sale refund"):
+		return
+	await capture("details")
 	await create_timer(0.65).timeout
-	await click(action_point)
-	if not require(not farm.is_built() and level.construction.wallet.balance == 200, "GUI sale must refund exactly the purchase price"):
+	await click(ui.sell.get_global_rect().get_center())
+	if not require(not farm.is_built() and level.construction.wallet.balance == starting_balance, "GUI sale must refund exactly the purchase price"):
 		return
 	await capture("sold")
-	level.construction.wallet.exchange(-200)
+	level.construction.wallet.exchange(-starting_balance)
 	await frames()
-	if not require(ui.action.disabled, "Insufficient coins must disable the build button"):
+	if not require(ui.action.disabled and ui.reason.text == ui.tr("BUILD_CARD_MISSING_COINS") % construction_cost, "Insufficient coins must disable building and display the exact shortfall"):
 		return
 	await capture("no_coins")
-	level.construction.wallet.exchange(200)
+	level.construction.wallet.exchange(starting_balance)
 	# Hysteresis retains selection until the shared closing margin is exceeded.
 	var edge: float = farm.building.footprint.y * 0.5
 	var distance: float = level.map.data.building_interaction_distance
@@ -133,10 +151,10 @@ func _run() -> void:
 	await frames()
 	if not require(ui.selected != farm, "Leaving the closing margin must hide the slot panel"):
 		return
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	farm.unlock_wave = 3
 	await frames(12)
-	if not require(not farm.visible and ui.selected != farm and farm.interaction_radius == 0 and not farm.preview_selected, "Locked slots, their zones and preview must remain hidden"):
+	if not require(not farm.visible and ui.selected != farm and not farm.preview_selected, "Locked slots and their previews must remain hidden"):
 		return
 	await capture("locked")
 	farm.unlock_wave = 1
@@ -150,6 +168,19 @@ func _run() -> void:
 	level.pause_controller.set_reason(&"capture", false)
 	await frames()
 	if not require(ui.selected == farm, "Resuming inside a zone must reopen construction"):
+		return
+	var hq := level.get_node("Map/Objects/Hq") as BuildingSlot
+	level.player.global_position = hq.global_position
+	await frames()
+	if not require(ui.selected == hq and ui.quick_upgrade.visible and not ui.upgrade_list.visible and not scroll.visible, "A single available headquarters upgrade must be actionable from the collapsed card"):
+		return
+	await capture("quick_upgrade")
+	var wallet_before_upgrade: int = level.construction.wallet.balance
+	var first_upgrade := hq.building.upgrades.nodes[0]
+	var quick_point := ui.quick_upgrade.get_global_rect().get_center()
+	await click(quick_point)
+	await click(quick_point)
+	if not require(hq.health.state.purchased_upgrades == [first_upgrade.id] and level.construction.wallet.balance == wallet_before_upgrade - first_upgrade.cost, "Rapid quick-upgrade taps must buy just the displayed upgrade"):
 		return
 	await click(phase_toggle.get_global_rect().get_center())
 	if not require(level.construction.phase == ConstructionService.Phase.NIGHT and level.weapon.enabled, "Combat sandbox switch must close preparation and restore abilities"):

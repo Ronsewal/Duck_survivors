@@ -26,12 +26,19 @@ enum HealthBar { AUTO, ALWAYS, HIDDEN }
 @export var separation_strength: float = 0.7
 @export var can_attack_player: bool = true
 @export var can_attack_buildings: bool = true
-@export_group("Contact damage (player only)")
+@export_group("Contact damage (hero and soldiers)")
 @export var contact_damage_enabled: bool = false
 @export var contact_damage: float = 3.0
 @export var contact_interval: float = 0.8
 @export_group("Presentation")
+## Icon beside this enemy's count in the wave preparation HUD.
+@export var preview_icon: Texture2D
 @export var sprite: Texture2D
+@export var sprite_frames: SpriteFrames
+@export var mirror_facing := true
+@export_range(0, 12, 0.1) var bob_height := 2.0
+@export var shadow_radii := Vector2(18, 9)
+@export var shadow_offset := Vector2(2, 5)
 @export_range(0.01, 10.0, 0.01, "or_greater") var sprite_scale: float = 1.0
 @export var sprite_offset: Vector2
 @export var preview_color: Color = Color("a0ac77")

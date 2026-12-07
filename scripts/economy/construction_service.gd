@@ -13,7 +13,9 @@ var map: LevelMap
 var phase: Phase = Phase.DAY
 var wave: int = 1
 var slots: Array[BuildingSlot] = []
+var _headquarters: BuildingSlot
 var _busy: bool = false
+var _tutorial_slots: Array[BuildingSlot] = []
 
 
 func configure(level_map: LevelMap, actor: PlayerController) -> void:
@@ -25,6 +27,9 @@ func configure(level_map: LevelMap, actor: PlayerController) -> void:
 	wallet = CoinWallet.new(starting_coins)
 	for slot: BuildingSlot in map.find_children("*", "BuildingSlot", true, false):
 		slots.append(slot)
+		if slot.building != null and slot.building.is_headquarters():
+			_headquarters = slot
+	_refresh_slot_visibility()
 	economy = EconomyService.new()
 	add_child(economy)
 	economy.configure(self)
@@ -34,13 +39,17 @@ func configure(level_map: LevelMap, actor: PlayerController) -> void:
 func set_phase(value: Phase) -> bool:
 	if (_busy and value != Phase.ENDED) or phase == Phase.ENDED:
 		return false
-	if phase == Phase.DAY and value in [Phase.NIGHT, Phase.CLEANUP] and player.life_state == PlayerController.LifeState.ALIVE:
-		var point := NightPlacement.nearest_free_position(map, player, slots)
-		if not point.is_finite():
+	if phase == Phase.DAY and value in [Phase.NIGHT, Phase.CLEANUP]:
+		if tutorial_target() != null:
 			return false
-		if not point.is_equal_approx(player.global_position):
-			player.global_position = point
-			player.camera.reset_smoothing()
+		if player.life_state == PlayerController.LifeState.ALIVE:
+			var point := NightPlacement.nearest_free_position(map, player, slots)
+			if not point.is_finite():
+				return false
+			if not point.is_equal_approx(player.global_position):
+				player.global_position = point
+				player.camera.reset_smoothing()
+		_tutorial_slots.clear()
 	var entering_day: bool = value == Phase.DAY and phase != Phase.DAY
 	phase = value
 	if value in [Phase.NIGHT, Phase.CLEANUP]:
@@ -56,7 +65,58 @@ func set_wave(value: int) -> void:
 	if _busy or phase == Phase.ENDED:
 		return
 	wave = maxi(1, value)
+	_refresh_slot_visibility()
 	changed.emit()
+
+
+func slot_is_unlocked(slot: BuildingSlot) -> bool:
+	return (slot == _headquarters or headquarters_to_build() == null) and _meets_unlock_requirements(slot)
+
+
+func headquarters_to_build() -> BuildingSlot:
+	if is_instance_valid(_headquarters) and _headquarters.runtime_state == BuildingSlot.InitialState.EMPTY:
+		return _headquarters
+	return null
+
+
+func _meets_unlock_requirements(slot: BuildingSlot) -> bool:
+	var upgrades: Array[StringName] = []
+	if is_instance_valid(_headquarters) and _headquarters.health != null:
+		upgrades = _headquarters.health.state.purchased_upgrades
+	return slot.is_unlocked(wave, upgrades)
+
+
+func _refresh_slot_visibility() -> void:
+	for slot: BuildingSlot in slots:
+		slot.visible = slot_is_unlocked(slot)
+
+
+func enable_build_tutorial(farm_id: StringName, turret_id: StringName) -> bool:
+	var farm: BuildingSlot
+	var turret: BuildingSlot
+	for slot: BuildingSlot in slots:
+		if slot.slot_id == farm_id:
+			farm = slot
+		elif slot.slot_id == turret_id:
+			turret = slot
+	if farm == null or turret == null or not _meets_unlock_requirements(farm) or not _meets_unlock_requirements(turret):
+		return false
+	_tutorial_slots.assign([farm, turret])
+	return true
+
+
+func build_tutorial_active() -> bool:
+	return not _tutorial_slots.is_empty()
+
+
+func tutorial_target() -> BuildingSlot:
+	var headquarters := headquarters_to_build()
+	if headquarters != null:
+		return headquarters
+	for slot: BuildingSlot in _tutorial_slots:
+		if not slot.is_built():
+			return slot
+	return null
 
 
 func complete_wave(expected_wave: int, reward_override: int = -1) -> bool:
@@ -95,8 +155,16 @@ func interaction_error(slot: BuildingSlot, distance_margin: float = 0.0) -> Stri
 		return &"BUILD_ALIVE_ONLY"
 	if slot.distance_to(player.global_position) > map.data.building_interaction_distance + distance_margin:
 		return &"BUILD_TOO_FAR"
-	if wave < slot.unlock_wave:
-		return &"BUILD_LOCKED"
+	if not slot_is_unlocked(slot):
+		if slot != _headquarters and headquarters_to_build() != null:
+			return &"BUILD_HQ_FIRST"
+		return &"BUILD_LOCKED" if slot.required_hq_upgrade.is_empty() else &"BUILD_UNLOCK_HQ"
+	if build_tutorial_active():
+		var target := tutorial_target()
+		if target == null:
+			return &"TUTORIAL_BATTLE"
+		if slot != target:
+			return &"TUTORIAL_BUILD_LOCKED"
 	return &""
 
 
@@ -135,6 +203,8 @@ func build(slot: BuildingSlot, expected_revision: int) -> StringName:
 	_busy = true
 	var cost: int = slot.building.construction_cost
 	var committed: bool = wallet.exchange(-cost, slot._construct.bind(cost), &"construction", slot.slot_id)
+	if committed and slot == _headquarters:
+		_refresh_slot_visibility()
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"
@@ -220,6 +290,8 @@ func purchase_upgrade(slot: BuildingSlot, node_id: StringName, expected_revision
 	_busy = true
 	var paid: int = slot.building.upgrades.get_node_data(node_id).cost
 	var committed := wallet.exchange(-paid, slot._purchase_upgrade.bind(node_id, paid), &"upgrade", slot.slot_id)
+	if committed and slot == _headquarters:
+		_refresh_slot_visibility()
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"
@@ -238,6 +310,10 @@ func reset_error(slot: BuildingSlot, node_id: StringName) -> StringName:
 	for purchased: StringName in slot.health.state.purchased_upgrades:
 		if purchased not in removed:
 			remaining.append(purchased)
+	if slot == _headquarters:
+		for other: BuildingSlot in slots:
+			if other.runtime_state != BuildingSlot.InitialState.EMPTY and other.required_hq_upgrade in removed:
+				return &"UPGRADE_HQ_SLOTS_OCCUPIED"
 	if not slot.upgrade_configuration(remaining).validate().is_empty():
 		return &"UPGRADE_INVALID"
 	return &""
@@ -253,6 +329,8 @@ func reset_upgrade(slot: BuildingSlot, node_id: StringName, expected_revision: i
 	var refund := slot.reset_refund(removed)
 	_busy = true
 	var committed := wallet.exchange(refund, slot._reset_upgrade.bind(removed, refund), &"refund", slot.slot_id)
+	if committed and slot == _headquarters:
+		_refresh_slot_visibility()
 	_busy = false
 	changed.emit()
 	return &"" if committed else &"BUILD_BUSY"

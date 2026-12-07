@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AttackData" format=3]
+[ext_resource type="Texture2D" path="res://assets/projectiles/enemy_bullet.png" id="projectile_art"]
 [ext_resource type="Script" path="res://data/types/attack_data.gd" id="1"]
 [resource]
 script = ExtResource("1")
+projectile_texture = ExtResource("projectile_art")
+projectile_radius = 14.4
 id = &"boss_ranged"
 kind = 1
 damage = 30.0

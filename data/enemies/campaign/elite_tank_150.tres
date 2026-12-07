@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EliteModifier" format=3]
+
+[ext_resource type="Script" path="res://data/types/elite_modifier.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+health_multiplier = 1.5
+id = &"campaign_elite_tank_150"
+display_name = "Elite tank (150% health)"

@@ -7,6 +7,13 @@ var _targets: Dictionary[int, HealthComponent] = {}
 var _buckets: Dictionary[Vector2i, Array] = {}
 var player: HealthComponent
 var maximum_radius: float = 0.0
+var _positions: Dictionary[int, Vector2] = {}
+var _previous_positions: Dictionary[int, Vector2] = {}
+var _maximum_motion: float = 0.0
+
+
+func _ready() -> void:
+	process_physics_priority = 5
 
 
 func register(target: HealthComponent) -> void:
@@ -14,6 +21,7 @@ func register(target: HealthComponent) -> void:
 	if _targets.has(key):
 		return
 	_targets[key] = target
+	_positions[key] = target.global_position
 	if target.category == HealthComponent.Category.PLAYER:
 		player = target
 	target.tree_exiting.connect(_unregister.bind(key), CONNECT_ONE_SHOT)
@@ -22,6 +30,8 @@ func register(target: HealthComponent) -> void:
 
 func _unregister(key: int) -> void:
 	_targets.erase(key)
+	_positions.erase(key)
+	_previous_positions.erase(key)
 	if not is_instance_valid(player) or player.get_instance_id() == key:
 		player = null
 	# Queries can run before the next physics reindex, so remove cached references now.
@@ -36,6 +46,13 @@ func _unregister(key: int) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_previous_positions = _positions.duplicate()
+	_maximum_motion = 0.0
+	for key: int in _targets:
+		var target := _targets[key]
+		if eligible(target):
+			_positions[key] = target.global_position
+			_maximum_motion = maxf(_maximum_motion, previous_position(target).distance_to(target.global_position))
 	_reindex()
 
 
@@ -45,7 +62,7 @@ func _reindex() -> void:
 	for target: HealthComponent in _targets.values():
 		if not eligible(target):
 			continue
-		maximum_radius = maxf(maximum_radius, target.target_radius)
+		maximum_radius = maxf(maximum_radius, maxf(target.target_radius, hit_radius(target)))
 		var cell := Vector2i((target.global_position / CELL_SIZE).floor())
 		if not _buckets.has(cell):
 			_buckets[cell] = []
@@ -54,6 +71,19 @@ func _reindex() -> void:
 
 static func eligible(target: Variant) -> bool:
 	return is_instance_valid(target) and target is HealthComponent and target.is_inside_tree() and target.is_alive() and target.targetable
+
+
+static func hit_radius(target: HealthComponent) -> float:
+	var enemy := target.get_parent() as EnemyController
+	return enemy.data.hitbox_radius if enemy != null else target.target_radius
+
+
+func previous_position(target: HealthComponent) -> Vector2:
+	return _previous_positions.get(target.get_instance_id(), target.global_position)
+
+
+func swept_enemies(center: Vector2, radius: float) -> Array[HealthComponent]:
+	return nearby(center, radius + maximum_radius + _maximum_motion, HealthComponent.Category.ENEMY, HealthComponent.Team.ENEMY)
 
 
 func targets(categories: int, team: int) -> Array[HealthComponent]:

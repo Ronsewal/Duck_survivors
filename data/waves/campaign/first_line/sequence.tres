@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WaveSequenceData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_sequence_data.gd" id="sequence"]
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Resource" path="res://data/waves/campaign/first_line/wave_01.tres" id="wave_01"]
+[ext_resource type="Resource" path="res://data/waves/campaign/first_line/wave_02.tres" id="wave_02"]
+[ext_resource type="Resource" path="res://data/waves/campaign/first_line/wave_03.tres" id="wave_03"]
+[ext_resource type="Resource" path="res://data/waves/campaign/first_line/wave_04.tres" id="wave_04"]
+[ext_resource type="Resource" path="res://data/waves/campaign/first_line/wave_05.tres" id="wave_05"]
+
+[resource]
+script = ExtResource("sequence")
+waves = Array[ExtResource("wave")]([ExtResource("wave_01"), ExtResource("wave_02"), ExtResource("wave_03"), ExtResource("wave_04"), ExtResource("wave_05")])
+id = &"first_line_sequence"
+display_name = "CAMPAIGN_FIRST_LINE"

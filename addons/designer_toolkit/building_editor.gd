@@ -63,6 +63,14 @@ func build_tabs() -> void:
 	caption(modules, "Healing configuration")
 	resource_picker(modules, "HealingData", building.healing, func(value: Resource) -> void: _change(building, "healing", value))
 	add_button(modules, "Edit weapon mounts in Inspector", func() -> void: EditorInterface.inspect_object(building, "defenses"))
+	caption(modules, "Garrison configuration")
+	resource_picker(modules, "GarrisonData", building.garrison, func(value: Resource) -> void:
+		_change(building, "garrison", value)
+		rebuild_tabs.call_deferred())
+	if building.garrison != null:
+		if not building.garrison.is_built_in():
+			_watch(building.garrison)
+		add_fields(modules, building.garrison, ["soldier_limit", "replacement_interval", "soldier"])
 	var graph_tab := tab("Upgrades")
 	resource_picker(graph_tab, "UpgradeTree", building.upgrades, func(value: Resource) -> void:
 		_change(building, "upgrades", value)
@@ -93,7 +101,7 @@ func build_tabs() -> void:
 	links.building = building
 	links.history = plugin.get_undo_redo()
 	tab("Perks").add_child(links)
-	add_fields(tab("Visuals"), building, ["texture", "destroyed_texture", "visual_scale", "visual_offset", "preview_color"])
+	add_fields(tab("Visuals"), building, ["texture", "destroyed_texture", "sprite_frames", "visual_scale", "visual_offset", "shadow_offset", "shadow_radii", "preview_color"])
 	var test := tab("Test")
 	preview_canvas = Control.new()
 	preview_canvas.custom_minimum_size.y = 200
@@ -117,23 +125,25 @@ func _save_to(path: String) -> Error:
 		return ERR_INVALID_DATA
 	var err := super._save_to(path)
 	if err == OK:
-		err = _save_tree_edits()
+		err = _save_linked_edits()
 		if err != OK:
-			status.text = "Could not save an edited upgrade resource: %s" % error_string(err)
+			status.text = "Could not save an edited building resource: %s" % error_string(err)
 	return err
 
 
-func _save_tree_edits() -> Error:
-	var tree := (selected as BuildingData).upgrades
+func _save_linked_edits() -> Error:
+	var building := selected as BuildingData
+	var resources: Array[Resource] = [building.garrison]
+	var tree := building.upgrades
 	if tree != null:
-		var resources: Array[Resource] = [tree]
+		resources.append(tree)
 		resources.append_array(tree.nodes)
-		for item in resources:
-			if item != null and not item.is_built_in() and modified.has(item.resource_path):
-				var err := ResourceSaver.save(item)
-				if err != OK:
-					return err
-				modified.erase(item.resource_path)
+	for item: Resource in resources:
+		if item != null and not item.is_built_in() and modified.has(item.resource_path):
+			var err := ResourceSaver.save(item)
+			if err != OK:
+				return err
+			modified.erase(item.resource_path)
 	return OK
 
 
@@ -171,9 +181,10 @@ func _draw_preview() -> void:
 	for sector in sectors:
 		preview_canvas.draw_arc(center, maxf(0.1, sector.radius * scale_factor), sector.start, sector.end, 64, Color.SKY_BLUE, 1, true)
 	preview_canvas.draw_rect(Rect2(center - data.footprint * scale_factor / 2, data.footprint * scale_factor), data.preview_color)
-	if data.texture != null:
-		var image_size := data.texture.get_size() * data.visual_scale * scale_factor
-		preview_canvas.draw_texture_rect(data.texture, Rect2(center + data.visual_offset * scale_factor - image_size / 2, image_size), false)
+	var picture := ActorSprite.preview_texture(data.texture, data.sprite_frames, &"built")
+	if picture != null:
+		var image_size := picture.get_size() * data.visual_scale * scale_factor
+		preview_canvas.draw_texture_rect(picture, Rect2(center + data.visual_offset * scale_factor - image_size / 2, image_size), false)
 	preview_canvas.draw_rect(Rect2(center - data.damage_size() * scale_factor / 2, data.damage_size() * scale_factor), Color.GOLD, false, 2)
 
 
@@ -190,7 +201,7 @@ func update_preview() -> void:
 
 
 func launch_sandbox() -> String:
-	var err := _save_tree_edits()
+	var err := _save_linked_edits()
 	if err != OK:
 		return error_string(err)
 	return load("res://addons/designer_toolkit/sandbox_launcher.gd").play({"building": selected})

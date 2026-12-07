@@ -1,6 +1,31 @@
 extends RefCounted
 
 
+static func card_summary(slot: BuildingSlot) -> String:
+	var config := slot.effective_building
+	if slot.runtime_destroyed:
+		return _text("BUILD_STATE_DESTROYED")
+	if BuildingData.Module.PRODUCTION in config.modules:
+		return _text("BUILD_VALUE_PRODUCTION") % ("+%d" % config.production_per_night)
+	if BuildingData.Module.GARRISON in config.modules and config.garrison != null:
+		return _text("BUILD_VALUE_GARRISON_SIZE") % str(config.garrison.soldier_limit)
+	if BuildingData.Module.DEFENSE in config.modules:
+		return _text("BUILD_CARD_DEFENSE")
+	if BuildingData.Module.HEALING in config.modules and config.healing != null:
+		return _text("BUILD_VALUE_HEALING") % _number(config.healing.health_per_second)
+	if BuildingData.Module.RESEARCH in config.modules:
+		return _text("BUILD_CARD_RESEARCH")
+	if BuildingData.Module.PERK in config.modules:
+		return _text("BUILD_VALUE_MODULE_3")
+	var hp := _number(config.max_health)
+	if slot.is_built():
+		var state := slot.health.state
+		hp = _number(state.max_health)
+		if state.health < state.max_health:
+			hp = "%s/%s" % [_number(state.health), hp]
+	return _text("BUILD_CARD_HP") % hp
+
+
 static func summary(slot: BuildingSlot) -> String:
 	var config := slot.effective_building
 	var parameters := _parameters(config)
@@ -82,6 +107,9 @@ static func _parameters(config: BuildingData) -> Dictionary[String, String]:
 	if BuildingData.Module.HEALING in config.modules and config.healing != null:
 		values["BUILD_VALUE_HEALING"] = _number(config.healing.health_per_second)
 		values["BUILD_VALUE_HEAL_RADIUS"] = _number(config.healing.radius)
+	if BuildingData.Module.GARRISON in config.modules and config.garrison != null:
+		values["BUILD_VALUE_GARRISON_SIZE"] = str(config.garrison.soldier_limit)
+		values["BUILD_VALUE_GARRISON_REPLACEMENT"] = _number(config.garrison.replacement_interval)
 	return values
 
 
@@ -144,6 +172,20 @@ static func _perks(config: BuildingData, graph: UpgradeTree, bought: Array[Strin
 
 
 static func _perk(perk: PerkData, value: float, graph: UpgradeTree, bought: Array[StringName], source_active: bool) -> String:
+	var line := perk_description(perk, value)
+	var missing := PackedStringArray()
+	for required: StringName in perk.required_upgrades:
+		if required not in bought:
+			var node := graph.get_node_data(required) if graph != null else null
+			missing.append(_name(node) if node != null else String(required))
+	if not missing.is_empty():
+		line += " · " + _text("BUILD_VALUE_PERK_REQUIRES") % ", ".join(missing)
+	elif not source_active:
+		line += " · " + _text("PERK_SOURCE_OFF")
+	return line
+
+
+static func perk_description(perk: PerkData, value: float) -> String:
 	var adjustment := _number(value)
 	match perk.operation:
 		PerkData.Operation.FLAT:
@@ -160,15 +202,6 @@ static func _perk(perk: PerkData, value: float, graph: UpgradeTree, bought: Arra
 	]
 	if perk.local_radius > 0.0:
 		line += " · " + _text("BUILD_VALUE_PERK_RADIUS") % _number(perk.local_radius)
-	var missing := PackedStringArray()
-	for required: StringName in perk.required_upgrades:
-		if required not in bought:
-			var node := graph.get_node_data(required) if graph != null else null
-			missing.append(_name(node) if node != null else String(required))
-	if not missing.is_empty():
-		line += " · " + _text("BUILD_VALUE_PERK_REQUIRES") % ", ".join(missing)
-	elif not source_active:
-		line += " · " + _text("PERK_SOURCE_OFF")
 	return line
 
 

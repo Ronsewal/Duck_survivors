@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CampaignMap" format=3]
+
+[ext_resource type="Script" path="res://data/types/campaign_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/maps/campaign/triple_assault.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "triple_assault"
+title_key = "CAMPAIGN_TRIPLE_ASSAULT"
+scene = ExtResource("2")
+wave_count = 8
+milestone_waves = PackedInt32Array(4, 7)
+repeat_win_tokens = 16

@@ -2,12 +2,17 @@ extends RefCounted
 
 
 static func run(tree: SceneTree, check: Callable) -> void:
-	var settings_path := "user://combat_display_test_%d.cfg" % OS.get_process_id()
+	var settings := LocaleSettings.initialize(tree)
+	var previous := settings.enabled(LocaleSettings.DAMAGE_NUMBERS)
+	settings.set_preference(LocaleSettings.DAMAGE_NUMBERS, true)
 	var main_scene := preload("res://scenes/main.tscn")
 	var main := main_scene.instantiate()
-	var menu_toggle := main.get_node("Margin/Content/DamageNumbers") as CheckButton
-	menu_toggle.set("settings_path", settings_path)
 	tree.root.add_child(main)
+	var menu_settings := main.get_node("Settings") as SettingsPanel
+	var menu_toggle := menu_settings.get_node("%DamageNumbers") as CheckButton
+	main.get_node("%MenuButton").pressed.emit()
+	main.get_node("Margin/Content/SettingsButton").pressed.emit()
+	check.call(menu_toggle.is_visible_in_tree(), "Damage numbers setting is available from the main menu")
 	check.call(menu_toggle.button_pressed, "Damage numbers start enabled without a saved preference")
 	check.call(TranslationServer.get_translation_object("ru").get_message(menu_toggle.text) == "Показывать цифры урона", "Damage toggle has Russian interface text")
 	check.call(TranslationServer.get_translation_object("en").get_message(menu_toggle.text) == "Show damage numbers", "Damage toggle has English interface text")
@@ -15,9 +20,10 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	main.free()
 
 	var level := preload("res://scenes/core_level.tscn").instantiate()
-	var pause_toggle := level.get_node("HUD/Layout/Pause/Center/Panel/Content/DamageNumbers") as CheckButton
-	pause_toggle.set("settings_path", settings_path)
 	tree.root.add_child(level)
+	var pause_settings := level.get_node("HUD/Layout/Pause/Settings") as SettingsPanel
+	var pause_toggle := pause_settings.get_node("%DamageNumbers") as CheckButton
+	var settings_button := level.get_node("HUD/Layout/Pause/Center/Panel/Content/SettingsButton") as Button
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
 	check.call(not pause_toggle.button_pressed, "A new playable level loads the setting saved in the main menu")
@@ -28,7 +34,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	if normal == null:
 		check.call(false, "Damage presentation fixture spawns a normal enemy")
 		level.free()
-		DirAccess.remove_absolute(settings_path)
+		settings.set_preference(LocaleSettings.DAMAGE_NUMBERS, previous)
 		return
 	normal.simulation_enabled = false
 	var elite_data := walker_data.duplicate() as EnemyData
@@ -48,8 +54,11 @@ static func run(tree: SceneTree, check: Callable) -> void:
 
 	var pause_button := level.get_node("HUD/Layout/Header/Row/Pause") as Button
 	pause_button.pressed.emit()
+	settings_button.pressed.emit()
 	check.call(tree.paused and pause_toggle.is_visible_in_tree() and pause_toggle.can_process(), "Damage numbers can be toggled during the gameplay pause")
 	pause_toggle.button_pressed = true
+	pause_settings.get_node("%Back").pressed.emit()
+	check.call(tree.paused and not pause_settings.is_visible_in_tree(), "Closing settings returns to pause without resuming the game")
 	level.pause_controller.resume_manual()
 	normal.health.receive(DamageEvent.new(0, HealthComponent.Team.ALLY))
 	check.call(numbers.get_child_count() == 0, "Zero damage does not show a number")
@@ -57,10 +66,12 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	var number := numbers.get_child(0) as DamageNumber if numbers.get_child_count() > 0 else null
 	check.call(number != null and actual == 3.5 and number.amount == actual, "Re-enabling shows actual health lost after armor")
 	pause_button.pressed.emit()
+	settings_button.pressed.emit()
 	pause_toggle.button_pressed = false
 	await tree.process_frame
 	check.call(numbers.get_child_count() == 0, "Turning off numbers clears labels that were already visible")
 	pause_toggle.button_pressed = true
+	pause_settings.get_node("%Back").pressed.emit()
 	level.pause_controller.resume_manual()
 	var remaining := normal.health.state.health
 	normal.health.receive(DamageEvent.new(100000, HealthComponent.Team.ALLY))
@@ -77,4 +88,4 @@ static func run(tree: SceneTree, check: Callable) -> void:
 		check.call(numbers.get_child_count() == 0, "Visible damage numbers clean themselves up in game time")
 	level.queue_free()
 	await tree.process_frame
-	DirAccess.remove_absolute(settings_path)
+	settings.set_preference(LocaleSettings.DAMAGE_NUMBERS, previous)

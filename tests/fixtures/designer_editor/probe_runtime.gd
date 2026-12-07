@@ -31,7 +31,7 @@ func _run() -> void:
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
 	level.player.set_physics_process(false)
-	level.player.global_position = slot.global_position + Vector2(0, 100)
+	level.player.global_position = slot.global_position
 	var panel: ConstructionPanel = level.construction_ui
 	for locale: String in ["ru", "en"]:
 		TranslationServer.set_locale(locale)
@@ -41,9 +41,15 @@ func _run() -> void:
 		if not panel.is_open() or panel.selected != slot:
 			_fail("The authored building did not open its construction panel in %s" % locale)
 			return
-		if not _has_label(panel, authored["upgrade"]) or not _has_label(panel, authored["perk"]):
+		panel.more.pressed.emit()
+		var perk_visible := _has_label(panel, authored["perk"])
+		if panel.upgrade_list.visible:
+			panel.upgrade_list.pressed.emit()
+		if not _has_label(panel, authored["upgrade"]) or not perk_visible:
 			_fail("The construction panel did not show the editor-authored upgrade and perk in %s" % locale)
 			return
+		var expanded_button := panel.upgrade_list if panel.upgrade_list.visible else panel.more
+		expanded_button.pressed.emit()
 		print("TOOLKIT RUNTIME PASS Authored upgrade and perk shown in ", locale)
 	level.queue_free()
 	await process_frame

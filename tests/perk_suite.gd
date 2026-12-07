@@ -23,6 +23,13 @@ static func settle(tree: SceneTree) -> void:
 	await tree.process_frame
 
 
+static func tab_text(tab: Control) -> String:
+	var lines := PackedStringArray()
+	for child: Node in tab.find_children("*", "Label", true, false):
+		lines.append((child as Label).text)
+	return "\n".join(lines)
+
+
 static func run(tree: SceneTree, check: Callable) -> void:
 	var damage := definition(&"shared_training")
 	var percent := definition(&"percent_training")
@@ -101,7 +108,22 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	check.call(old_snapshot.damage > pistol.owner_stats.resolve(&"damage", base), "Already-created attack snapshots retain pre-destruction damage")
 	check.call(mount.owner_stats.resolve(&"damage", 10) == 10, "Destruction also disables the explicit turret bonus immediately")
 	check.call(perks.sources.size() == 9 and perks.source_text().contains(TranslationServer.translate("PERK_SOURCE_OFF")), "Destroyed sources remain enumerated in pause and Sandbox")
+	var details := level.get_node("HUD/Layout/Pause/Center/Panel/Content/Details") as TabContainer
+	level.pause_controller.set_reason(&"pause", true)
+	await settle(tree)
+	check.call(details.get_tab_count() == 3 and details.is_visible_in_tree(), "Pause displays Stats, Abilities and Perks tabs")
+	check.call(tab_text(details.get_node("Stats")).contains(TranslationServer.translate("PAUSE_STAT_HEALTH")), "Stats tab shows the player's health")
+	details.current_tab = 1
+	var damage_text: String = TranslationServer.translate("DAMAGE_VALUE") % pistol.owner_stats.resolve(&"damage", base)
+	check.call(tab_text(details.get_current_tab_control()).contains(damage_text), "Abilities tab shows the current damage without the destroyed source's bonus")
+	details.current_tab = 2
+	var destroyed_text: String = TranslationServer.translate("BUILD_STATE_DESTROYED")
+	var perk_list := tab_text(details.get_current_tab_control())
+	check.call(perk_list.contains(String(armory.slot_id)) and perk_list.contains(destroyed_text), "Perks tab lists the destroyed building and its status")
 	armory.restore()
+	await settle(tree)
+	check.call(not tab_text(details.get_current_tab_control()).contains(destroyed_text), "Perks tab updates after the source is restored while paused")
+	level.pause_controller.reset()
 	check.call(is_equal_approx(pistol.owner_stats.resolve(&"damage", base), old_snapshot.damage), "Restoration returns exact stats without duplicate bonuses")
 	armory._sell()
 	check.call(pistol.owner_stats.resolve(&"damage", base) == base + 3, "Sale immediately removes perks")
@@ -209,7 +231,8 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.pause_controller.set_reason(&"pause", true)
 	await settle(tree)
 	check.call(hero.ghost_remaining == remaining, "Pause freezes perk-driven Ghost timing")
-	check.call(level.get_node("HUD/Layout/Pause").visible and not level._perk_label.text.is_empty(), "Pause displays the perk source list")
+	details.current_tab = 2
+	check.call(details.is_visible_in_tree() and not tab_text(details.get_current_tab_control()).is_empty(), "Pause displays the perk sources during Ghost")
 	level.pause_controller.reset()
 	# Resource roundtrip preserves definition sharing and assignment values.
 	var path: String = "user://b04_assignment_test.tres"

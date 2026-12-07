@@ -38,8 +38,13 @@ func _draw() -> void:
 	_draw_radius(center, player.collision_radius * scale_value, Color("f0b46b"))
 	_draw_radius(center, player.hitbox_radius * scale_value, Color("80d4be"))
 	_draw_radius(center, player.pickup_radius * scale_value, Color("83aaff"))
-	var muzzle := center + player.weapon_offset * scale_value
-	draw_line(center, muzzle, Color(1, 1, 1, 0.6))
+	var mount := center + player.weapon_offset * scale_value
+	var art := player.weapon_art
+	if art != null and art.texture != null:
+		var dimensions := art.texture.get_size() * art.sprite_scale * scale_value
+		draw_texture_rect(art.texture, Rect2(mount + art.offset * scale_value - dimensions / 2, dimensions), false)
+	var muzzle := mount + player.muzzle_offset * scale_value
+	draw_line(mount, muzzle, Color(1, 1, 1, 0.6))
 	draw_circle(muzzle, 3, Color.WHITE)
 
 

@@ -10,6 +10,7 @@ var remaining_bounces: int = 0
 var bounce_range: float = 0.0
 var global_ricochet: bool = false
 var impact_area := Vector4.ZERO
+var impact_area_texture: Texture2D
 var homing_strength: float = 0.0
 var homing_target: HealthComponent
 var target_filter: Callable
@@ -20,14 +21,25 @@ var effects: Array[EffectSnapshot] = []
 var effects_system: EffectSystem
 var color: Color = Color("f6da82")
 var visual_radius: float = 3.0
+var texture: Texture2D
+var trail_texture: Texture2D
+var _settings: LocaleSettings
 var _active_ricochet: bool
 
 
 func _ready() -> void:
 	add_to_group("projectiles")
+	if trail_texture != null:
+		_settings = LocaleSettings.initialize(get_tree())
+		_settings.changed.connect(_on_setting_changed)
 	if target_filter.is_valid():
 		event.target_filter = target_filter
 	queue_redraw()
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == LocaleSettings.EFFECTS:
+		queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -55,6 +67,7 @@ func _physics_process(delta: float) -> void:
 			from = hit.position
 			if not _can_hit(target):
 				continue
+			_show_impact(from)
 			var id: int = target.get_instance_id()
 			if effects_system != null:
 				effects_system.impact(from, event, effects, target, _hit_targets)
@@ -80,15 +93,23 @@ func _physics_process(delta: float) -> void:
 						finish = from + direction * from.distance_to(finish)
 						queue_redraw()
 					continue
-		elif effects_system != null:
-			effects_system.impact(hit.position, event, effects, null, _hit_targets)
-			_spawn_impact_area(hit.position)
+		else:
+			_show_impact(hit.position)
+			if effects_system != null:
+				effects_system.impact(hit.position, event, effects, null, _hit_targets)
+				_spawn_impact_area(hit.position)
 		global_position = hit.position
 		queue_free()
 		return
 	global_position = finish
 	if remaining_lifetime <= 0:
 		queue_free()
+
+
+func _show_impact(point: Vector2) -> void:
+	var stage := get_parent().get_parent() as Node2D
+	if texture != null and stage != null:
+		ArtFeedback.burst(stage, preload("res://assets/effects/impact_spark.png"), stage.to_local(point), direction.angle(), 0.35)
 
 
 func _steer(travel_time: float) -> void:
@@ -142,6 +163,15 @@ func _nearest_target(point: Vector2) -> HealthComponent:
 
 
 func _draw() -> void:
+	if texture != null:
+		var size := texture.get_size()
+		size *= visual_radius * 2.0 / maxf(1, maxf(size.x, size.y))
+		draw_set_transform(Vector2.ZERO, direction.angle())
+		if trail_texture != null and _settings != null and _settings.enabled(LocaleSettings.EFFECTS):
+			var trail_size := trail_texture.get_size() * 0.3
+			draw_texture_rect(trail_texture, Rect2(Vector2(-232, -64) * 0.3, trail_size), false)
+		draw_texture_rect(texture, Rect2(-size / 2, size), false)
+		return
 	if visual_radius > 4:
 		draw_circle(Vector2.ZERO, visual_radius + 3, Color(color, 0.25))
 		draw_circle(Vector2.ZERO, visual_radius, color)

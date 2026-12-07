@@ -2,6 +2,16 @@ class_name EffectSystem
 extends Node2D
 ## Timers advance in simulation time. Each target owns its status and source records.
 
+signal ability_sampled(id: StringName, metric: StringName, value: int)
+
+const STATUS_ICONS := {
+	EffectData.Kind.BURNING: preload("res://assets/effects/status_burning.png"),
+	EffectData.Kind.POISON: preload("res://assets/effects/status_poison.png"),
+	EffectData.Kind.STUN: preload("res://assets/effects/status_stun.png"),
+	EffectData.Kind.SLOW: preload("res://assets/effects/status_slow.png"),
+	EffectData.Kind.ARMOR_REDUCTION: preload("res://assets/effects/status_armor_reduction.png"),
+}
+
 class Status:
 	extends RefCounted
 	var stacks: int = 1
@@ -9,6 +19,7 @@ class Status:
 	var source: DamageEvent
 	var remaining: float
 	var next_tick: float
+	var poison_sources: Dictionary[String, DamageEvent] = {}
 
 class TargetEffects:
 	extends RefCounted
@@ -18,19 +29,28 @@ class TargetEffects:
 var registry: TargetRegistry
 var rng := RandomNumberGenerator.new()
 var _targets: Dictionary[int, TargetEffects] = {}
+var _settings: LocaleSettings
 
 
 func _ready() -> void:
 	process_physics_priority = -100
+	_settings = LocaleSettings.initialize(get_tree())
+	_settings.changed.connect(_settings_changed)
 
 
-func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], direct_target: HealthComponent = null, hit_ids: Dictionary = {}) -> void:
+func _settings_changed(key: StringName) -> void:
+	if key == LocaleSettings.EFFECTS:
+		queue_redraw()
+
+
+func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], direct_target: HealthComponent = null, hit_ids: Dictionary = {}) -> bool:
 	var explosion: EffectSnapshot
 	for effect: EffectSnapshot in effects:
 		if effect.kind == EffectData.Kind.EXPLOSION and _applies(effect):
 			explosion = effect
 			break
 	if explosion != null:
+		var direct_hit := false
 		var team: int = HealthComponent.Team.ENEMY if event.source_team == HealthComponent.Team.ALLY else HealthComponent.Team.ALLY
 		for target: HealthComponent in registry.nearby(point, explosion.radius + registry.maximum_radius, event.allowed_categories, team):
 			if target.global_position.distance_to(point) <= explosion.radius + target.target_radius:
@@ -38,28 +58,32 @@ func impact(point: Vector2, event: DamageEvent, effects: Array[EffectSnapshot], 
 				if explosion.overrides_attack_damage:
 					blast.damage = explosion.amount
 				blast.damage *= 1 - target.resistance(EffectData.Kind.EXPLOSION)
-				_apply_once(target, blast, effects, point, hit_ids)
-		var flash := ExplosionFlash.new()
-		flash.position = to_local(point)
-		flash.radius = explosion.radius
-		add_child(flash)
-	elif direct_target != null:
-		_apply_once(direct_target, event, effects, point, hit_ids)
+				if _apply_once(target, blast, effects, point, hit_ids) and target == direct_target:
+					direct_hit = true
+		if _settings.enabled(LocaleSettings.EFFECTS):
+			var flash := ExplosionFlash.new()
+			flash.position = to_local(point)
+			flash.radius = explosion.radius
+			add_child(flash)
+		return direct_hit
+	if direct_target != null:
+		return _apply_once(direct_target, event, effects, point, hit_ids)
+	return false
 
 
-func _apply_once(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2, hit_ids: Dictionary) -> void:
+func _apply_once(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2, hit_ids: Dictionary) -> bool:
 	if hit_ids.has(target.get_instance_id()) or (event.target_filter.is_valid() and not event.target_filter.call(target)):
-		return
+		return false
 	hit_ids[target.get_instance_id()] = true
-	_apply(target, event, effects, point)
+	return _apply(target, event, effects, point)
 
 
-func _apply(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2) -> void:
+func _apply(target: HealthComponent, event: DamageEvent, effects: Array[EffectSnapshot], point: Vector2) -> bool:
 	if not TargetRegistry.eligible(target) or target.team == event.source_team or (target.category & event.allowed_categories) == 0 or not target.damage_enabled or target.invulnerability_remaining > 0:
-		return
+		return false
 	target.receive(event)
 	if not target.last_hit_accepted or not target.is_alive():
-		return
+		return target.last_hit_accepted
 	# Resource order is deterministic: a debuff affects subsequent effects in this hit.
 	for effect: EffectSnapshot in effects:
 		if effect.kind == EffectData.Kind.EXPLOSION or not _applies(effect):
@@ -82,6 +106,7 @@ func _apply(target: HealthComponent, event: DamageEvent, effects: Array[EffectSn
 				_add_status(target, event, effect, factor)
 		if not target.is_alive():
 			break
+	return true
 
 
 func _applies(effect: EffectSnapshot) -> bool:
@@ -105,7 +130,7 @@ func _add_status(target: HealthComponent, source: DamageEvent, effect: EffectSna
 		target.died.connect(_on_target_died.bind(id))
 	var key := str(effect.kind)
 	if effect.kind not in [EffectData.Kind.POISON, EffectData.Kind.STUN]:
-		key += "/%d/%s" % [source.source_instance_id, source.source_id]
+		key += "/" + source.source_key()
 	var status: Status = active.statuses.get(key)
 	if status == null:
 		status = Status.new()
@@ -124,6 +149,13 @@ func _add_status(target: HealthComponent, source: DamageEvent, effect: EffectSna
 		snapshot.duration = maxf(snapshot.duration, status.remaining)
 	status.effect = snapshot
 	status.source = source.snapshot()
+	if effect.kind == EffectData.Kind.POISON:
+		var source_key := source.source_key()
+		var previous: DamageEvent = status.poison_sources.get(source_key)
+		status.source.damage = effect.amount * factor
+		if previous != null:
+			status.source.damage += previous.damage
+		status.poison_sources[source_key] = status.source
 	status.remaining = snapshot.duration
 	if effect.kind in [EffectData.Kind.SLOW, EffectData.Kind.ARMOR_REDUCTION, EffectData.Kind.STUN]:
 		_refresh_target(active)
@@ -196,6 +228,9 @@ func _physics_process(delta: float) -> void:
 				while status.next_tick <= 0.000001 and TargetRegistry.eligible(target):
 					var tick := DamageEvent.new(status.effect.amount, status.source.source_team, status.source.source_id)
 					tick.source_instance_id = status.source.source_instance_id
+					tick.source_display_name = status.source.source_display_name
+					if status.poison_sources.size() > 1:
+						tick.source_contributions.assign(status.poison_sources.values())
 					tick.allowed_categories = status.source.allowed_categories
 					target.receive(tick)
 					status.next_tick += status.effect.interval
@@ -215,26 +250,19 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
+	if not _settings.enabled(LocaleSettings.EFFECTS):
+		return
 	for active: TargetEffects in _targets.values():
 		if not TargetRegistry.eligible(active.target):
 			continue
 		var center := to_local(active.target.global_position)
 		var radius := active.target.target_radius
-		var point := center + Vector2(0, -radius - 7)
 		var drawn := {}
 		for status: Status in active.statuses.values():
-			if drawn.has(status.effect.kind):
+			if drawn.has(status.effect.kind) or not STATUS_ICONS.has(status.effect.kind):
 				continue
 			drawn[status.effect.kind] = true
-			match status.effect.kind:
-				EffectData.Kind.BURNING:
-					draw_circle(point, 5, Color("e8a35a"))
-					draw_circle(point + Vector2(0, -4), 3, Color("f6d38c"))
-				EffectData.Kind.POISON:
-					draw_circle(point + Vector2(8, 0), 4, Color("9ace66"))
-				EffectData.Kind.STUN:
-					draw_arc(point, 9, 0, TAU, 16, Color("ffe080"), 2)
-				EffectData.Kind.SLOW:
-					draw_arc(center, radius + 4, 0, TAU, 24, Color("88cee8"), 2)
-				EffectData.Kind.ARMOR_REDUCTION:
-					draw_line(point + Vector2(-8, -4), point + Vector2(-8, 4), Color("d58fca"), 3)
+		var point := center + Vector2(-11 * drawn.size(), -radius - 22)
+		for kind: EffectData.Kind in drawn:
+			draw_texture_rect(STATUS_ICONS[kind], Rect2(point, Vector2(22, 22)), false)
+			point.x += 22

@@ -23,6 +23,7 @@ var require_sight: bool
 var exclude: Array[RID]
 var swing_angle: float
 var knockback_collisions: int
+var area_texture: Texture2D
 var _beam_source: AutoWeapon
 var _next_pulse: float
 var _struck: Dictionary = {}
@@ -69,6 +70,7 @@ func configure_impact(shot: Projectile, area: Vector4) -> void:
 	event.damage = area.z
 	event.critical_chance = 0.0
 	color = shot.color
+	area_texture = shot.impact_area_texture
 	radius = area.x
 	remaining = area.y
 	interval = area.w
@@ -207,4 +209,7 @@ func _draw() -> void:
 			draw_line(Vector2.ZERO, direction * 20, color, 5)
 	else:
 		draw_circle(Vector2.ZERO, radius, Color(color, 0.18))
+		if area_texture != null:
+			var extent := Vector2.ONE * radius
+			draw_texture_rect(area_texture, Rect2(-extent, extent * 2.0), false)
 		draw_arc(Vector2.ZERO, radius, 0, TAU, 48, color, 2)

@@ -19,6 +19,8 @@ func check(condition: bool, description: String) -> void:
 
 
 func _run() -> void:
+	var settings_path := "user://test_runner_settings_%d.json" % OS.get_process_id()
+	LocaleSettings.initialize(self, settings_path)
 	check(ProjectSettings.get_setting("rendering/renderer/rendering_method") == "gl_compatibility", "Compatibility renderer")
 	check(ProjectSettings.get_setting("display/window/size/viewport_width") == 1080, "Portrait width")
 	check(ProjectSettings.get_setting("display/window/size/viewport_height") == 1920, "Portrait height")
@@ -43,11 +45,21 @@ func _run() -> void:
 		check(main.theme != null, "Shared theme loads")
 		check(TranslationServer.get_locale().begins_with("ru"), "Russian is the default locale")
 		check(main.tr("BOOTSTRAP_STATUS") == "Проект инициализирован", "Russian translation loads")
-		var language: Button = main.get_node("Margin/Content/Language") as Button
-		language.pressed.emit()
+		main.get_node("%MenuButton").pressed.emit()
+		main.get_node("Margin/Content/SettingsButton").pressed.emit()
+		var settings_panel: Control = main.get_node("Settings")
+		settings_panel.get_node("%English").pressed.emit()
 		check(main.tr("BOOTSTRAP_STATUS") == "Project initialized", "Language button switches to English")
-		language.pressed.emit()
+		var output: Array = []
+		var exit_code := OS.execute(OS.get_executable_path(), [
+			"--headless", "--path", ProjectSettings.globalize_path("res://"), "--script",
+			"res://tests/fixtures/settings_restart.gd", "--", settings_path,
+		], output, true)
+		check(exit_code == 0 and "SETTINGS RESTORED" in str(output), "A fresh game process opens the menu with the saved language")
+		settings_panel.get_node("%Russian").pressed.emit()
 		check(main.tr("QUIT_BUTTON") == "Выйти", "Language button switches back to Russian")
+		root.go_back_requested.emit()
+		check(not settings_panel.visible and main.get_node("Margin").visible, "System Back returns from settings to the main menu")
 		main.queue_free()
 		await process_frame
 	var presets := ConfigFile.new()
@@ -71,17 +83,26 @@ func _run() -> void:
 	await preload("res://tests/delivery_suite.gd").run(self, check)
 	await preload("res://tests/status_effect_suite.gd").run(self, check)
 	await preload("res://tests/level_up_suite.gd").run(self, check)
+	await preload("res://tests/pause_navigation_suite.gd").run(self, check)
+	preload("res://tests/campaign_profile_suite.gd").run(self, check)
+	await preload("res://tests/campaign_navigation_suite.gd").run(self, check)
+	await preload("res://tests/tutorial_hints_suite.gd").run(self, check)
+	await preload("res://tests/ui_feedback_suite.gd").run(self, check)
+	preload("res://tests/settings_suite.gd").run(self, check)
 	await preload("res://tests/ability_stats_suite.gd").run(self, check)
 	await preload("res://tests/construction_suite.gd").run(self, check)
 	await preload("res://tests/construction_transition_suite.gd").run(self, check)
 	await preload("res://tests/building_modules_suite.gd").run(self, check)
+	await preload("res://tests/barracks_suite.gd").run(self, check)
 	await preload("res://tests/defense_suite.gd").run(self, check)
 	await preload("res://tests/upgrade_suite.gd").run(self, check)
 	await preload("res://tests/perk_suite.gd").run(self, check)
 	await preload("res://tests/economy_suite.gd").run(self, check)
 	await preload("res://tests/evolution_suite.gd").run(self, check)
 	await preload("res://tests/evolution_runtime_suite.gd").run(self, check)
+	await preload("res://tests/ability_evolutions_suite.gd").run(self, check)
 	await preload("res://tests/session_suite.gd").run(self, check)
+	await preload("res://tests/session_report_suite.gd").run(self, check)
 	await preload("res://tests/spawn_suite.gd").run(self, check)
 	await preload("res://tests/boss_suite.gd").run(self, check)
 	await preload("res://tests/spawn_variation_suite.gd").run(self, check)
@@ -99,7 +120,10 @@ func _run() -> void:
 	await preload("res://tests/sandbox_suite.gd").run(self, check)
 	await preload("res://tests/wave_analysis_suite.gd").run(self, check)
 	await preload("res://tests/economy_simulation_suite.gd").run(self, check)
+	preload("res://tests/art_pipeline_suite.gd").run(self, check)
 	if "--force-failure" in OS.get_cmdline_user_args():
 		check(false, "Intentional failure verifies the runner exit code")
 	print("RESULT: %d checks, %d failures" % [checks, failures])
+	if FileAccess.file_exists(settings_path):
+		DirAccess.remove_absolute(settings_path)
 	quit(1 if failures > 0 else 0)

@@ -22,11 +22,15 @@ var spawn_source: Dictionary = {}
 var boss_phase: int = 1
 var current_distraction_chance: float = 1.0
 var _target_rng := RandomNumberGenerator.new()
-var _player_in_detection_radius: bool = false
+var _detected_mobile_allies: Dictionary[int, bool] = {}
+var _following_mobile_ally: bool = false
 var _target_timer: float = 0.0
 var _path_timer: float = 0.0
 var _path := PackedVector2Array()
 var _path_index: int = 0
+var _path_target_id: int = 0
+var _path_grid_revision: int = -1
+var _path_sample_position := Vector2.ZERO
 var _knockback := Vector2.ZERO
 
 
@@ -70,7 +74,7 @@ func _ready() -> void:
 
 func refresh_target(reconsider_anchor: bool = true) -> void:
 	var alive_anchor: bool = TargetRegistry.eligible(anchor)
-	if not alive_anchor or (reconsider_anchor and target != registry.player):
+	if not alive_anchor or (reconsider_anchor and not _following_mobile_ally):
 		var nearest: HealthComponent
 		var best_distance: float = INF
 		for candidate: HealthComponent in registry.targets(HealthComponent.Category.BUILDING, HealthComponent.Team.ALLY):
@@ -82,21 +86,50 @@ func refresh_target(reconsider_anchor: bool = true) -> void:
 			anchor = nearest
 	var previous: HealthComponent = target if is_instance_valid(target) else null
 	target = anchor if data.can_attack_buildings else null
-	var player: HealthComponent = registry.player
-	# Track physical entry even while Ghost or outside the building leash.
-	# Eligibility changes inside the radius must not grant another roll.
-	var inside_detection: bool = is_instance_valid(player) and global_position.distance_to(player.global_position) <= data.detection_radius
-	var entered_detection: bool = inside_detection and not _player_in_detection_radius
-	_player_in_detection_radius = inside_detection
-	if data.can_attack_player and data.can_distract and TargetRegistry.eligible(player) and TargetRegistry.eligible(anchor):
-		if inside_detection and anchor.global_position.distance_to(player.global_position) <= data.leash_radius:
-			if previous == player:
-				target = player
-			elif entered_detection and _target_rng.randf() < current_distraction_chance:
-				target = player
-				current_distraction_chance *= data.distraction_decay_multiplier
+	var mobile := _mobile_target(previous)
+	_following_mobile_ally = mobile != null
+	if _following_mobile_ally:
+		target = mobile
 	if target != previous:
 		_path_timer = 0
+
+
+func _mobile_target(previous: HealthComponent) -> HealthComponent:
+	if not data.can_attack_player or not data.can_distract:
+		_detected_mobile_allies.clear()
+		return null
+	var candidates := registry.nearby(global_position, data.detection_radius, HealthComponent.Category.SOLDIER, HealthComponent.Team.ALLY)
+	var player: HealthComponent = registry.player
+	# Track the hero's physical entry even while Ghost.
+	if is_instance_valid(player) and global_position.distance_to(player.global_position) <= data.detection_radius:
+		candidates.append(player)
+	var detected: Dictionary[int, bool] = {}
+	var retained: HealthComponent
+	var best: HealthComponent
+	var best_distance := INF
+	var entered := false
+	var has_anchor := TargetRegistry.eligible(anchor)
+	for candidate: HealthComponent in candidates:
+		var id := candidate.get_instance_id()
+		detected[id] = true
+		if not has_anchor or not TargetRegistry.eligible(candidate) or anchor.global_position.distance_to(candidate.global_position) > data.leash_radius:
+			continue
+		if candidate == previous:
+			retained = candidate
+		var distance := global_position.distance_squared_to(candidate.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best = candidate
+		entered = entered or not _detected_mobile_allies.has(id)
+	_detected_mobile_allies = detected
+	if retained != null:
+		return retained
+	if best != null and _following_mobile_ally:
+		return best
+	if best != null and entered and _target_rng.randf() < current_distraction_chance:
+		current_distraction_chance *= data.distraction_decay_multiplier
+		return best
+	return null
 
 
 func _physics_process(delta: float) -> void:
@@ -130,9 +163,7 @@ func _physics_process(delta: float) -> void:
 			direction = global_position.direction_to(target.global_position)
 		else:
 			if _path_timer <= 0:
-				var approach_range: float = attack.attack_range if clear_line else minf(40, attack.attack_range)
-				_path = navigation.path_to_target(global_position, target, approach_range)
-				_path_index = 1 if _path.size() > 1 else 0
+				_update_path(attack, clear_line)
 				_path_timer = data.path_update_interval
 			while _path_index < _path.size() and global_position.distance_to(_path[_path_index]) < 12:
 				_path_index += 1
@@ -153,6 +184,27 @@ func _physics_process(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector2.ZERO, 1200 * delta)
 	_clamp_to_map()
 	queue_redraw()
+
+
+func _update_path(attack: AttackData, clear_line: bool) -> void:
+	var target_id := target.get_instance_id()
+	# Replanning can pick another side of the same building and reverse a
+	# moving enemy. Keep the approach until it stalls or the layout changes.
+	var progressing := (
+		target.category == HealthComponent.Category.BUILDING
+		and target_id == _path_target_id
+		and navigation.revision == _path_grid_revision
+		and not _path.is_empty()
+		and global_position.distance_to(_path_sample_position) >= 4.0
+	)
+	_path_sample_position = global_position
+	if progressing:
+		return
+	var approach_range: float = attack.attack_range if clear_line else minf(40, attack.attack_range)
+	_path = navigation.path_to_target(global_position, target, approach_range)
+	_path_index = 1 if _path.size() > 1 else 0
+	_path_target_id = target_id
+	_path_grid_revision = navigation.revision
 
 
 func _clamp_to_map() -> void:
@@ -205,8 +257,9 @@ func _draw() -> void:
 	if shows_health_bar():
 		var width := maxf(44, radius * 2)
 		var remaining := clampf(health.state.health / health.state.max_health, 0, 1)
-		draw_rect(Rect2(-width * 0.5 - 1, -radius - 16, width + 2, 7), Color("243b32"))
-		draw_rect(Rect2(-width * 0.5, -radius - 15, width * remaining, 5), Color("d8a67e"))
+		var top := minf(-radius, visual.art_top) if visual != null else -radius
+		draw_rect(Rect2(-width * 0.5 - 1, top - 16, width + 2, 7), Color("243b32"))
+		draw_rect(Rect2(-width * 0.5, top - 15, width * remaining, 5), Color("d8a67e"))
 	if debug_view and TargetRegistry.eligible(target):
 		draw_line(Vector2.ZERO, to_local(target.global_position), Color("dd8e70"), 1)
 		var points := PackedVector2Array()
@@ -220,12 +273,19 @@ func _draw() -> void:
 			return
 		if attack.kind == AttackData.Kind.CHARGE:
 			var remaining := attack.dash_duration() if attack_controller.phase() == EnemyAttack.Phase.WINDUP else attack_controller.charge_remaining
-			var end := attack_controller.attack_direction * attack.charge_speed * remaining
-			draw_line(Vector2.ZERO, end, Color(attack.telegraph_color, 0.35), data.collision_radius * 2)
-			draw_line(Vector2.ZERO, end, attack.telegraph_color, 2)
+			var length := attack.charge_speed * remaining
+			draw_set_transform(Vector2.ZERO, attack_controller.attack_direction.angle())
+			draw_texture_rect_region(preload("res://assets/telegraphs/charge_strip.png"),
+				Rect2(0, -radius, length, radius * 2), Rect2(8, 2, 245, 60), attack.telegraph_color)
 		elif attack.kind in [AttackData.Kind.AREA, AttackData.Kind.SUICIDE]:
 			draw_circle(Vector2.ZERO, attack.area_radius, Color(attack.telegraph_color, 0.14))
-			draw_arc(Vector2.ZERO, attack.area_radius, 0, TAU, 48, attack.telegraph_color, 2)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * (attack.area_radius / 108.0))
+			var ring: Texture2D = preload("res://assets/telegraphs/danger_ring.png")
+			if attack.kind == AttackData.Kind.SUICIDE:
+				ring = preload("res://assets/telegraphs/danger_ring_solid.png")
+			draw_texture(ring, -ring.get_size() / 2, attack.telegraph_color)
 		else:
 			var aim := attack_controller.attack_direction.angle()
-			draw_arc(Vector2.ZERO, radius + 4, aim - 0.7, aim + 0.7, 12, attack.telegraph_color, 3)
+			draw_set_transform(Vector2.ZERO, aim, Vector2.ONE * ((radius + 4) / 108.0))
+			var arc := preload("res://assets/telegraphs/melee_arc.png")
+			draw_texture(arc, -arc.get_size() / 2, attack.telegraph_color)

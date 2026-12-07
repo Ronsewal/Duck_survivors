@@ -4,6 +4,21 @@
 [ext_resource type="Script" path="res://data/types/ability_level_data.gd" id="level"]
 [ext_resource type="Texture2D" path="res://assets/abilities/starting/bazooka.png" id="icon"]
 [ext_resource type="Script" path="res://data/types/effect_data.gd" id="effect"]
+[ext_resource type="Script" path="res://data/types/weapon_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/bazooka.svg" id="weapon"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/projectiles.svg" id="shots"]
+[ext_resource type="Texture2D" path="res://assets/weapons/starting/incendiary_field.svg" id="fire"]
+
+[sub_resource type="Resource" id="weapon_art"]
+script = ExtResource("art")
+texture = ExtResource("weapon")
+offset = Vector2(3, 0)
+sprite_scale = 0.5
+
+[sub_resource type="AtlasTexture" id="projectile"]
+atlas = ExtResource("shots")
+region = Rect2(192, 0, 64, 64)
+filter_clip = true
 
 [sub_resource type="Resource" id="explosion"]
 script = ExtResource("effect")
@@ -59,8 +74,11 @@ requires_line_of_sight = true
 armory_affix = "BAZOOKA_AFFIX"
 armory_affix_description = "BAZOOKA_AFFIX_DESC"
 icon = ExtResource("icon")
+weapon_art = SubResource("weapon_art")
+projectile_texture = SubResource("projectile")
+impact_area_texture = ExtResource("fire")
 projectile_color = Color(1, 0.46, 0.18, 1)
-projectile_radius = 6
+projectile_radius = 12
 id = &"starter_bazooka"
 display_name = "START_BAZOOKA"
 description = "START_BAZOOKA_DESC"

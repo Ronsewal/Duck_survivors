@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="event"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="runner"]
+[ext_resource type="Resource" path="res://data/enemies/tank.tres" id="tank"]
+
+[sub_resource type="Resource" id="walker_north"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 0.8974358974359
+max_total_count = 40
+id = &"first_line_05_walker_north"
+
+[sub_resource type="Resource" id="runner_north"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 40.0
+interval = 2.3333333333333
+max_total_count = 16
+id = &"first_line_05_runner_north"
+
+[sub_resource type="Resource" id="tank_north"]
+script = ExtResource("event")
+kind = 3
+enemy = ExtResource("tank")
+spawn_group = &"north"
+start_time = 5.0
+end_time = 5.0
+max_total_count = 1
+id = &"first_line_05_tank_north"
+
+[resource]
+script = ExtResource("wave")
+spawn_duration = 60.0
+max_alive_enemies = 200
+reward_override = 0
+events = Array[ExtResource("event")]([SubResource("walker_north"), SubResource("runner_north"), SubResource("tank_north")])
+seed = 5
+final_wave = true
+id = &"first_line_05"
+display_name = "Wave 5"

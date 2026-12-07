@@ -52,7 +52,7 @@ func _run() -> void:
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
 	level.player.set_physics_process(false)
-	level.player.position = farm.position + Vector2(0, 100)
+	level.player.global_position = farm.global_position
 	level.player.camera.position_smoothing_enabled = false
 	level.player.camera.reset_smoothing()
 	level.player.camera.force_update_scroll()
@@ -69,7 +69,7 @@ func _run() -> void:
 		TranslationServer.set_locale(locale)
 		await frames(5)
 		var forecast := level.get_node("HUD/Layout/Construction/Status/Content/Forecast") as Label
-		if not require(forecast.text == tr("ECONOMY_FORECAST") % [service.economy.forecast(), service.economy.forecast_reward()], "Forecast must match current production and wave reward configuration"):
+		if not require(not forecast.is_visible_in_tree(), "Preparation hides the income forecast"):
 			return
 		await RenderingServer.frame_post_draw
 		var path := "res://.tools/b05_%dx%d_%s.png" % [root.size.x, root.size.y, locale]

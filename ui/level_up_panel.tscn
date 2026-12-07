@@ -1,6 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/icons/reroll.png" id="reroll_art"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="1"]
+[ext_resource type="Script" path="res://ui/level_up_panel.gd" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.075, 0.14, 0.12, 1)
@@ -13,28 +15,73 @@ content_margin_left = 36.0
 content_margin_top = 36.0
 content_margin_right = 36.0
 content_margin_bottom = 36.0
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.12, 0.22, 0.19, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.46, 0.38, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="CardHover"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.18, 0.31, 0.25, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76, 0.66, 0.4, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
 
 [node name="LevelUp" type="ColorRect"]
+process_mode = 3
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.015, 0.04, 0.03, 0.88)
 theme = ExtResource("1")
+script = ExtResource("2")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 48.0
+offset_bottom = -48.0
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_right = 64
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(900, 0)
+[node name="Panel" type="ScrollContainer" parent="Center"]
 layout_mode = 2
+size_flags_vertical = 4
+follow_focus = true
+horizontal_scroll_mode = 0
 theme_override_styles/panel = SubResource("Panel")
 
 [node name="Content" type="VBoxContainer" parent="Center/Panel"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Center/Panel/Content"]
@@ -52,25 +99,52 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
+theme_override_constants/h_separation = 24
+theme_override_constants/icon_max_width = 84
+theme_override_styles/normal = SubResource("Card")
+theme_override_styles/hover = SubResource("CardHover")
+theme_override_styles/pressed = SubResource("CardHover")
+alignment = 0
 autowrap_mode = 3
+icon_alignment = 0
+expand_icon = true
 
 [node name="Card1" type="Button" parent="Center/Panel/Content"]
 custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
+theme_override_constants/h_separation = 24
+theme_override_constants/icon_max_width = 84
+theme_override_styles/normal = SubResource("Card")
+theme_override_styles/hover = SubResource("CardHover")
+theme_override_styles/pressed = SubResource("CardHover")
+alignment = 0
 autowrap_mode = 3
+icon_alignment = 0
+expand_icon = true
 
 [node name="Card2" type="Button" parent="Center/Panel/Content"]
 custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
+theme_override_constants/h_separation = 24
+theme_override_constants/icon_max_width = 84
+theme_override_styles/normal = SubResource("Card")
+theme_override_styles/hover = SubResource("CardHover")
+theme_override_styles/pressed = SubResource("CardHover")
+alignment = 0
 autowrap_mode = 3
+icon_alignment = 0
+expand_icon = true
 
 [node name="Actions" type="HBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="Reroll" type="Button" parent="Center/Panel/Content/Actions"]
+theme_override_constants/icon_max_width = 37
+icon = ExtResource("reroll_art")
+expand_icon = true
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 size_flags_horizontal = 3

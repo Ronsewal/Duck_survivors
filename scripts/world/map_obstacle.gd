@@ -32,6 +32,8 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	if has_node("Visual"):
+		return
 	var half := size / 2
 	var outline := PackedVector2Array([
 		Vector2(-half.x, -half.y * 0.4), Vector2(-half.x * 0.5, -half.y),

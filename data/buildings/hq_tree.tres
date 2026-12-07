@@ -1,24 +1,31 @@
-[gd_resource type="Resource" script_class="UpgradeTree" format=3]
+[gd_resource type="Resource" script_class="UpgradeTree" format=3 uid="uid://bpks360u77drp"]
 
-[ext_resource type="Script" path="res://data/types/upgrade_node_data.gd" id="1_node"]
-[ext_resource type="Script" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" uid="uid://bwudrtpxet52r" path="res://data/types/upgrade_node_data.gd" id="1_node"]
+[ext_resource type="Script" uid="uid://caq1h0kufjt4k" path="res://data/types/upgrade_tree.gd" id="2_tree"]
+[ext_resource type="Script" uid="uid://d2krhggubmjw2" path="res://data/types/defense_data.gd" id="2_ui7ub"]
+[ext_resource type="Script" uid="uid://dkh08pmslt2wc" path="res://data/types/perk_assignment.gd" id="3_n3i6g"]
+[ext_resource type="Script" uid="uid://bn2a2ck87cbtk" path="res://data/types/perk_data.gd" id="4_tu7sa"]
 
 [sub_resource type="Resource" id="Node_0"]
 script = ExtResource("1_node")
-id = &"hq_walls_1"
 cost = 40
+stat_changes = Dictionary[StringName, float]({
+&"max_health": 150.0
+})
+id = &"hq_walls_1"
 display_name = "UPGRADE_WALLS"
-stat_changes = {&"max_health": 150.0}
 
 [sub_resource type="Resource" id="Node_1"]
 script = ExtResource("1_node")
-id = &"hq_walls_2"
 cost = 60
-display_name = "UPGRADE_HQ_SECOND"
 prerequisites = Array[StringName]([&"hq_walls_1"])
-stat_changes = {&"max_health": 250.0}
+stat_changes = Dictionary[StringName, float]({
+&"max_health": 250.0
+})
+id = &"hq_walls_2"
+display_name = "UPGRADE_HQ_SECOND"
 
 [resource]
 script = ExtResource("2_tree")
-id = &"hq_tree"
 nodes = Array[ExtResource("1_node")]([SubResource("Node_0"), SubResource("Node_1")])
+id = &"hq_tree"

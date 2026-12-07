@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/wave_data.gd" id="wave"]
+[ext_resource type="Script" path="res://data/types/spawn_event.gd" id="event"]
+[ext_resource type="Resource" path="res://data/enemies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://data/enemies/runner.tres" id="runner"]
+
+[sub_resource type="Resource" id="walker_west"]
+script = ExtResource("event")
+enemy = ExtResource("walker")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 1.5217391304348
+max_total_count = 24
+id = &"two_approaches_02_walker_west"
+
+[sub_resource type="Resource" id="runner_west"]
+script = ExtResource("event")
+enemy = ExtResource("runner")
+spawn_group = &"west"
+start_time = 5.0
+end_time = 40.0
+interval = 3.1818181818182
+max_total_count = 12
+id = &"two_approaches_02_runner_west"
+
+[resource]
+script = ExtResource("wave")
+spawn_duration = 60.0
+max_alive_enemies = 200
+reward_override = 0
+events = Array[ExtResource("event")]([SubResource("walker_west"), SubResource("runner_west")])
+seed = 2
+id = &"two_approaches_02"
+display_name = "Wave 2"

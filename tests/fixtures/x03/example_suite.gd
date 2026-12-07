@@ -48,7 +48,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	level.pause_controller.pause_on_focus_loss = false
 	level.pause_controller.reset()
 	level.player.set_physics_process(false)
-	level.player.position = field_turret.position + Vector2(0, 100)
+	level.player.global_position = field_turret.global_position
 	await tree.physics_frame
 	await tree.process_frame
 	check.call(hq.building.is_headquarters() and hq.module_host.production_amount() == hq.building.production_per_night and hq.module_host.production_amount() > 0, "Authored HQ combines defeat conditions with production")
@@ -68,6 +68,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	service.set_phase(ConstructionService.Phase.NIGHT)
 	check.call(field_turret.module_host.is_active(BuildingData.Module.HEALING) and field_turret.module_host.weapons.size() == 1 and field_turret.module_host.weapons[0].enabled, "Authored field repairs activate alongside the retained Defense mount in combat")
 	service.set_phase(ConstructionService.Phase.DAY)
+	level.player.global_position = field_turret.global_position
 	check.call(service.purchase_upgrade(field_turret, &"defense_specialization", field_turret.transaction_revision).is_empty(), "Authored specialization can be purchased after field repairs")
 	check.call(field_turret.effective_building.healing == null and BuildingData.Module.HEALING not in field_turret.effective_building.modules and field_turret.module_host.weapons.size() == 1, "Authored specialization removes Healing and retains Defense")
 	check.call(near_weapon.owner_stats.resolve(&"damage", 10) == 10, "Authored specialization removes the local defense bonus immediately")

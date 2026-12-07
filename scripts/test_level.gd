@@ -214,6 +214,7 @@ func _ready() -> void:
 	add_child(perks)
 	perks.configure(player, construction.slots, weapons, loadout.starting_id)
 	perks.changed.connect(_perks_changed)
+	perks.changed.connect(construction_ui.invalidate_values)
 	var perk_scroll := ScrollContainer.new()
 	perk_scroll.custom_minimum_size = Vector2(0, 300)
 	perk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

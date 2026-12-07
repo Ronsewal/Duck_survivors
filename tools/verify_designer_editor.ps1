@@ -13,7 +13,7 @@ try {
     }
     $probe = Join-Path $project 'addons\toolkit_probe'
     New-Item -ItemType Directory -Path $probe -Force | Out-Null
-    foreach ($name in @('plugin.cfg','probe.gd')) {
+    foreach ($name in @('plugin.cfg','probe.gd','probe_runtime.gd')) {
         Copy-Item -LiteralPath (Join-Path $ProjectRoot "tests\fixtures\designer_editor\$name") -Destination $probe -Force
     }
     $settings = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'project.godot'))
@@ -22,6 +22,8 @@ try {
     Invoke-CheckedProcess -FilePath $engine -Arguments @('--headless','--editor','--path',$project,'--import') -LogName 'designer_probe_import' | Out-Null
     $output = Invoke-CheckedProcess -FilePath $engine -Arguments @('--editor','--single-window','--resolution','1280x900','--path',$project,'res://scenes/maps/core_map.tscn','--quit-after','2500','--','--probe-toolkit') -LogName 'designer_probe' -TimeoutSeconds 160
     if ($output -notmatch 'TOOLKIT RESULT: \d+ checks, 0 failures') { throw 'Designer editor verification did not finish successfully.' }
+    $runtimeOutput = Invoke-CheckedProcess -FilePath $engine -Arguments @('--headless','--path',$project,'--script','res://addons/toolkit_probe/probe_runtime.gd') -LogName 'designer_probe_runtime'
+    if ($runtimeOutput -notmatch 'TOOLKIT RUNTIME RESULT: 2 checks, 0 failures') { throw 'Authored upgrade and perk did not appear in the restarted game.' }
     exit 0
 } catch {
     Write-Error -ErrorAction Continue $_

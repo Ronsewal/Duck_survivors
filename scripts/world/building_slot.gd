@@ -5,6 +5,12 @@ extends Node2D
 
 enum InitialState { EMPTY, BUILT, DESTROYED }
 
+const FOOTPRINT_COLOR := Color("f2d38a")
+const MOVEMENT_COLLISION_COLOR := Color("ff9c7d")
+const DAMAGE_COLLISION_COLOR := Color("86e5cc")
+const ATTACK_RANGE_COLOR := Color("90cbff")
+const PERK_RANGE_COLOR := Color("e2a7ef")
+
 signal destroyed(slot: BuildingSlot, event: DamageEvent)
 signal changed(slot: BuildingSlot)
 signal modifiers_changed(slot: BuildingSlot)
@@ -31,10 +37,19 @@ var runtime_destroyed: bool:
 var highlight: Color = Color.TRANSPARENT
 var interaction_radius: float = 0.0
 var preview_selected: bool = false
+var geometry_preview: bool = false:
+	set(value):
+		if geometry_preview == value:
+			return
+		geometry_preview = value
+		if _geometry_overlay != null:
+			_geometry_overlay.visible = value
+			_geometry_overlay.queue_redraw()
 var zone_conflict: bool = false
 var _hitbox: HitboxComponent
 var _bar: WorldHealthBar
 var _sprite: Sprite2D
+var _geometry_overlay: Node2D
 
 
 func _ready() -> void:
@@ -75,6 +90,12 @@ func _ready() -> void:
 	_sprite.scale = building.visual_scale
 	_sprite.position = building.visual_offset
 	add_child(_sprite)
+	_geometry_overlay = Node2D.new()
+	_geometry_overlay.name = "ConstructionGeometry"
+	_geometry_overlay.z_index = 1
+	_geometry_overlay.visible = geometry_preview
+	_geometry_overlay.draw.connect(_draw_construction_geometry)
+	add_child(_geometry_overlay)
 	for upgrade_id: StringName in initial_upgrades:
 		upgrade_payments.append({"id": upgrade_id, "paid": 0})
 	_recalculate_upgrades()
@@ -91,6 +112,7 @@ func configure_modules(registry: TargetRegistry, projectiles: Node2D, effects: E
 	module_host = BuildingModules.new()
 	add_child(module_host)
 	module_host.configure(self, registry, projectiles, effects, buildings)
+	_watch_weapon_geometry()
 
 
 func restore() -> bool:
@@ -191,6 +213,7 @@ func _sync_state(deferred: bool = true) -> void:
 	if module_host != null:
 		module_host.sync()
 	queue_redraw()
+	_geometry_overlay.queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -278,6 +301,90 @@ func _draw() -> void:
 			draw_line(Vector2.ZERO, weapon.pivot.transform * weapon.muzzle.position, Color("f2d38a"), 8, true)
 
 
+func _watch_weapon_geometry() -> void:
+	for weapon: DefenseWeapon in module_host.weapons:
+		weapon.owner_stats.changed.connect(_geometry_overlay.queue_redraw)
+	_geometry_overlay.queue_redraw()
+
+
+func _draw_construction_geometry() -> void:
+	if not geometry_preview or building == null or runtime_destroyed:
+		return
+	var footprint := Rect2(-building.footprint / 2, building.footprint)
+	_geometry_overlay.draw_rect(footprint, Color(FOOTPRINT_COLOR, 0.09))
+	_geometry_overlay.draw_rect(footprint, FOOTPRINT_COLOR, false, 2, true)
+	if building.blocks_movement:
+		var corners: PackedVector2Array = [
+			footprint.position, Vector2(footprint.end.x, footprint.position.y),
+			footprint.end, Vector2(footprint.position.x, footprint.end.y),
+		]
+		for i: int in corners.size():
+			_geometry_overlay.draw_dashed_line(corners[i], corners[(i + 1) % corners.size()], MOVEMENT_COLLISION_COLOR, 4, 9, true, true)
+	if building.targetable:
+		var size := building.damage_size()
+		_geometry_overlay.draw_rect(Rect2(-size / 2, size), Color(DAMAGE_COLLISION_COLOR, 0.12))
+		var corner_length := minf(size.x, size.y) * 0.2
+		for sign_x: float in [-1.0, 1.0]:
+			for sign_y: float in [-1.0, 1.0]:
+				var corner := size * Vector2(sign_x, sign_y) / 2
+				_geometry_overlay.draw_line(corner, corner - Vector2(sign_x * corner_length, 0), DAMAGE_COLLISION_COLOR, 3, true)
+				_geometry_overlay.draw_line(corner, corner - Vector2(0, sign_y * corner_length), DAMAGE_COLLISION_COLOR, 3, true)
+	# Range checks use world distance and the slot's rotation, independent of its scale.
+	_geometry_overlay.draw_set_transform_matrix(global_transform.affine_inverse() * Transform2D(global_rotation, global_position))
+	var config: BuildingData = effective_building if is_built() else building
+	if BuildingData.Module.DEFENSE in config.modules:
+		for index: int in config.defenses.size():
+			var defense := config.defenses[index]
+			if defense == null or defense.ability == null or defense.ability_level < 1 or defense.ability_level > defense.ability.levels.size():
+				continue
+			var values := defense.ability.levels[defense.ability_level - 1]
+			if values == null:
+				continue
+			var radius := values.attack_range
+			if is_built() and module_host != null and index < module_host.weapons.size():
+				radius = module_host.weapons[index].search_range(values)
+			elif defense.maximum_range > 0:
+				radius = minf(radius, defense.maximum_range)
+			_draw_attack_sector(defense, radius)
+	if BuildingData.Module.PERK in config.modules:
+		var local_radii: Array[float] = []
+		for perk: PerkData in config.perks:
+			_add_local_perk_radius(local_radii, perk)
+		for assignment: PerkAssignment in config.perk_assignments:
+			if assignment != null:
+				_add_local_perk_radius(local_radii, assignment.perk)
+		for radius: float in local_radii:
+			for i: int in 32:
+				var sector := TAU / 32
+				_geometry_overlay.draw_arc(Vector2.ZERO, radius, i * sector, (i + 0.6) * sector, 4, PERK_RANGE_COLOR, 3, true)
+	_geometry_overlay.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _draw_attack_sector(defense: DefenseData, radius: float) -> void:
+	if not is_finite(radius) or radius <= 0 or radius < defense.minimum_range:
+		return
+	var half_span := deg_to_rad(defense.sector_degrees / 2)
+	var facing := deg_to_rad(defense.facing_degrees)
+	var start := facing - half_span
+	var end := facing + half_span
+	_geometry_overlay.draw_arc(Vector2.ZERO, radius, start, end, 72, ATTACK_RANGE_COLOR, 3, true)
+	if defense.minimum_range > 0:
+		_geometry_overlay.draw_arc(Vector2.ZERO, defense.minimum_range, start, end, 72, ATTACK_RANGE_COLOR, 3, true)
+	if defense.sector_degrees < 360:
+		for angle: float in [start, end]:
+			var direction := Vector2.from_angle(angle)
+			_geometry_overlay.draw_line(direction * defense.minimum_range, direction * radius, ATTACK_RANGE_COLOR, 3, true)
+
+
+func _add_local_perk_radius(radii: Array[float], perk: PerkData) -> void:
+	if perk == null or not is_finite(perk.local_radius) or perk.local_radius <= 0 or perk.local_radius in radii:
+		return
+	for upgrade: StringName in perk.required_upgrades:
+		if upgrade not in health.state.purchased_upgrades:
+			return
+	radii.append(perk.local_radius)
+
+
 func _on_destroyed(event: DamageEvent) -> void:
 	transaction_revision += 1
 	runtime_state = InitialState.DESTROYED
@@ -342,6 +449,7 @@ func _recalculate_upgrades() -> void:
 	health.stats.set_source(&"building_upgrades", modifiers)
 	if module_host != null:
 		module_host.rebuild()
+		_watch_weapon_geometry()
 	# Observers replace perk modifiers before HP sees the final combined maximum.
 	modifiers_changed.emit(self)
 	health.stats.end_update()

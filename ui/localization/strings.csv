@@ -8,10 +8,10 @@ MENU_BUTTON,Menu,Меню
 RESTART_BUTTON,Restart,Заново
 EXPLORATION_TITLE,COMBAT TEST,ПРОВЕРКА БОЯ
 EXPLORATION_HELP,WASD / arrows • Drag on the ground for joystick\nAdd enemies with the buttons. Shooting is automatic.,WASD / стрелки • Потяни по земле для джойстика\nДобавь врагов кнопками. Утка стреляет сама.
-FARM,Farm slot,Место фермы
-TURRET,Turret slot,Место турели
-BARRICADE,Barricade slot,Укрепление
-ARMORY,Armory slot,Оружейная
+FARM,Farm,Ферма
+TURRET,Turret,Турель
+BARRICADE,Barricade,Баррикада
+ARMORY,Armory,Оружейная
 HQ_DESTROYED,HQ DESTROYED,ШТАБ РАЗРУШЕН
 SANDBOX_METRICS,Enemies: %d   Shots: %d   Kills: %d,Враги: %d   Снаряды: %d   Убито: %d
 SANDBOX_METRICS_EMPTY,Enemies: 0   Shots: 0   Kills: 0,Враги: 0   Снаряды: 0   Убито: 0
@@ -172,3 +172,51 @@ Runner,Runner,Бегун
 Tank,Tank,Танк
 Shooter,Shooter,Стрелок
 Outpost Breaker,Outpost Breaker,Разрушитель заставы
+BUILD_PLANNED_HP,HP when built %.0f,HP после постройки %.0f
+BUILD_CURRENT_HP,%s · HP %.0f/%.0f,%s · HP %.0f/%.0f
+UPGRADE_AFTER,Requires %s,Требуется улучшение «%s»
+UPGRADE_NEEDS_BUILDING,Requires building %s,Нужно здание «%s»
+UPGRADE_EXCLUDES,Incompatible with %s,Несовместимо с «%s»
+UPGRADE_REFUND,Reset (+%d coins),Сбросить (+%d монет)
+BUILD_VALUE_HEALTH,Max HP %s,Макс. HP %s
+BUILD_VALUE_ARMOR,Armor %s,Броня %s
+BUILD_VALUE_PRODUCTION,%s coins per night,%s монет за ночь
+BUILD_VALUE_HEALING,Healing %s HP/s,Лечение %s HP/с
+BUILD_VALUE_HEAL_RADIUS,Healing radius %s,Радиус лечения %s
+BUILD_VALUE_MODULE_0,Headquarters,Штаб
+BUILD_VALUE_MODULE_1,Defense,Оборона
+BUILD_VALUE_MODULE_2,Production,Производство
+BUILD_VALUE_MODULE_3,Combat perks,Боевые перки
+BUILD_VALUE_MODULE_4,Fortification,Укрепление
+BUILD_VALUE_MODULE_5,Research,Исследования
+BUILD_VALUE_MODULE_6,Healing,Лечение
+BUILD_VALUE_DEFENSE,%s · Damage %s · Cooldown %s s · Range %s,%s · Урон %s · Перезарядка %s с · Дальность %s
+BUILD_VALUE_PERK,%s · %s %s · %s,%s · %s %s · %s
+BUILD_VALUE_PERK_RADIUS,Radius %s,Радиус %s
+BUILD_VALUE_PERK_REQUIRES,Requires %s,Требуется %s
+BUILD_VALUE_PERCENT_POINTS,%s pp,%s п. п.
+BUILD_VALUE_STAT_DAMAGE,Damage,Урон
+BUILD_VALUE_STAT_COOLDOWN,Cooldown,Перезарядка
+BUILD_VALUE_STAT_CRITICAL_CHANCE,Critical hit chance,Шанс крита
+BUILD_VALUE_STAT_CRITICAL_MULTIPLIER,Critical hit multiplier,Множитель крита
+BUILD_VALUE_STAT_AMOUNT,Amount,Количество
+BUILD_VALUE_STAT_PROJECTILE_SPEED,Projectile speed,Скорость снаряда
+BUILD_VALUE_STAT_PIERCE,Pierce,Пробитие
+BUILD_VALUE_STAT_BOUNCE,Ricochets,Рикошеты
+BUILD_VALUE_STAT_AREA,Area,Область воздействия
+BUILD_VALUE_STAT_DURATION,Duration,Длительность
+BUILD_VALUE_STAT_RANGE,Range,Дальность
+BUILD_VALUE_STAT_HIT_INTERVAL,Hit interval,Интервал попаданий
+BUILD_VALUE_STAT_ORBIT_SPEED,Orbit speed,Скорость вращения
+BUILD_VALUE_STAT_SPREAD,Spread,Разброс
+BUILD_VALUE_STAT_STATUS_EFFICIENCY,Status effect strength,Сила эффектов
+BUILD_VALUE_STAT_KNOCKBACK,Knockback,Отбрасывание
+BUILD_VALUE_STAT_MAX_HEALTH,Max HP,Макс. HP
+BUILD_VALUE_STAT_ARMOR,Armor,Броня
+BUILD_VALUE_STAT_HEALTH_REGENERATION,Regeneration,Регенерация
+BUILD_VALUE_STAT_DODGE_CHANCE,Dodge chance,Шанс уклонения
+BUILD_VALUE_STAT_MOVEMENT_SPEED,Movement speed,Скорость движения
+BUILD_VALUE_STAT_EXPERIENCE_MULTIPLIER,XP multiplier,Множитель опыта
+BUILD_VALUE_STAT_PICKUP_RADIUS,Pickup radius,Радиус подбора
+BUILD_VALUE_STAT_LUCK,Luck,Удача
+BUILD_VALUE_STAT_GHOST_DURATION,Ghost duration,Длительность призрака

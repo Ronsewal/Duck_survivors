@@ -5,6 +5,7 @@ const Placement = preload("res://addons/designer_toolkit/level_placement.gd")
 const Graph = preload("res://addons/designer_toolkit/upgrade_graph.gd")
 const Assignments = preload("res://addons/designer_toolkit/perk_assignments.gd")
 const SOURCE := "res://scenes/maps/core_map.tscn"
+const RUNTIME_INPUT := "res://.godot/toolkit_runtime_probe.json"
 var failures := 0
 var checks := 0
 
@@ -89,7 +90,8 @@ func _run() -> void:
 	if EditorInterface.is_playing_scene():
 		EditorInterface.stop_playing_scene()
 	var variants := {}
-	for pair: Array in [["Enemy Editor", "res://data/enemies/walker.tres"], ["Ability Editor", "res://data/abilities/pistol.tres"], ["Building Editor", "res://data/buildings/armory.tres"], ["Perk Editor", "res://data/perks/damage_training.tres"]]:
+	var authored_upgrade: UpgradeNodeData
+	for pair: Array in [["Enemy Editor", "res://data/enemies/walker.tres"], ["Ability Editor", "res://data/abilities/pistol.tres"], ["Perk Editor", "res://data/perks/damage_training.tres"], ["Building Editor", "res://data/buildings/armory.tres"]]:
 		var page = _panel(dock, pair[0])
 		if page != null:
 			page._select(load(pair[1]))
@@ -105,8 +107,8 @@ func _run() -> void:
 						break
 				await get_tree().process_frame
 				check(variant.upgrades != source_tree and variant.upgrades.is_built_in(), "Copied building can edit its own upgrade tree")
-				_graph(page, manager)
-				_assignments(page, manager)
+				authored_upgrade = _graph(page, manager)
+				_assignments(page, manager, authored_upgrade, variants["Perk Editor"])
 			var path := "res://data/%s.tres" % variant.id
 			page._save_to(path)
 			variants[pair[0]] = variant
@@ -129,6 +131,8 @@ func _run() -> void:
 	wave._assign()
 	map.data.starting_ability = variants["Ability Editor"]
 	slot.building = variants["Building Editor"]
+	slot.initial_state = BuildingSlot.InitialState.BUILT
+	slot.initial_upgrades = [slot.building.upgrades.nodes[0].id]
 	check(panel._validate() and panel._save(), "Save copied map with the new enemy, ability, building and sequence")
 	var refreshed: LevelMap = ResourceLoader.load(destination, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP).instantiate()
 	var reopened_event := refreshed.data.wave_sequence.waves[0].events[0]
@@ -146,6 +150,17 @@ func _run() -> void:
 	check(not csv.apply_changes.disabled and event.enemy.max_health != 73.5, "Preview a balance edit to the newly authored enemy")
 	csv.apply_changes.pressed.emit()
 	check(event.enemy.max_health == 73.5 and ResourceLoader.load(event.enemy.resource_path, "", ResourceLoader.CACHE_MODE_IGNORE).max_health == 73.5, "Confirm CSV and reopen the enemy with the new balance")
+	if authored_upgrade != null:
+		var runtime_input := FileAccess.open(RUNTIME_INPUT, FileAccess.WRITE)
+		check(runtime_input != null, "Prepare the copied map for a fresh runtime verification")
+		if runtime_input != null:
+			runtime_input.store_string(JSON.stringify({
+				"map": destination,
+				"slot": String(map.get_path_to(slot)),
+				"upgrade": String(authored_upgrade.id),
+				"perk": variants["Perk Editor"].display_name,
+			}))
+			runtime_input.close()
 	_finish()
 
 
@@ -193,31 +208,36 @@ func _canvas_click(panel: Control, map: LevelMap) -> void:
 	panel.place_button.button_pressed = false
 
 
-func _graph(page: Control, manager: EditorUndoRedoManager) -> void:
+func _graph(page: Control, manager: EditorUndoRedoManager) -> UpgradeNodeData:
 	var graph: Graph
 	for child in page.find_children("*", "VBoxContainer", true, false):
 		if child is Graph and not child.is_queued_for_deletion():
 			graph = child
 	if graph == null:
 		check(false, "Open upgrade graph")
-		return
+		return null
 	var tree := graph.tree_data
 	var before := tree.nodes.size()
-	graph._action("Add node")
-	check(tree.nodes.size() == before + 1, "Create independent upgrade")
-	graph._edge(&"Upgrade0", 0, StringName("Upgrade%d" % before), 0, true)
+	var created := _press(graph, "Add node") and tree.nodes.size() == before + 1
+	check(created, "Create independent upgrade")
+	if not created:
+		return null
+	var new_widget := StringName("Upgrade%d" % before)
+	graph.graph.connection_request.emit(&"Upgrade0", 0, new_widget, 0)
 	var added := tree.nodes.back() as UpgradeNodeData
 	check(tree.nodes[0].id in added.prerequisites, "Connect a prerequisite")
-	graph._edge(StringName("Upgrade%d" % before), 0, &"Upgrade0", 0, true)
+	graph.graph.connection_request.emit(new_widget, 0, &"Upgrade0", 0)
 	check(added.id not in tree.nodes[0].prerequisites, "Reject a cycle before committing")
-	graph.selected = added
-	graph._action("Remove selected")
-	check(tree.nodes.size() == before, "Remove selected graph node")
+	graph.graph.node_selected.emit(graph.graph.get_node(NodePath(new_widget)))
+	check(_press(graph, "Remove selected") and tree.nodes.size() == before, "Remove selected graph node")
 	var history := manager.get_history_undo_redo(manager.get_object_history_id(tree))
 	check(history.undo() and tree.get_node_data(added.id) == added, "Undo restores deleted upgrade and prerequisites")
+	return added
 
 
-func _assignments(page: Control, manager: EditorUndoRedoManager) -> void:
+func _assignments(page: Control, manager: EditorUndoRedoManager, upgrade: UpgradeNodeData, perk: PerkData) -> void:
+	# Reopen the form to populate its owner list from the modified upgrade graph.
+	page.call("rebuild_tabs")
 	var form: Assignments
 	for child in page.find_children("*", "VBoxContainer", true, false):
 		if child is Assignments and not child.is_queued_for_deletion():
@@ -229,10 +249,27 @@ func _assignments(page: Control, manager: EditorUndoRedoManager) -> void:
 	var before := data.perk_assignments.size()
 	form.perk_picker.edited_resource = preload("res://data/perks/damage_training.tres")
 	form.amount.value = 6
-	form._action("Add")
-	check(data.perk_assignments.size() == before + 1 and data.perk_assignments.back().value == 6, "Assign independent perk strength")
+	check(_press(form, "Add") and data.perk_assignments.size() == before + 1 and data.perk_assignments.back().value == 6, "Assign independent perk strength")
 	var history := manager.get_history_undo_redo(manager.get_object_history_id(data))
 	check(history.undo() and data.perk_assignments.size() == before, "Undo perk assignment")
+	var owner_index := form.owner_choice.item_count - 1
+	var has_owner: bool = upgrade != null and owner_index > 0 and form.owner_choice.get_item_metadata(owner_index) == upgrade
+	check(has_owner, "Find the new upgrade in the perk assignment owner selector")
+	if not has_owner:
+		return
+	form.owner_choice.select(owner_index)
+	form.owner_choice.item_selected.emit(owner_index)
+	form.perk_picker.edited_resource = perk
+	form.amount.value = 6
+	check(_press(form, "Add") and upgrade.perk_assignments.size() == 1 and upgrade.perk_assignments[0].perk == perk and upgrade.perk_assignments[0].value == 6, "Assign the new perk to the new upgrade through the editor form")
+
+
+func _press(container: Control, text: String) -> bool:
+	for button: Button in container.find_children("*", "Button", true, false):
+		if button.text == text:
+			button.pressed.emit()
+			return true
+	return false
 
 
 func _finish() -> void:

@@ -67,9 +67,11 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	player.position = farm.position
 	await settle(tree)
 	check.call(not farm.is_built() and farm.preview_selected and not turret.preview_selected, "Entering a zone only previews its empty building and never purchases automatically")
+	check.call(farm.geometry_preview and not turret.geometry_preview and farm.physics_body.collision_layer == 0, "U02 previews only the selected footprint without enabling its physics")
 	check.call(service.build(farm, 0).is_empty() and farm.is_built(), "Construction actually succeeds on top of the living player")
 	await settle(tree)
 	check.call(not farm.preview_selected and level.construction_ui.selected == farm, "Building removes the empty silhouette while retaining the current panel")
+	check.call(farm.geometry_preview and farm.get_node("ConstructionGeometry").visible, "U02 keeps built geometry visible after the empty silhouette disappears")
 	check.call(player.collision_mask == 65 and farm.physics_body.collision_layer == 2 and farm.get_node("Hitbox").collision_layer == 32, "Day passage changes only the player mask, preserving building physics and hitboxes")
 	check.call(not level.navigation.walkable(farm.position), "Day passage preserves enemy navigation blocking")
 	check.call(not player.test_move(Transform2D(0, farm.position + Vector2(0, 100)), Vector2(0, -100)), "Day player passes through purchased buildings")
@@ -77,6 +79,7 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	player.position = farm.position
 	var origin := player.position
 	check.call(service.set_phase(ConstructionService.Phase.NIGHT), "Night can start while the player is inside a purchased building")
+	check.call(not farm.geometry_preview and not farm.get_node("ConstructionGeometry").visible, "U02 removes the construction overlay immediately on combat admission")
 	check.call(player.collision_mask == 67 and player.position_is_free(player.position), "Safe relocation happens before normal night collisions are enabled")
 	check.call(absf(player.position.distance_to(origin) - (farm.building.footprint.y / 2 + player.data.collision_radius)) < 1, "An unobstructed center exits at the nearest footprint edge with player clearance")
 	check.call(farm.distance_to(player.position) >= player.data.collision_radius, "Relocation leaves the entire player circle outside buildings")

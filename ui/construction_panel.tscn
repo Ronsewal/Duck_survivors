@@ -76,24 +76,57 @@ theme_override_styles/panel = SubResource("PanelStyle")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Panel/Content"]
+[node name="Header" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Icon" type="Control" parent="Panel/Content/Header"]
+custom_minimum_size = Vector2(64, 64)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Heading" type="VBoxContainer" parent="Panel/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="Panel/Content/Header/Heading"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
-autowrap_mode = 3
+text_overrun_behavior = 3
 
-[node name="Description" type="Label" parent="Panel/Content"]
+[node name="Details" type="Label" parent="Panel/Content/Header/Heading"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
 
-[node name="Details" type="Label" parent="Panel/Content"]
+[node name="Scroll" type="ScrollContainer" parent="Panel/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+mouse_filter = 0
+
+[node name="Body" type="VBoxContainer" parent="Panel/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Description" type="Label" parent="Panel/Content/Scroll/Body"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
+
+[node name="Values" type="Label" parent="Panel/Content/Scroll/Body"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Upgrades" type="VBoxContainer" parent="Panel/Content/Scroll/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Reason" type="Label" parent="Panel/Content"]
 layout_mode = 2
-size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.94, 0.83, 0.57, 1)
 theme_override_font_sizes/font_size = 25
 autowrap_mode = 3
